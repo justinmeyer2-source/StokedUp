@@ -1,4 +1,5 @@
 ﻿using IntelliJ.Lang.Annotations;
+using StokedUp.Constants;
 using StokedUp.Data;
 using StokedUp.Models;
 using System;
@@ -10,11 +11,11 @@ using System.Text;
 
 namespace StokedUp.ViewModels
 {
-    public class AddStokpileItemViewModel : INotifyPropertyChanged
+    public class AddStokpileItemViewModel : BaseViewModel
     {
         private readonly LocalDatabase _database;
 
-        public ObservableCollection<string> Categories { get; } = new();
+        public List<string> Categories { get; } = GroceryCategories.Categories;
 
         //commands
         public Command AddItemCommand { get; }
@@ -72,57 +73,6 @@ namespace StokedUp.ViewModels
             set => SetProperty(ref _notes, value);
         }
 
-        private string _errorMessage = string.Empty;
-        public string ErrorMessage
-        {
-            get => _errorMessage;
-            set => SetProperty(ref _errorMessage, value);
-        }
-
-        private bool _isBusy;
-        public bool IsBusy
-        {
-            get => _isBusy;
-            set
-            {
-                if (SetProperty(ref _isBusy, value))
-                {
-                    AddItemCommand.ChangeCanExecute();
-                }
-            }
-        }
-
-        //Load existing categories from SQLite
-        public async Task LoadCategoriesAsync()
-        {
-            if (_isBusy)
-                return;
-
-            try
-            {
-                IsBusy = true;
-                ErrorMessage = string.Empty;
-
-                Categories.Clear();
-
-                var categories = await _database.GetCategoriesAsync();
-
-                foreach (var category in categories)
-                {
-                    Categories.Add(category.CategoryType);
-                }
-            }
-            catch (Exception ex)
-            {
-                ErrorMessage = "Unable to load grocery categories.";
-                System.Diagnostics.Debug.WriteLine(ex);
-            }
-            finally
-            {
-                IsBusy = false;
-            }
-        }
-
         //US-01: Add grocery items to Stokpile
         private async Task AddItemAsync()
         {
@@ -132,9 +82,10 @@ namespace StokedUp.ViewModels
             try
             {
                 IsBusy = true;
+                AddItemCommand.ChangeCanExecute();
                 ErrorMessage = string.Empty;
 
-                var newItem = new StokpileItem
+                var newItem = new StokpileItemTable
                 {
                     Name = ItemName.Trim(),
                     Quantity = quantity,
@@ -160,6 +111,7 @@ namespace StokedUp.ViewModels
             finally
             {
                 IsBusy = false;
+                AddItemCommand.ChangeCanExecute();
             }
         }
 
@@ -226,30 +178,6 @@ namespace StokedUp.ViewModels
             SelectedCategory = null;
             ExpirationDate = DateTime.Today;
             Notes = string.Empty;
-        }
-
-        //update bound properties when values change
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        protected virtual void OnPropertyChanged(
-            [CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(
-                this,
-                new PropertyChangedEventArgs(propertyName));
-        }
-        //update UI when property changes
-        protected bool SetProperty<T>(ref T backingField,
-            T value, [CallerMemberName] string? propertyName = null)
-        {
-            if (EqualityComparer<T>.Default.Equals(backingField, value))
-                return false;
-
-            backingField = value;
-
-            OnPropertyChanged(propertyName);
-
-            return true;
         }
     }
 }

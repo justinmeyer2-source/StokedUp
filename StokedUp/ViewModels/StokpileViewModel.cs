@@ -3,53 +3,34 @@ using StokedUp.Models;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Xml.Linq;
 
 namespace StokedUp.ViewModels
 {
-    public class StokpileViewModel : INotifyPropertyChanged
+    public class StokpileViewModel : BaseViewModel
     {
         private readonly LocalDatabase _database;
 
         //grocery items displayed in Stokpile
-        public ObservableCollection<StokpileItem> StokpileItems { get; } = new();
+        public ObservableCollection<StokpileItemTable> StokpileItems { get; } = [];
 
         //commands
-        public Command<StokpileItem> DeleteItemCommand { get; }
+        public Command<StokpileItemTable> DeleteItemCommand { get; }
 
         //receive database service
         public StokpileViewModel(LocalDatabase localDatabase)
         {
             _database = localDatabase;
 
-            DeleteItemCommand = new Command<StokpileItem>(
-                async item => await DeleteItemAsync(item),
+            DeleteItemCommand = new Command<StokpileItemTable>(
+                async (item) => await DeleteItemAsync(item),
                 item => !IsBusy && item != null);
-        }
-
-        private string _errorMessage = string.Empty;
-        public string ErrorMessage
-        {
-            get => _errorMessage;
-            set => SetProperty(ref _errorMessage, value);
-        }
-
-        private bool _isBusy;
-        public bool IsBusy
-        {
-            get => _isBusy;
-            set
-            {
-                if (SetProperty(ref _isBusy, value))
-                {
-                    DeleteItemCommand.ChangeCanExecute();
-                }
-            }
         }
 
         //Load existing Stokpile items from SQLite
         public async Task LoadStokpileAsync()
         {
-            if (_isBusy) return;
+            if (IsBusy) return;
 
             try
             {
@@ -83,7 +64,7 @@ namespace StokedUp.ViewModels
         }
 
         //US-03: Delete grocery items from Stokpile
-        private async Task DeleteItemAsync(StokpileItem? item)
+        private async Task DeleteItemAsync(StokpileItemTable? item)
         {
             if (item == null || IsBusy)
                 return;
@@ -120,31 +101,6 @@ namespace StokedUp.ViewModels
             {
                 IsBusy = false;
             }
-        }
-
-
-        //update bound properties when values change
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        protected virtual void OnPropertyChanged(
-            [CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(
-                this,
-                new PropertyChangedEventArgs(propertyName));
-        }
-        //update UI when property changes
-        protected bool SetProperty<T>(ref T backingField,
-            T value, [CallerMemberName] string? propertyName = null)
-        {
-            if (EqualityComparer<T>.Default.Equals(backingField, value))
-                return false;
-
-            backingField = value;
-
-            OnPropertyChanged(propertyName);
-
-            return true;
         }
     }
 }

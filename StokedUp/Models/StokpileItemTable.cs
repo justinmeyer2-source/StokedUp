@@ -3,7 +3,7 @@
 namespace StokedUp.Models
 {
     [Table("StokpileItems")]
-    public class StokpileItem
+    public class StokpileItemTable
     {
         [PrimaryKey, AutoIncrement]
         public int Id { get; set; }
@@ -17,7 +17,7 @@ namespace StokedUp.Models
         public string Unit { get; set; } = string.Empty;
 
         [NotNull]
-        public string Category {  get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
 
         public DateTime ExpirationDate { get; set; }
 
