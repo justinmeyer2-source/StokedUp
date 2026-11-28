@@ -13,7 +13,6 @@ namespace StokedUp.Constants
         public const SQLite.SQLiteOpenFlags Flags =
             SQLite.SQLiteOpenFlags.ReadWrite |
             SQLite.SQLiteOpenFlags.Create |
-            SQLite.SQLiteOpenFlags.SharedCache |
             SQLite.SQLiteOpenFlags.FullMutex;
 
         public static string DatabasePath =>
