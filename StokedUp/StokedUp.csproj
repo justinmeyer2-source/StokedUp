@@ -23,6 +23,12 @@
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3.android" Version="2.1.14" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Update="App.xaml.cs">
+      <DependentUpon>App.xaml</DependentUpon>
+    </Compile>
+    <Compile Update="Views\AddEditStokpileItemPage.xaml.cs">
+      <DependentUpon>AddEditStokpileItemPage.xaml</DependentUpon>
+    </Compile>
     <Compile Update="Views\StokpilePage.xaml.cs">
       <DependentUpon>StokpilePage.xaml</DependentUpon>
     </Compile>
@@ -37,7 +43,16 @@
     <MauiImage Include="Resources\Images\stoked_up_logo.PNG" />
   </ItemGroup>
   <ItemGroup>
+    <MauiXaml Update="AppShell.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </MauiXaml>
     <MauiXaml Update="Controls\NavigationBar.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </MauiXaml>
+    <MauiXaml Update="App.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </MauiXaml>
+    <MauiXaml Update="Views\AddEditStokpileItemPage.xaml">
       <Generator>MSBuild:Compile</Generator>
     </MauiXaml>
   </ItemGroup>

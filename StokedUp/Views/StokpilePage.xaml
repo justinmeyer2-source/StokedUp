@@ -9,7 +9,7 @@
              Shell.NavBarIsVisible="False">
 
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto"
-          Padding="0"
+          Padding="{OnIdiom Phone='0,70,0,60', Tablet='0,90,0,80'}"
           RowSpacing="0">
 
         <!--HEADER-->
@@ -34,6 +34,7 @@
                    FontAttributes="Bold"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
+                   Margin="10,0,0,0"
                    LineBreakMode="NoWrap"
                    MaxLines="1"/>
 
@@ -216,7 +217,7 @@
                                                 <MenuFlyout>
                                                     <MenuFlyoutItem Text="Edit"
                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                                                   Path=BindingContext.EditItemCommand}"
+                                                                   Path=BindingContext.EditStokpileItemCommand}"
                                                                    CommandParameter="{Binding .}"/>
                                                     <MenuFlyoutItem Text="Delete"
                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
@@ -249,11 +250,11 @@
         </CollectionView>
 
         <!--Floating Add Stokpile Item button-->
-        <AbsoluteLayout Grid.Row="3"
+                  ,<Grid Grid.Row="3"
                         InputTransparent="True"
                         Margin="{OnIdiom Phone='0,0,16,20', Tablet='0,0,24,28'}">
-            <Border AbsoluteLayout.LayoutBounds="1,1,60,60"
-                    AbsoluteLayout.LayoutFlags="PositionProportional"
+            <Border HorizontalOptions="End"
+                    VerticalOptions="End"
                     Stroke="Black"
                     StrokeThickness="2"
                     BackgroundColor="White"
@@ -271,9 +272,9 @@
                        VerticalOptions="Center"
                        InputTransparent="True"/>
             </Border>
-        </AbsoluteLayout>
+        </Grid>
 
-        <!--Bottom Nav Bar-->
+        <!--BOTTOM NAV BAR-->
         <controls:NavigationBar Grid.Row="4"
                        SelectedTab="Stokpile"
                        NavigateCommand="{Binding NavigateCommand}"/>

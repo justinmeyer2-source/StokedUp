@@ -1,10 +1,11 @@
 ﻿
+using StokedUp.Data;
+using StokedUp.Models;
+using StokedUp.Views;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
-using StokedUp.Models;
-using StokedUp.Data;
 
 namespace StokedUp.ViewModels;
 
@@ -18,6 +19,12 @@ public class StokpilePageViewModel : INotifyPropertyChanged
     // STOK-226: Handle category selection from the UI.
     public ICommand ToggleCategoryCommand { get; }
 
+    // STOK-188: Handle adding Stokpile item from the UI
+    public ICommand AddStokpileItemCommand { get; }
+
+    // STOK-320: Handle editing Stokpile item from the UI
+    public ICommand EditStokpileItemCommand { get; }
+
     // Existing database service.
     public StokpilePageViewModel(LocalDatabase database)
     {
@@ -25,6 +32,19 @@ public class StokpilePageViewModel : INotifyPropertyChanged
 
         ToggleCategoryCommand =
             new Command<CategoryFilter>(ToggleCategory);
+
+
+        EditStokpileItemCommand = new Command<StokpileItem>(async (item) =>
+        {
+            if (item == null) return;
+
+            var parameters = new Dictionary<string, object>
+        {
+            { "stokpileItem", item } 
+        };
+
+            await Shell.Current.GoToAsync(nameof(AddEditStokpileItemPage), parameters);
+        });
     }
 
     // STOK-225: Store predefined categories for filtering.

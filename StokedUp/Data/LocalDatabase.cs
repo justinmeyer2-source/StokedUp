@@ -107,5 +107,13 @@ namespace StokedUp.Data
             await InitializeAsync();
             await _database!.DeleteAsync<StokpileItem> (id);
         }
+
+
+        //STOK-164: Update Existing Stokpile Item
+        public async Task UpdateStokpileItemAsync(StokpileItem item)
+        {
+            await InitializeAsync();
+            await _database!.UpdateAsync(item);
+        }
     }
 }
