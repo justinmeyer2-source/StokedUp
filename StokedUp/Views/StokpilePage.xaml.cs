@@ -19,13 +19,13 @@ public partial class StokpilePage : ContentPage
     }
 
     // STOK-225: Load predefined categories when the page opens.
-    protected override async void OnAppearing()
+        protected override void OnAppearing()
     {
         base.OnAppearing();
 
-        if (_viewModel.Categories.Count == 0)
-        {
-            await _viewModel.LoadCategoriesAsync();
-        }
+    if (_viewModel.Categories.Count == 0)
+    {
+        _viewModel.LoadCategories();
     }
+}
 }
