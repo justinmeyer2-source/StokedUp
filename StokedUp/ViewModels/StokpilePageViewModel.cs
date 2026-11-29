@@ -1,4 +1,5 @@
 ﻿
+using StokedUp.Constants;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -31,18 +32,16 @@ public class StokpilePageViewModel : INotifyPropertyChanged
     public ObservableCollection<CategoryFilter> Categories
         { get; } = new();
 
-    // STOK-225: Retrieve predefined categories from SQLite.
-    public async Task LoadCategoriesAsync()
+    // STOK-225: Load predefined categories from shared constants.
+    public void LoadCategories()
     {
-        var categories = await _database.GetCategoriesAsync();
-
         Categories.Clear();
 
-        foreach (var category in categories)
+        foreach (var category in GroceryCategories.Categories)
         {
             Categories.Add(new CategoryFilter
             {
-                Name = category.CategoryType,
+                Name = category,
                 IsSelected = false
             });
         }
@@ -52,7 +51,7 @@ public class StokpilePageViewModel : INotifyPropertyChanged
     private void ToggleCategory(CategoryFilter? category)
     {
         if (category == null)
-        return;
+            return;
 
         // STOK-228: Clear the selection when tapped again.
         if (category.IsSelected)
@@ -64,7 +63,7 @@ public class StokpilePageViewModel : INotifyPropertyChanged
             _selectedCategory = category.Name;
         }
 
-    // Update the visual selection of every category.
+        // Update the visual selection of every category.
         foreach (var availableCategory in Categories)
         {
             availableCategory.IsSelected =
