@@ -43,9 +43,6 @@
     <MauiImage Include="Resources\Images\stoked_up_logo.PNG" />
   </ItemGroup>
   <ItemGroup>
-    <MauiXaml Update="AppShell.xaml">
-      <Generator>MSBuild:Compile</Generator>
-    </MauiXaml>
     <MauiXaml Update="Controls\NavigationBar.xaml">
       <Generator>MSBuild:Compile</Generator>
     </MauiXaml>

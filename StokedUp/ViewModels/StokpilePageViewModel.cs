@@ -34,18 +34,9 @@ public class StokpilePageViewModel : INotifyPropertyChanged
             new Command<CategoryFilter>(ToggleCategory);
 
 
-        EditStokpileItemCommand = new Command<StokpileItem>(async (item) =>
-        {
-            if (item == null) return;
-
-            var parameters = new Dictionary<string, object>
-        {
-            { "stokpileItem", item } 
-        };
-
-            await Shell.Current.GoToAsync(nameof(AddEditStokpileItemPage), parameters);
-        });
+        EditStokpileItemCommand = new Command<StokpileItem>(async item => await OnEditStokpileItem(item));
     }
+ 
 
     // STOK-225: Store predefined categories for filtering.
     public ObservableCollection<CategoryFilter> Categories
@@ -88,6 +79,24 @@ public class StokpilePageViewModel : INotifyPropertyChanged
             availableCategory.IsSelected =
                 availableCategory.Name == _selectedCategory;
         }
+    }
+
+    private async Task OnAddStokpileItem()
+    {
+        var services = IPlatformApplication.Current!.Services;
+        var page = services.GetRequiredService<AddEditStokpileItemPage>();
+        await page.InitializeAsync(null);
+
+        await Application.Current!.MainPage!.Navigation.PushAsync(page);
+    }
+
+    private async Task OnEditStokpileItem(StokpileItem item)
+    {
+        var services = IPlatformApplication.Current!.Services;
+        var page = services.GetRequiredService<AddEditStokpileItemPage>();
+        await page.InitializeAsync(item);
+
+        await Application.Current!.MainPage!.Navigation.PushAsync(page);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

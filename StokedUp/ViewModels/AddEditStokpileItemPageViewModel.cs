@@ -8,16 +8,29 @@ using System.Windows.Input;
 
 namespace StokedUp.ViewModels;
 
-[QueryProperty(nameof(StokpileItemToEdit), "stokpileItem")]
 public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
 {
     private readonly LocalDatabase _database;
-    private StokpileItem? _stokpileItemToEdit;
-    private bool _isEditMode;
+    private StokpileItem? _stokpileItemEdit;
 
     public ObservableCollection<string> CategoryOptions { get; } = new();
 
-    public string PageTitle => _isEditMode ? "Edit Stokpile Item" : "Add Stokpile Item";
+    public string PageTitle => _stokpileItemEdit == null ? "Add Stokpile Item" : "Edit Stokpile Item";
+
+
+    public ICommand SaveCommand { get; }
+    public ICommand BackToCancelCommand { get; }
+    public ICommand NavigateCommand { get; }
+
+
+    public AddEditStokpileItemPageViewModel(LocalDatabase database)
+    {
+        _database = database;
+
+        SaveCommand = new Command(async () => await SaveAsync(), () => !IsBusy);
+        BackToCancelCommand = new Command(async () => await GoBackAsync());
+        NavigateCommand = new Command<string>(async tab => await GoBackAsync());
+    }
 
     //Form Fields//
     private string _stokpileItemName = string.Empty;
@@ -76,33 +89,45 @@ public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
         set
         {
             if (SetProperty(ref _isBusy, value))
-                SaveCommand.ChangeCanExecute();
+                ((Command)SaveCommand).ChangeCanExecute();
         }
     }
 
-    //Commands//
-    public Command SaveCommand { get; }
-    public Command BackToCancelCommand { get; }
-
-    public AddEditStokpileItemPageViewModel(LocalDatabase database)
+    public async Task InitializeAsync(StokpileItem? stokpileItemToEdit = null)
     {
-        _database = database;
+        _stokpileItemEdit = stokpileItemToEdit;
+        OnPropertyChanged(nameof(PageTitle));
 
-        SaveCommand = new Command(async () => await SaveAsync(), () => !IsBusy);
-        BackToCancelCommand = new Command(async () => await Shell.Current.GoToAsync(".."));
+        await LoadCategoriesAsync();
+
+        if (stokpileItemToEdit != null)
+        {
+            // Edit mode
+            StokpileItemName = stokpileItemToEdit.Name;
+            Quantity = stokpileItemToEdit.Quantity.ToString();
+            Unit = stokpileItemToEdit.Unit ?? string.Empty;
+            Category = stokpileItemToEdit.Category;
+            ExpirationDate = stokpileItemToEdit.ExpirationDate;
+            Notes = stokpileItemToEdit.Notes ?? string.Empty;
+        }
+        else
+        {
+            ClearForm();
+        }
     }
 
+
     //Gets Stokpile item data when editing item
-    public StokpileItem? StokpileItemToEdit
+    public StokpileItem? stokpileItemEdit
     {
-        get => _stokpileItemToEdit;
+        get => stokpileItemEdit;
         set
         {
-            _stokpileItemToEdit = value;
+            stokpileItemEdit = value;
 
             if (value != null)
             {
-                _isEditMode = true;
+                stokpileItemEdit = true;
                 StokpileItemName = value.Name;
                 Quantity = value.Quantity.ToString();
                 Unit = value.Unit ?? string.Empty;
@@ -112,7 +137,7 @@ public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
             }
             else
             {
-                _isEditMode = false;
+                stokpileItemEdit = false;
             }
 
             OnPropertyChanged(nameof(PageTitle));
@@ -146,24 +171,10 @@ public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
             IsBusy = true;
             ErrorMessage = string.Empty;
 
-            if (_isEditMode && _stokpileItemToEdit != null)
-            {
-                //EDIT STOKPILE ITEM//
-                _stokpileItemToEdit.Name = StokpileItemName.Trim();
-                _stokpileItemToEdit.Quantity = qty;
-                _stokpileItemToEdit.Unit = Unit.Trim();
-                _stokpileItemToEdit.Category = Category!;
-                _stokpileItemToEdit.ExpirationDate = ExpirationDate;
-                _stokpileItemToEdit.Notes = Notes.Trim();
-
-                await _database.UpdateStokpileItemAsync(_stokpileItemToEdit);
-
-                await Shell.Current.DisplayAlertAsync("Saved", "Item updated successfully.", "OK");
-            }
-            else
+            if (_stokpileItemEdit == null)
             {
                 //ADD STOKPILE ITEM//
-                var newStokpileItem = new StokpileItem
+                var newItem = new StokpileItem
                 {
                     Name = StokpileItemName.Trim(),
                     Quantity = qty,
@@ -173,16 +184,28 @@ public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
                     Notes = Notes.Trim()
                 };
 
-                await _database.AddStokpileItemAsync(newStokpileItem);
+                await _database.AddStokpileItemAsync(newItem);
+                await Application.Current!.MainPage!.DisplayAlertAsync("Success", "Item added to Stokpile!", "OK");
+            }
+            else
+            {
+                //EDIT STOKPILE ITEM//
+                _stokpileItemEdit.Name = StokpileItemName.Trim();
+                _stokpileItemEdit.Quantity = qty;
+                _stokpileItemEdit.Unit = Unit.Trim();
+                _stokpileItemEdit.Category = Category!;
+                _stokpileItemEdit.ExpirationDate = ExpirationDate;
+                _stokpileItemEdit.Notes = Notes.Trim();
 
-                await Shell.Current.DisplayAlertAsync("Saved", "Item added to your Stokpile!", "OK");
+                await _database.UpdateStokpileItemAsync(_stokpileItemEdit);
+                await Application.Current!.MainPage!.DisplayAlertAsync("Success", "Item updated!", "OK");
             }
 
-            await Shell.Current.GoToAsync("..");
+            await GoBackAsync();
         }
         catch (Exception ex)
         {
-            ErrorMessage = "Could not save the item.";
+            ErrorMessage = "Could not save item.";
             System.Diagnostics.Debug.WriteLine(ex);
         }
         finally
@@ -223,7 +246,28 @@ public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
         return true;
     }
 
-    //INotifyPropertyChanged//
+    private void ClearForm()
+    {
+        StokpileItemName = string.Empty;
+        Quantity = "1";
+        Unit = string.Empty;
+        Category = null;
+        ExpirationDate = DateTime.Today.AddDays(7);
+        Notes = string.Empty;
+        ErrorMessage = string.Empty;
+    }
+
+    private async Task GoBackAsync()
+    {
+        if (Application.Current?.MainPage?.Navigation != null)
+            await Application.Current.MainPage.Navigation.PopAsync();
+    }
+
+    private async Task OnNavigate(string? tab)
+    {
+        await GoBackAsync();
+    }
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     protected void OnPropertyChanged([CallerMemberName] string? name = null)

@@ -9,7 +9,7 @@
              Shell.NavBarIsVisible="False">
 
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto"
-          Padding="{OnIdiom Phone='0,70,0,60', Tablet='0,90,0,80'}"
+          Padding="0"
           RowSpacing="0">
 
         <!--HEADER-->
