@@ -1,33 +1,55 @@
-﻿using StokedUp.Data;
+﻿using StokedUp.Constants;
+using StokedUp.Data;
 using StokedUp.Models;
+using StokedUp.Services;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
-using System.Xml.Linq;
 
 namespace StokedUp.ViewModels
 {
     public class StokpileViewModel : BaseViewModel
     {
         private readonly LocalDatabase _database;
+        private List<StokpileItemTable> _allStokpileItems = [];
+        private string? _selectedCategory;
 
         //grocery items displayed in Stokpile
         public ObservableCollection<StokpileItemTable> StokpileItems { get; } = [];
+        //predefined categories
+        public ObservableCollection<CategoryFilter> Categories { get; } = [];
+
 
         //commands
-        public Command<StokpileItemTable> DeleteItemCommand { get; }
+        public Command<StokpileItemTable> DeleteStokpileItemCommand { get; }
+        public Command<CategoryFilter> ToggleCategoryCommand { get; }
 
         //receive database service
         public StokpileViewModel(LocalDatabase localDatabase)
         {
             _database = localDatabase;
 
-            DeleteItemCommand = new Command<StokpileItemTable>(
-                async (item) => await DeleteItemAsync(item),
+            //initialize predefined categories
+            foreach (string category in GroceryCategories.Categories)
+            {
+                Categories.Add(new CategoryFilter
+                {
+                    Type = category
+                });
+            }
+
+            ToggleCategoryCommand = new Command<CategoryFilter>(ToggleCategory);
+
+            DeleteStokpileItemCommand = new Command<StokpileItemTable>(
+                async item => await DeleteItemAsync(item),
                 item => !IsBusy && item != null);
         }
 
-        //Load existing Stokpile items from SQLite
+        //update command availability when busy state changes
+        protected override void OnIsBusyChanged()
+        {
+            DeleteStokpileItemCommand.ChangeCanExecute();
+        }
+
+        //Load all Stokpile items from SQLite
         public async Task LoadStokpileAsync()
         {
             if (IsBusy) return;
@@ -37,7 +59,10 @@ namespace StokedUp.ViewModels
                 IsBusy = true;
                 ErrorMessage = string.Empty;
 
-                await UpdateStokpileAsync();
+                _allStokpileItems = await _database.GetStokpileItemsAsync();
+
+                //display all items or apply selected category filter
+                ApplyCategoryFilter();
             }
             catch (Exception ex)
             {
@@ -50,14 +75,38 @@ namespace StokedUp.ViewModels
             }
         }
 
-        //retrieve Stokpile items from SQLite and update Stokpile UI
-        private async Task UpdateStokpileAsync()
+        //select or clear a category filter
+        private void ToggleCategory(CategoryFilter? category)
         {
-            var items = await _database.GetStokpileItemsAsync();
+            if (category == null)
+                return;
+
+            //clear filter if selected category is tapped again
+            _selectedCategory = category.IsSelected
+                ? null
+                : category.Type;
+
+            //update category selection indicators
+            foreach (var availableCategory in Categories)
+            {
+                availableCategory.IsSelected =
+                    availableCategory.Type == _selectedCategory;
+            }
+
+            ApplyCategoryFilter();
+        }
+
+        //display all items or only items matching selected category
+        private void ApplyCategoryFilter()
+        {
+            var filteredItems = StokpileFilterService.FilterByCategory(
+                _allStokpileItems,
+                _selectedCategory,
+                item => item.Category);
 
             StokpileItems.Clear();
 
-            foreach (var item in items)
+            foreach (var item in filteredItems)
             {
                 StokpileItems.Add(item);
             }
@@ -85,7 +134,8 @@ namespace StokedUp.ViewModels
 
                 await _database.DeleteStokpileItemAsync(item.Id);
 
-                StokpileItems.Remove(item);
+                _allStokpileItems.Remove(item);
+                ApplyCategoryFilter();
 
                 await Shell.Current.DisplayAlertAsync(
                     "Deleted",

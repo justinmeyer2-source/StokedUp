@@ -18,15 +18,21 @@ namespace StokedUp.ViewModels
         public List<string> Categories { get; } = GroceryCategories.Categories;
 
         //commands
-        public Command AddItemCommand { get; }
+        public Command AddStokpileItemCommand { get; }
 
         //receive database service
         public AddStokpileItemViewModel(LocalDatabase localDatabase)
         {
             _database = localDatabase;
 
-            AddItemCommand = new Command(async () => await AddItemAsync(),
+            AddStokpileItemCommand = new Command(async () => await AddItemAsync(),
                 () => !IsBusy);
+        }
+
+        //update command availability when busy state changes
+        protected override void OnIsBusyChanged()
+        {
+            AddStokpileItemCommand.ChangeCanExecute();
         }
 
         //grocery item form properties
@@ -82,7 +88,6 @@ namespace StokedUp.ViewModels
             try
             {
                 IsBusy = true;
-                AddItemCommand.ChangeCanExecute();
                 ErrorMessage = string.Empty;
 
                 var newItem = new StokpileItemTable
@@ -111,7 +116,6 @@ namespace StokedUp.ViewModels
             finally
             {
                 IsBusy = false;
-                AddItemCommand.ChangeCanExecute();
             }
         }
 

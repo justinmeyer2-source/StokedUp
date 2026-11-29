@@ -17,7 +17,18 @@ namespace StokedUp.ViewModels
         public bool IsBusy
         {
             get => _isBusy;
-            set => SetProperty(ref _isBusy, value);
+            set
+            {
+                if (SetProperty(ref _isBusy, value))
+                {
+                    OnIsBusyChanged();
+                }
+            }
+        }
+
+        //notify derived ViewModels when IsBusy changes
+        protected virtual void OnIsBusyChanged()
+        {
         }
 
         //update bound properties when values change

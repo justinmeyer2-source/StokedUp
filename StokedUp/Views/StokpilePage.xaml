@@ -186,11 +186,11 @@
 
                                 <!--Left side: Name, Category, Expiration-->
                                 <VerticalStackLayout Spacing="2" VerticalOptions="Center">
-                                    <Label Text="{Binding Name}"
+                                    <Label Text="{Binding ItemName}"
                                         FontSize="18"
                                         FontAttributes="Bold"
                                         LineBreakMode="TailTruncation"/>
-                                    <Label Text="{Binding Category}"
+                                    <Label Text="{Binding Categories}"
                                         FontSize="14"
                                         TextColor="#444"/>
                                     <Label Text="{Binding ExpirationDate, StringFormat='Expires: {0:MMM dd, yyyy}'}"
@@ -207,7 +207,7 @@
                                     <!--Quantity / unit-->
                                     <HorizontalStackLayout Spacing="4" HorizontalOptions="End">
                                         <Label Text="{Binding Quantity}" FontSize="14" VerticalOptions="Center"/>
-                                        <Label Text="{Binding Unit}" FontSize="14" VerticalOptions="Center"/>
+                                        <Label Text="{Binding ItemUnit}" FontSize="14" VerticalOptions="Center"/>
                                     </HorizontalStackLayout>
 
                                     <!--Notes arrow + ellipsis-->
@@ -246,7 +246,7 @@
                                                                    CommandParameter="{Binding .}"/>
                                                     <MenuFlyoutItem Text="Delete"
                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                                                   Path=BindingContext.DeleteItemCommand}"
+                                                                   Path=BindingContext.DeleteStokpileItemCommand}"
                                                                    CommandParameter="{Binding .}"/>
                                                 </MenuFlyout>
                                             </FlyoutBase.ContextFlyout>
