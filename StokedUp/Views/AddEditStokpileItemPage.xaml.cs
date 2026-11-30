@@ -14,6 +14,6 @@ public partial class AddEditStokpileItemPage : ContentPage
         BindingContext = _vm;
     }
 
-    public Task InitializeAsync(StokpileItem? item = null)
+    public Task InitializeAsync(StokpileItemTable? item = null)
         => _vm.InitializeAsync(item);
 }

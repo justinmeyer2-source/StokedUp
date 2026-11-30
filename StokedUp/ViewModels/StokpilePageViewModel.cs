@@ -6,6 +6,7 @@ using StokedUp.Constants;
 using StokedUp.Views;
 using StokedUp.Models;
 using StokedUp.Data;
+using StokedUp.Services;
 
 namespace StokedUp.ViewModels;
 
@@ -13,8 +14,37 @@ public class StokpilePageViewModel : INotifyPropertyChanged
 {
     private readonly LocalDatabase _database;
 
+    //for sorting algorithm
+    private List<StokpileItemTable> _allStokpileItems = new();
+
     // STOK-226: Store the currently selected category.
     private string? _selectedCategory;
+
+    public ObservableCollection<StokpileItemTable> StokpileItems 
+            { get; } = new();
+
+    public List<string> SortOptions { get; } = new()
+    {
+        "Name (A–Z)",
+        "Name (Z–A)",
+        "Expiration (Soonest)",
+        "Expiration (Latest)"
+    };
+
+    private string _selectedSortOption = "Expiration (Soonest)";
+    public string SelectedSortOption
+    {
+        get => _selectedSortOption;
+        set
+        {
+            if (_selectedSortOption != value && value !=null)
+            {
+                _selectedSortOption = value;
+                OnPropertyChanged();
+                //ApplyFilterAndSort();
+            }
+        }
+    }
 
     // STOK-226: Handle category selection from the UI.
     public ICommand ToggleCategoryCommand { get; }
@@ -29,18 +59,25 @@ public class StokpilePageViewModel : INotifyPropertyChanged
     public StokpilePageViewModel(LocalDatabase database)
     {
         _database = database;
+        AddStokpileItemCommand = new Command(async () => await OnAddStokpileItem());
 
         ToggleCategoryCommand =
             new Command<CategoryFilter>(ToggleCategory);
 
 
-        EditStokpileItemCommand = new Command<StokpileItem>(async item => await OnEditStokpileItem(item));
+        EditStokpileItemCommand = new Command<StokpileItemTable>(async item => await OnEditStokpileItem(item));
     }
  
 
     // STOK-225: Store predefined categories for filtering.
-    public ObservableCollection<CategoryFilter> Categories
+    public ObservableCollection<CategoryFilter> Categories 
         { get; } = new();
+
+    public async Task LoadItemsAsync()
+    {
+        _allStokpileItems = await _database.GetStokpileItemsAsync();
+        //ApplyFilterAndSort();
+    }
 
     // STOK-225: Load predefined categories from shared constants.
     public void LoadCategories()
@@ -79,6 +116,13 @@ public class StokpilePageViewModel : INotifyPropertyChanged
             availableCategory.IsSelected =
                 availableCategory.Name == _selectedCategory;
         }
+
+        //ApplyFilterAndSort();
+    }
+
+    private void ApplyFilterAndSort()
+    {
+        //Put filtering and sorting here
     }
 
     private async Task OnAddStokpileItem()
@@ -87,16 +131,18 @@ public class StokpilePageViewModel : INotifyPropertyChanged
         var page = services.GetRequiredService<AddEditStokpileItemPage>();
         await page.InitializeAsync(null);
 
-        await Application.Current!.MainPage!.Navigation.PushAsync(page);
+        var navigation = Application.Current!.Windows[0].Page!.Navigation;
+        await navigation.PushAsync(page);
     }
 
-    private async Task OnEditStokpileItem(StokpileItem item)
+    private async Task OnEditStokpileItem(StokpileItemTable item)
     {
         var services = IPlatformApplication.Current!.Services;
         var page = services.GetRequiredService<AddEditStokpileItemPage>();
         await page.InitializeAsync(item);
 
-        await Application.Current!.MainPage!.Navigation.PushAsync(page);
+        var navigation = Application.Current!.Windows[0].Page!.Navigation;
+        await navigation.PushAsync(page);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

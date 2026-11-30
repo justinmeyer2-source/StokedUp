@@ -3,6 +3,7 @@ using Android.Webkit;
 using SQLite;
 using AppConstants = StokedUp.Constants.Constants;
 using StokedUp.Models;
+using StokedUp.Constants;
 
 namespace StokedUp.Data
 {
@@ -64,10 +65,16 @@ namespace StokedUp.Data
 
 
         //STOK-164: Update Existing Stokpile Item
-        public async Task UpdateStokpileItemAsync(StokpileItem item)
+        public async Task UpdateStokpileItemAsync(StokpileItemTable item)
         {
             await InitializeAsync();
             await _database!.UpdateAsync(item);
+        }
+
+        //STOK-226: Retrieve Categories
+        public async Task<List<string>> GetCategoriesAsync()
+        {
+            return new List<string>(GroceryCategories.Categories);
         }
     }
 }

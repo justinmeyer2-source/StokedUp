@@ -66,17 +66,42 @@
             HorizontalScrollBarVisibility="Never"
             Padding="12,10">
             <HorizontalStackLayout Spacing="8">
-                <Border StrokeShape="RoundRectangle 6"
+                <Border x:Name="SortBorder"
+                StrokeShape="RoundRectangle 6"
                 Stroke="#CCCCCC"
                 StrokeThickness="1"
                 BackgroundColor="Transparent"
                 Padding="14,6"
                 VerticalOptions="Center">
-                    <Picker ItemsSource="{Binding SortOptions}"
-                    SelectedItem="{Binding SelectedSortOption}"
-                    TextColor="Black"
-                    FontSize="13"
-                    VerticalOptions="Center"/>
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnSortBorderTapped"/>
+                    </Border.GestureRecognizers>
+                    <Grid HeightRequest="16"
+                          WidthRequest="42"
+                          MinimumHeightRequest="0"
+                          MinimumWidthRequest="0"
+                          VerticalOptions="Center">
+                    
+                    <Label Text="Sort By"
+                           TextColor="Black"
+                           Opacity="100"
+                           FontSize="13"
+                           LineBreakMode="NoWrap"
+                           VerticalOptions="Center"
+                           HorizontalOptions="Center"
+                           InputTransparent="True"/>
+
+                        <Picker x:Name="SortPicker"
+                                Title="Sort By:"
+                                ItemsSource="{Binding SortOptions}"
+                                SelectedItem="{Binding SelectedSortOption}"
+                                BackgroundColor="Transparent"
+                                FontSize="13"
+                                HorizontalOptions="Fill"
+                                VerticalOptions="Fill"
+                                MinimumHeightRequest="0"
+                                MinimumWidthRequest="0"/>
+                    </Grid>
                 </Border>
 
                 <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Categories}"
@@ -147,7 +172,7 @@
             </CollectionView.ItemsLayout>
 
             <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="models:StokpileItem">
+                <DataTemplate x:DataType="models:StokpileItemTable">
                     <Border Stroke="Black"
                             StrokeThickness="1.5"
                             BackgroundColor="White"
@@ -250,7 +275,7 @@
         </CollectionView>
 
         <!--Floating Add Stokpile Item button-->
-                  ,<Grid Grid.Row="3"
+                  <Grid Grid.Row="3"
                         InputTransparent="True"
                         Margin="{OnIdiom Phone='0,0,16,20', Tablet='0,0,24,28'}">
             <Border HorizontalOptions="End"
