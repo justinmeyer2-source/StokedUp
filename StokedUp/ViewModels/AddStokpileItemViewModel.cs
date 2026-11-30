@@ -2,6 +2,7 @@
 using StokedUp.Constants;
 using StokedUp.Data;
 using StokedUp.Models;
+using StokedUp.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -14,25 +15,28 @@ namespace StokedUp.ViewModels
     public class AddStokpileItemViewModel : BaseViewModel
     {
         private readonly LocalDatabase _database;
+        private readonly INavigationService _navigationService;
+
 
         public List<string> Categories { get; } = GroceryCategories.Categories;
 
-        //commands
-        public Command AddStokpileItemCommand { get; }
+        //command to validate and save item to Stokpile
+        public Command SaveStokpileItemCommand { get; }
 
         //receive database service
-        public AddStokpileItemViewModel(LocalDatabase localDatabase)
+        public AddStokpileItemViewModel(LocalDatabase localDatabase, INavigationService navigationService)
         {
             _database = localDatabase;
+            _navigationService = navigationService;
 
-            AddStokpileItemCommand = new Command(async () => await AddItemAsync(),
+            SaveStokpileItemCommand = new Command(async () => await AddItemAsync(),
                 () => !IsBusy);
         }
 
         //update command availability when busy state changes
         protected override void OnIsBusyChanged()
         {
-            AddStokpileItemCommand.ChangeCanExecute();
+            SaveStokpileItemCommand.ChangeCanExecute();
         }
 
         //grocery item form properties
@@ -82,14 +86,11 @@ namespace StokedUp.ViewModels
         //US-01: Add grocery items to Stokpile
         private async Task AddItemAsync()
         {
-            if (IsBusy || !ValidateItem(out double quantity))
+            if (!ValidateItem(out double quantity))
                 return;
 
-            try
+            await ExecuteBusyAsync(async () =>
             {
-                IsBusy = true;
-                ErrorMessage = string.Empty;
-
                 var newItem = new StokpileItemTable
                 {
                     Name = ItemName.Trim(),
@@ -100,23 +101,19 @@ namespace StokedUp.ViewModels
                     Notes = Notes.Trim()
                 };
 
-                //save item to SQLite
+                //add and save item to SQLite
                 await _database.AddStokpileItemAsync(newItem);
 
                 ClearForm();
 
-                await Shell.Current.DisplayAlertAsync(
-                    "Success", "Grocery item added to your Stokpile!", "OK");
-            }
-            catch (Exception ex)
-            {
-                ErrorMessage = "Unable to add grocery item.";
-                System.Diagnostics.Debug.WriteLine(ex);
-            }
-            finally
-            {
-                IsBusy = false;
-            }
+                await ShowConfirmationAsync(
+                        "Success",
+                        "Grocery item added to your Stokpile!");
+
+                //return to main Stokpile page
+                await _navigationService.PopAsync();
+            },
+                "Unable to add grocery item.");
         }
 
         //validate Stokpile item info before saving

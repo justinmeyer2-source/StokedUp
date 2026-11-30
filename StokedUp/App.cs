@@ -1,10 +1,12 @@
-﻿using StokedUp.Views;
-namespace StokedUp;
+using StokedUp.Views;
 
-public sealed partial class App : Application
+namespace StokedUp
 {
-    protected override Window CreateWindow(IActivationState? activationState)
+    public sealed partial class App(StokpilePage stokpilePage) : Application
     {
-        return new Window(new StokpilePage());
+        protected override Window CreateWindow(IActivationState? activationState)
+        {
+            return new Window(new NavigationPage(stokpilePage));
+        }
     }
 }

@@ -3,7 +3,7 @@
 namespace StokedUp.Models
 {
     [Table("StokpileItems")]
-    public class StokpileItemTable
+    public class StokpileItemTable 
     {
         [PrimaryKey, AutoIncrement]
         public int Id { get; set; }

@@ -1,8 +1,8 @@
 using StokedUp.Data;
+using StokedUp.Services;
 using StokedUp.ViewModels;
 using StokedUp.Views;
 using System.Diagnostics;
-// using StokedUp.Views;
 
 namespace StokedUp;
 
@@ -13,19 +13,18 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
 
-        //register database as singleton service
+        //register database and navigation as singleton service
         builder.Services.AddSingleton<LocalDatabase>();
+        builder.Services.AddSingleton<INavigationService, NavigationService>();
 
         //register ViewModels
         builder.Services.AddTransient<StokpileViewModel>();
-        builder.Services.AddTransient<AddEditStokpileItemPageViewModel>();
-        builder.Services.AddTransient<StokpilePageViewModel>();
-        builder.Services.AddTransient<AddEditStokpileItemPage>();
+        builder.Services.AddTransient<AddStokpileItemViewModel>();
         // builder.Services.AddTransient<EditStokpileItemViewModel>();
 
         //register Views
-        // builder.Services.AddTransient<StokpilePage>();
-        // builder.Services.AddTransient<AddStokpileItemPage>();
+        builder.Services.AddTransient<StokpilePage>();
+        //builder.Services.AddTransient<AddStokpileItemPage>();
         // builder.Services.AddTransient<EditStokpileItemPage>();
 
 #if DEBUG

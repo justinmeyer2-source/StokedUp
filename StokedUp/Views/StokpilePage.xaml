@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:StokedUp.Controls"
              xmlns:models="clr-namespace:StokedUp.Models"
+             xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
+             x:DataType="viewmodels:StokpileViewModel"
              x:Class="StokedUp.Views.StokpilePage"
              Title="Stokpile"
              BackgroundColor="White"
@@ -138,7 +140,7 @@
                                   CommandParameter="{Binding .}" />
                                 </Border.GestureRecognizers>
 
-                                <Label Text="{Binding Name}" 
+                                <Label Text="{Binding Type}" 
                        FontSize="13"
                        VerticalOptions="Center"
                        HorizontalOptions="Center">
@@ -159,14 +161,23 @@
         </ScrollView>
 
 
-
+       <!--Message when Stokpile is empty-->
+       <Label Grid.Row="3"
+              Text="Your Stokpile is empty!"
+              IsVisible="{Binding IsStokpileEmpty}"
+              FontSize="18"
+              FontAttributes="Bold"
+              HorizontalOptions="Center"
+              VerticalOptions="Center"
+              TextColor="Black"/>
+        
         <!--STOKPILE LIST-->
         <CollectionView Grid.Row="3"
                         x:Name="StokpileItems"
                         Margin="12,4,12,8"
                         SelectionMode="None"
                         VerticalOptions="Fill"
-                        ItemsSource="{Binding Items}">
+                        ItemsSource="{Binding StokpileItems}">
             <CollectionView.ItemsLayout>
                 <LinearItemsLayout Orientation="Vertical" ItemSpacing="10"/>
             </CollectionView.ItemsLayout>
@@ -186,11 +197,11 @@
 
                                 <!--Left side: Name, Category, Expiration-->
                                 <VerticalStackLayout Spacing="2" VerticalOptions="Center">
-                                    <Label Text="{Binding ItemName}"
+                                    <Label Text="{Binding Name}"
                                         FontSize="18"
                                         FontAttributes="Bold"
                                         LineBreakMode="TailTruncation"/>
-                                    <Label Text="{Binding Categories}"
+                                    <Label Text="{Binding Category}"
                                         FontSize="14"
                                         TextColor="#444"/>
                                     <Label Text="{Binding ExpirationDate, StringFormat='Expires: {0:MMM dd, yyyy}'}"
@@ -207,7 +218,7 @@
                                     <!--Quantity / unit-->
                                     <HorizontalStackLayout Spacing="4" HorizontalOptions="End">
                                         <Label Text="{Binding Quantity}" FontSize="14" VerticalOptions="Center"/>
-                                        <Label Text="{Binding ItemUnit}" FontSize="14" VerticalOptions="Center"/>
+                                        <Label Text="{Binding Unit}" FontSize="14" VerticalOptions="Center"/>
                                     </HorizontalStackLayout>
 
                                     <!--Notes arrow + ellipsis-->
