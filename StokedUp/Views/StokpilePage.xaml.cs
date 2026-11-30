@@ -19,13 +19,23 @@ public partial class StokpilePage : ContentPage
     }
 
     // STOK-225: Load predefined categories when the page opens.
-        protected override void OnAppearing()
+    protected override void OnAppearing()
     {
         base.OnAppearing();
 
-    if (_viewModel.Categories.Count == 0)
+        if (_viewModel.Categories.Count == 0)
+        {
+            _viewModel.LoadCategories();
+        }
+    }
+
+    //Make sure sort button is clickable in all areas of border
+    private void OnSortBorderTapped(object? sender, TappedEventArgs e)
     {
-        _viewModel.LoadCategories();
+        if (SortPicker.IsFocused)
+            SortPicker.Unfocus();
+
+        SortPicker.Focus();
     }
 }
-}
+

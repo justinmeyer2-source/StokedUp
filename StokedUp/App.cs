@@ -1,4 +1,4 @@
-using StokedUp.Views;
+﻿using StokedUp.Views;
 namespace StokedUp;
 
 public sealed partial class App : Application

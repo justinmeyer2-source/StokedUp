@@ -23,6 +23,9 @@
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3.android" Version="2.1.14" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Update="Views\AddEditStokpileItemPage.xaml.cs">
+      <DependentUpon>AddEditStokpileItemPage.xaml</DependentUpon>
+    </Compile>
     <Compile Update="Views\StokpilePage.xaml.cs">
       <DependentUpon>StokpilePage.xaml</DependentUpon>
     </Compile>
@@ -38,6 +41,9 @@
   </ItemGroup>
   <ItemGroup>
     <MauiXaml Update="Controls\NavigationBar.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </MauiXaml>
+    <MauiXaml Update="Views\AddEditStokpileItemPage.xaml">
       <Generator>MSBuild:Compile</Generator>
     </MauiXaml>
   </ItemGroup>
