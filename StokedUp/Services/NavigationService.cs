@@ -7,7 +7,7 @@ namespace StokedUp.Services
     {
         Task NavigateToAsync(string pageName);
         Task PushAsync(Page page);
-        Task PushAddStokpileItemPageAsync();
+        Task PushAddEditStokpileItemPageAsync();
         Task PopAsync();
     }
 
@@ -56,10 +56,10 @@ namespace StokedUp.Services
             await CurrentNavigationPage.Navigation.PushAsync(page);
         }
 
-        public async Task PushAddStokpileItemPageAsync()
+        public async Task PushAddEditStokpileItemPageAsync()
         {
             var page = _serviceProvider
-                .GetRequiredService<AddStokpileItemPage>();
+                .GetRequiredService<AddEditStokpileItemPage>();
 
             await PushAsync(page);
         }

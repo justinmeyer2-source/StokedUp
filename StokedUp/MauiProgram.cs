@@ -19,13 +19,11 @@ public static class MauiProgram
 
         //register ViewModels
         builder.Services.AddTransient<StokpileViewModel>();
-        builder.Services.AddTransient<AddStokpileItemViewModel>();
-        // builder.Services.AddTransient<EditStokpileItemViewModel>();
+        builder.Services.AddTransient<AddEditStokpileItemPageViewModel>();
 
         //register Views
         builder.Services.AddTransient<StokpilePage>();
-        //builder.Services.AddTransient<AddStokpileItemPage>();
-        // builder.Services.AddTransient<EditStokpileItemPage>();
+        builder.Services.AddTransient<AddEditStokpileItemPage>();
 
 #if DEBUG
         Debug.WriteLine("StokedUp application is starting.");
