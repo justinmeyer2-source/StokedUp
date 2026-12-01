@@ -1,5 +1,6 @@
 ﻿
 using StokedUp.Services;
+using System.Windows.Input;
 
 namespace StokedUp.ViewModels
 {
@@ -7,7 +8,7 @@ namespace StokedUp.ViewModels
     {
         protected INavigationService NavigationService { get; }
 
-        public Command NavigateCommand { get; }
+        public ICommand NavigateCommand { get; }
 
         public MainPagesViewModel(INavigationService navigationService)
         {

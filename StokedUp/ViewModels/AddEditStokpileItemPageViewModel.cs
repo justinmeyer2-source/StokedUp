@@ -1,35 +1,42 @@
-﻿using StokedUp.Data;
+﻿using Android.App;
+using StokedUp.Data;
 using StokedUp.Models;
-using StokedUp.Views;
+using StokedUp.Services;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
 namespace StokedUp.ViewModels;
 
-public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
+public class AddEditStokpileItemPageViewModel : BaseViewModel
 {
     private readonly LocalDatabase _database;
+    private readonly INavigationService _navigationService;
+
     private StokpileItemTable? _stokpileItemEdit;
 
-    public ObservableCollection<string> CategoryOptions { get; } = new();
+    public ObservableCollection<string> CategoryOptions { get; } = [];
 
     public string PageTitle => _stokpileItemEdit == null ? "Add Stokpile Item" : "Edit Stokpile Item";
 
 
     public ICommand SaveCommand { get; }
     public ICommand BackToCancelCommand { get; }
-    public ICommand NavigateCommand { get; }
+    //public ICommand NavigateCommand { get; }
 
 
-    public AddEditStokpileItemPageViewModel(LocalDatabase database)
+    public AddEditStokpileItemPageViewModel(LocalDatabase database, INavigationService navigationService)
     {
         _database = database;
+        _navigationService = navigationService;
 
         SaveCommand = new Command(async () => await SaveAsync(), () => !IsBusy);
         BackToCancelCommand = new Command(async () => await GoBackAsync());
-        NavigateCommand = new Command<string>(async tab => await GoBackAsync());
+    }
+
+    protected override void OnIsBusyChanged()
+    {
+        ((Command)SaveCommand).ChangeCanExecute();
+        ((Command)BackToCancelCommand).ChangeCanExecute();
     }
 
     //Form Fields//
@@ -75,24 +82,6 @@ public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
         set => SetProperty(ref _notes, value);
     }
 
-    private string _errorMessage = string.Empty;
-    public string ErrorMessage
-    {
-        get => _errorMessage;
-        set => SetProperty(ref _errorMessage, value);
-    }
-
-    private bool _isBusy;
-    public bool IsBusy
-    {
-        get => _isBusy;
-        set
-        {
-            if (SetProperty(ref _isBusy, value))
-                ((Command)SaveCommand).ChangeCanExecute();
-        }
-    }
-
     //Gets Stokpile item data when editing item
     public StokpileItemTable? StokpileItemEdit
     { get => _stokpileItemEdit;
@@ -118,26 +107,11 @@ public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
             }
         }
     }
+
     public async Task InitializeAsync(StokpileItemTable? stokpileItemToEdit = null)
     {
         await LoadCategoriesAsync();
         StokpileItemEdit = stokpileItemToEdit;
-
-
-        if (stokpileItemToEdit != null)
-        {
-            // Edit mode
-            StokpileItemName = stokpileItemToEdit.Name;
-            Quantity = stokpileItemToEdit.Quantity.ToString();
-            Unit = stokpileItemToEdit.Unit ?? string.Empty;
-            Category = stokpileItemToEdit.Category;
-            ExpirationDate = stokpileItemToEdit.ExpirationDate;
-            Notes = stokpileItemToEdit.Notes ?? string.Empty;
-        }
-        else
-        {
-            ClearForm();
-        }
     }
 
     public async Task LoadCategoriesAsync()
@@ -157,18 +131,14 @@ public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
         }
     }
 
+    //Save (for adding or editing)
     private async Task SaveAsync()
     {
-        if (IsBusy || !Validate(out double qty))
+        if (!Validate(out double qty))
             return;
 
-        try
+        await ExecuteBusyAsync(async () =>
         {
-            IsBusy = true;
-            ErrorMessage = string.Empty;
-
-            var currentPage = Application.Current!.Windows[0].Page!;
-
             if (_stokpileItemEdit == null)
             {
                 //ADD STOKPILE ITEM//
@@ -183,7 +153,7 @@ public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
                 };
 
                 await _database.AddStokpileItemAsync(newStokpileItem);
-                await currentPage.DisplayAlertAsync("Success", "Item added to Stokpile!", "OK");
+                await ShowConfirmationAsync("Success", "Item added to Stokpile!");
             }
             else
             {
@@ -195,33 +165,18 @@ public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
                 _stokpileItemEdit.ExpirationDate = ExpirationDate;
                 _stokpileItemEdit.Notes = Notes.Trim();
 
-                var updatedItem = new StokpileItemTable
-                {
-                    Id = _stokpileItemEdit.Id,
-                    Name = _stokpileItemEdit.Name,
-                    Quantity = _stokpileItemEdit.Quantity,
-                    Unit = _stokpileItemEdit.Unit,
-                    Category = _stokpileItemEdit.Category,
-                    ExpirationDate = _stokpileItemEdit.ExpirationDate,
-                    Notes = _stokpileItemEdit.Notes
-                };
-
-
-                await _database.UpdateStokpileItemAsync(updatedItem);
-                await currentPage.DisplayAlertAsync("Success", "Item updated!", "OK");
+                await _database.UpdateStokpileItemAsync(_stokpileItemEdit);
+                await ShowConfirmationAsync("Success", "Item updated!");
             }
 
+            ClearForm();
             await GoBackAsync();
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = "Could not save item.";
-            System.Diagnostics.Debug.WriteLine(ex);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+
+        },
+
+        _stokpileItemEdit == null
+            ? "Unable to add Stokpile item."
+            : "Unable to update Stokpile item.");
     }
 
     private bool Validate(out double quantity)
@@ -235,21 +190,42 @@ public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
             return false;
         }
 
-        if (!double.TryParse(Quantity, out quantity) || quantity < 0)
+        if (StokpileItemName.Trim().Length > 100)
         {
-            ErrorMessage = "Quantity must not be a negative number.";
+            ErrorMessage = "Item name cannot exceed 100 characters.";
             return false;
         }
 
-        if (string.IsNullOrWhiteSpace(Category))
+        if (!double.TryParse(Quantity, out quantity) ||
+                double.IsNaN(quantity) || double.IsInfinity(quantity)
+                || quantity <= 0)
         {
-            ErrorMessage = "Please select a category.";
+            ErrorMessage = "Quantity must be a valid number greater than 0.";
+            return false;
+        }
+
+        if (Unit.Length > 10)
+        {
+            ErrorMessage = "Unit cannot exceed 10 characters.";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(Category) ||
+            !CategoryOptions.Contains(Category))
+        {
+            ErrorMessage = "Please select a valid category.";
             return false;
         }
 
         if (ExpirationDate.Date < DateTime.Today)
         {
             ErrorMessage = "Expiration date cannot be in the past.";
+            return false;
+        }
+
+        if (Notes.Length > 500)
+        {
+            ErrorMessage = "Notes cannot exceed 500 characters.";
             return false;
         }
 
@@ -269,26 +245,6 @@ public class AddEditStokpileItemPageViewModel : INotifyPropertyChanged
 
     private async Task GoBackAsync()
     {
-        var navigation = Application.Current?.Windows.FirstOrDefault()?.Page?.Navigation;
-        if (navigation != null)
-            await navigation.PopAsync();
-    }
-
-    private async Task OnNavigate(string? tab)
-    {
-        await GoBackAsync();
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    protected void OnPropertyChanged([CallerMemberName] string? name = null)
-        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-
-    protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? name = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
-        field = value;
-        OnPropertyChanged(name);
-        return true;
+        await _navigationService.PopAsync();
     }
 }
