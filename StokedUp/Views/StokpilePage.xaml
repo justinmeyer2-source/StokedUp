@@ -4,19 +4,21 @@
              xmlns:controls="clr-namespace:StokedUp.Controls"
              xmlns:models="clr-namespace:StokedUp.Models"
              xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
-             x:DataType="viewmodels:StokpileViewModel"
+             x:DataType="viewmodels:StokpilePageViewModel"
              x:Class="StokedUp.Views.StokpilePage"
              Title="Stokpile"
              BackgroundColor="White"
              Shell.NavBarIsVisible="False">
 
+
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto"
           Padding="0"
-          RowSpacing="0">
+          RowSpacing="0"
+          SafeAreaEdges="None, None, None, Container">
 
         <!--HEADER-->
         <Grid Grid.Row="0"
-              Padding="{OnIdiom Phone='12,8', Tablet='20,12'}"
+              Padding="{OnIdiom Phone='12,25,12,8', Tablet='20,25,20,12'}"
               ColumnDefinitions="Auto,*,Auto"
               ColumnSpacing="{OnIdiom Phone=8, Tablet=16}"
               VerticalOptions="Center">
@@ -36,7 +38,7 @@
                    FontAttributes="Bold"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
-                   Margin="10,0,0,0"
+                   Margin="20,0,0,0"
                    LineBreakMode="NoWrap"
                    MaxLines="1"/>
 
@@ -83,8 +85,8 @@
                           MinimumHeightRequest="0"
                           MinimumWidthRequest="0"
                           VerticalOptions="Center">
-                    
-                    <Label Text="Sort By"
+
+                        <Label Text="Sort By"
                            TextColor="Black"
                            Opacity="100"
                            FontSize="13"
@@ -160,16 +162,15 @@
             </HorizontalStackLayout>
         </ScrollView>
 
-
-       <!--Message when Stokpile is empty-->
-       <Label Grid.Row="3"
-              Text="Your Stokpile is empty!"
-              IsVisible="{Binding IsStokpileEmpty}"
-              FontSize="18"
-              FontAttributes="Bold"
-              HorizontalOptions="Center"
-              VerticalOptions="Center"
-              TextColor="Black"/>
+        <!--Message when Stokpile is empty-->
+        <Label Grid.Row="3"
+        Text="Your Stokpile is empty!"
+        IsVisible="{Binding IsStokpileEmpty}"
+        FontSize="18"
+        FontAttributes="Bold"
+        HorizontalOptions="Center"
+        VerticalOptions="Center"
+        TextColor="Gray"/>
         
         <!--STOKPILE LIST-->
         <CollectionView Grid.Row="3"

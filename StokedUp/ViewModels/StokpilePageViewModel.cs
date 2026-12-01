@@ -1,50 +1,63 @@
 ﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using StokedUp.Constants;
-using StokedUp.Views;
 using StokedUp.Models;
 using StokedUp.Data;
 using StokedUp.Services;
 
 namespace StokedUp.ViewModels;
 
-public class StokpilePageViewModel : INotifyPropertyChanged
+public class StokpilePageViewModel : MainPagesViewModel
 {
     private readonly LocalDatabase _database;
 
     //for sorting algorithm
-    private List<StokpileItemTable> _allStokpileItems = new();
+    private List<StokpileItemTable> _allStokpileItems = [];
 
     // STOK-226: Store the currently selected category.
     private string? _selectedCategory;
+    private string _selectedSortOption = "Expiration (Soonest)";
 
-    public ObservableCollection<StokpileItemTable> StokpileItems 
-            { get; } = new();
 
-    public List<string> SortOptions { get; } = new()
-    {
+    //placeholder for searching
+
+    //placehodler for selecting sort option
+
+
+    //grocery items displayed in Stokpile
+    public ObservableCollection<StokpileItemTable> StokpileItems { get; } = [];
+
+    //// STOK-225: Store predefined categories for filtering.
+    public ObservableCollection<CategoryFilter> Categories { get; } = [];
+
+    //show message in empty space if Stokpile is empty
+    public bool IsStokpileEmpty => _allStokpileItems.Count == 0;
+
+    public List<string> SortOptions { get; } =
+    [
         "Name (A–Z)",
         "Name (Z–A)",
         "Expiration (Soonest)",
         "Expiration (Latest)"
-    };
+    ];
 
-    private string _selectedSortOption = "Expiration (Soonest)";
     public string SelectedSortOption
     {
         get => _selectedSortOption;
         set
         {
-            if (_selectedSortOption != value && value !=null)
-            {
-                _selectedSortOption = value;
-                OnPropertyChanged();
+            if (SetProperty(ref _selectedSortOption, value) && value != null) ;
+
                 //ApplyFilterAndSort();
-            }
+          
         }
     }
+
+
+
+    //public string SearchText {search for items logic and ApplyFilterAndSort();}
+
+
 
     // STOK-226: Handle category selection from the UI.
     public ICommand ToggleCategoryCommand { get; }
@@ -55,40 +68,84 @@ public class StokpilePageViewModel : INotifyPropertyChanged
     // STOK-320: Handle editing Stokpile item from the UI
     public ICommand EditStokpileItemCommand { get; }
 
+    // STOK-199: Handle deleting Stokpile item from the UI
+    public ICommand DeleteStokpileItemCommand { get; }
+
+    // STOK-318: Handle toggling notes from the Stokpile page UI
+    public ICommand ToggleNotesCommand { get; }
+
+    // STOK-220: Handle searching and comparing to existing stokpile items from the UI
+    public ICommand SearchCommand { get; }
+
     // Existing database service.
-    public StokpilePageViewModel(LocalDatabase database)
+    public StokpilePageViewModel(LocalDatabase database, INavigationService navigationService)
+        : base(navigationService)
     {
         _database = database;
-        AddStokpileItemCommand = new Command(async () => await OnAddStokpileItem());
 
-        ToggleCategoryCommand =
-            new Command<CategoryFilter>(ToggleCategory);
+        //initialize predefined categories
+        foreach (string category in GroceryCategories.Categories)
+        {
+            Categories.Add(new CategoryFilter
+            {
+                Type = category
+            });
+        }
 
+        AddStokpileItemCommand = new Command(async () => await OpenAddStokpileItemPageAsync(),
+                                () => !IsBusy);
 
-        EditStokpileItemCommand = new Command<StokpileItemTable>(async item => await OnEditStokpileItem(item));
+        ToggleCategoryCommand = new Command<CategoryFilter>(ToggleCategory, category => !IsBusy && category != null);
+
+        EditStokpileItemCommand = new Command<StokpileItemViewModel>(async item => await OpenEditStokpileItemPageAsync(item),
+                                    item => !IsBusy && item != null);
+
+        DeleteStokpileItemCommand = new Command<StokpileItemViewModel>(async item => await DeleteStokpileItemAsync(item),
+                                    item => !IsBusy && item != null);
+
+        ToggleNotesCommand = new Command<StokpileItemViewModel>(item =>
+            {
+                if (item != null)
+                    item.IsNotesExpanded = !item.IsNotesExpanded;
+            });
+
+        //SearchCommand = new Command
+            
+            //include ApplyFilterAndSort()
     }
- 
 
-    // STOK-225: Store predefined categories for filtering.
-    public ObservableCollection<CategoryFilter> Categories 
-        { get; } = new();
+    protected override void OnIsBusyChanged()
+    {
+        ((Command)AddStokpileItemCommand).ChangeCanExecute();
+        ((Command)EditStokpileItemCommand).ChangeCanExecute();
+        ((Command)DeleteStokpileItemCommand).ChangeCanExecute();
+        ((Command)ToggleCategoryCommand).ChangeCanExecute();
+        ((Command)SearchCommand).ChangeCanExecute();
+        ((Command)NavigateCommand).ChangeCanExecute();
+    }
 
     public async Task LoadItemsAsync()
     {
-        _allStokpileItems = await _database.GetStokpileItemsAsync();
-        //ApplyFilterAndSort();
+        await ExecuteBusyAsync(async () =>
+        {
+            _allStokpileItems = await _database.GetStokpileItemsAsync();
+            OnPropertyChanged(nameof(IsStokpileEmpty));
+            //ApplyFilterAndSort();
+        },
+    "Unable to load Stokpile items.");
     }
 
     // STOK-225: Load predefined categories from shared constants.
     public void LoadCategories()
     {
-        Categories.Clear();
+        if (Categories.Count > 0)
+            return;
 
-        foreach (var category in GroceryCategories.Categories)
+        foreach (string category in GroceryCategories.Categories)
         {
             Categories.Add(new CategoryFilter
             {
-                Name = category,
+                Type = category,
                 IsSelected = false
             });
         }
@@ -97,24 +154,19 @@ public class StokpilePageViewModel : INotifyPropertyChanged
     // STOK-226: Identify and update the selected category.
     private void ToggleCategory(CategoryFilter? category)
     {
-        if (category == null)
+        if (category == null || IsBusy)
             return;
 
         // STOK-228: Clear the selection when tapped again.
-        if (category.IsSelected)
-        {
-            _selectedCategory = null;
-        }
-        else
-        {
-            _selectedCategory = category.Name;
-        }
+        _selectedCategory = category.IsSelected
+                ? null
+                : category.Type;
 
         // Update the visual selection of every category.
-        foreach (var availableCategory in Categories)
+        foreach (CategoryFilter availableCategory in Categories)
         {
             availableCategory.IsSelected =
-                availableCategory.Name == _selectedCategory;
+                availableCategory.Type == _selectedCategory;
         }
 
         //ApplyFilterAndSort();
@@ -122,36 +174,66 @@ public class StokpilePageViewModel : INotifyPropertyChanged
 
     private void ApplyFilterAndSort()
     {
-        //Put filtering and sorting here
+        //Put filtering, sorting, and search comparison logic here
     }
 
-    private async Task OnAddStokpileItem()
+    private async Task OpenAddStokpileItemPageAsync()
     {
-        var services = IPlatformApplication.Current!.Services;
-        var page = services.GetRequiredService<AddEditStokpileItemPage>();
-        await page.InitializeAsync(null);
-
-        var navigation = Application.Current!.Windows[0].Page!.Navigation;
-        await navigation.PushAsync(page);
+        await ExecuteBusyAsync(async () =>
+        {
+            await NavigationService.PushAddEditStokpileItemPageAsync();
+        },
+        "Unable to open Add Stokpile Item page."); //null value means item being added
     }
 
-    private async Task OnEditStokpileItem(StokpileItemTable item)
+    private async Task OpenEditStokpileItemPageAsync(StokpileItemViewModel? itemViewModel)
     {
-        var services = IPlatformApplication.Current!.Services;
-        var page = services.GetRequiredService<AddEditStokpileItemPage>();
-        await page.InitializeAsync(item);
+        if (itemViewModel == null)
+            return;
 
-        var navigation = Application.Current!.Windows[0].Page!.Navigation;
-        await navigation.PushAsync(page);
+        await ExecuteBusyAsync(async () =>
+        {
+            await NavigationService.PushAddEditStokpileItemPageAsync(itemViewModel.Item);
+        },
+        "Unable to open Edit Stokpile Item page."); //existing value means item has data and is being edited
     }
 
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    protected virtual void OnPropertyChanged(
-        [CallerMemberName] string? propertyName = null)
+    private async Task DeleteStokpileItemAsync(StokpileItemViewModel? itemViewModel)
     {
-        PropertyChanged?.Invoke(
-            this,
-            new PropertyChangedEventArgs(propertyName));
+        if (itemViewModel == null)
+            return;
+
+        await ExecuteBusyAsync(
+            async () =>
+            {
+                StokpileItemTable item = itemViewModel.Item;
+
+                // Confirm deletion.
+                bool confirm = await ShowPromptAsync(
+                    "Delete Stokpile Item",
+                    $"Are you sure you want to delete {item.Name} from your Stokpile?",
+                    "Delete",
+                    "Cancel");
+
+                if (!confirm)
+                    return;
+
+                //delete from database
+                await _database.DeleteStokpileItemAsync(item.Id);
+
+                //update displayed items
+                _allStokpileItems.RemoveAll(i => i.Id == item.Id);
+
+                OnPropertyChanged(nameof(IsStokpileEmpty));
+
+                //ApplyFilterAndSort();
+
+                await ShowConfirmationAsync(
+                    "Deleted",
+                    "Grocery item removed from your Stokpile.");
+            },
+            "Unable to delete grocery item.");
     }
+
+
 }
