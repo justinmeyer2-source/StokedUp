@@ -194,7 +194,7 @@
                 </CollectionView.ItemsLayout>
 
                 <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="models:StokpileItemTable">
+                    <DataTemplate x:DataType="viewmodels:StokpileItemViewModel">
                         <Border Stroke="Black"
                             StrokeThickness="1.5"
                             BackgroundColor="White"
@@ -208,14 +208,14 @@
 
                                     <!--Left side: Name, Category, Expiration-->
                                     <VerticalStackLayout Spacing="2" VerticalOptions="Center">
-                                        <Label Text="{Binding Name}"
+                                        <Label Text="{Binding Item.Name}"
                                         FontSize="{OnIdiom Phone=18, Tablet=20}"
                                         FontAttributes="Bold"
                                         LineBreakMode="TailTruncation"/>
-                                        <Label Text="{Binding Category}"
+                                        <Label Text="{Binding Item.Category}"
                                         FontSize="14"
                                         TextColor="#444"/>
-                                        <Label Text="{Binding ExpirationDate, StringFormat='Expires: {0:MMM dd, yyyy}'}"
+                                        <Label Text="{Binding Item.ExpirationDate, StringFormat='Expires: {0:MMM dd, yyyy}'}"
                                         FontSize="13"
                                         TextColor="#666"/>
                                     </VerticalStackLayout>
@@ -228,8 +228,8 @@
 
                                         <!--Quantity / unit-->
                                         <HorizontalStackLayout Spacing="4" HorizontalOptions="End">
-                                            <Label Text="{Binding Quantity}" FontSize="14" VerticalOptions="Center"/>
-                                            <Label Text="{Binding Unit}" FontSize="13" VerticalOptions="Center"/>
+                                            <Label Text="{Binding Item.Quantity}" FontSize="14" VerticalOptions="Center"/>
+                                            <Label Text="{Binding Item.Unit}" FontSize="13" VerticalOptions="Center"/>
                                         </HorizontalStackLayout>
 
                                         <!--Notes arrow + ellipsis-->
@@ -243,9 +243,7 @@
                                     BackgroundColor="Transparent">
                                                 <Border.GestureRecognizers>
                                                     <TapGestureRecognizer 
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                                          Path=BindingContext.ToggleNotesCommand}"
-                                                          CommandParameter="{Binding .}"/>
+                                                     Command="{Binding ToggleNotesCommand}"/>
                                                 </Border.GestureRecognizers>
                                                 <HorizontalStackLayout Spacing="4">
                                                     <Label Text="Notes" FontSize="12" VerticalOptions="Center"/>
@@ -285,7 +283,7 @@
                                 Padding="10,8"
                                 StrokeShape="RoundRectangle 4"
                                 Margin="0,4,0,0">
-                                    <Label Text="{Binding Notes, TargetNullValue='No notes'}"
+                                    <Label Text="{Binding Item.Notes, TargetNullValue='No notes'}"
                                 FontSize="13"
                                 TextColor="#333"
                                 LineBreakMode="WordWrap"/>

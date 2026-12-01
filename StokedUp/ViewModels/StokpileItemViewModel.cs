@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Windows.Input;
 
 namespace StokedUp.ViewModels
 {
@@ -10,13 +11,15 @@ namespace StokedUp.ViewModels
         public StokpileItemTable Item { get; }
 
         private bool _isNotesExpanded;
+
         public bool IsNotesExpanded
         {
             get => _isNotesExpanded;
             set => SetProperty(ref _isNotesExpanded, value);
         }
 
-        public Command ToggleNotesCommand { get; }
+        // STOK-318: Handle toggling notes from the Stokpile page UI
+        public ICommand ToggleNotesCommand { get; }
 
         public StokpileItemViewModel(StokpileItemTable item)
         {
