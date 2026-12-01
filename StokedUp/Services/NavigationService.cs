@@ -1,7 +1,7 @@
 ﻿using StokedUp.Views;
 using StokedUp.Models;
 using Microsoft.Extensions.DependencyInjection;
-
+using System.Diagnostics;
 namespace StokedUp.Services
 {
     public interface INavigationService
@@ -26,10 +26,26 @@ namespace StokedUp.Services
             if (CurrentNavigationPage == null)
                 return;
 
+            Page rootPage = CurrentNavigationPage.Navigation.NavigationStack[0];
+
+            //do not navigate to page if already selected
+            if (rootPage.GetType().Name == $"{pageName}Page")
+                return;
+
             Page? page = pageName switch
             {
                 "Stokpile" =>
                     _serviceProvider.GetRequiredService<StokpilePage>(),
+
+               /* "ShoppingList" =>
+               _serviceProvider.GetRequiredService<ShoppingListPage>(),
+
+                "ExpirationAlerts" =>
+                    _serviceProvider.GetRequiredService<ExpirationAlertsPage>(),
+
+                "Settings" =>
+                    _serviceProvider.GetRequiredService<SettingsPage>(), */
+
 
                 _ => null
             };
@@ -37,16 +53,15 @@ namespace StokedUp.Services
             if (page == null)
                 return;
 
-            await CurrentNavigationPage.Navigation.PopToRootAsync();
-
-            if (page is StokpilePage)
-                return;
-
+            //replace root page instead of stacking main pages
             NavigationPage.SetHasNavigationBar(page, false);
 
-            await CurrentNavigationPage.Navigation.PushAsync(page);
+            CurrentNavigationPage.Navigation.InsertPageBefore(page, rootPage);
+
+            await CurrentNavigationPage.Navigation.PopToRootAsync();
         }
 
+        //push secondary pages onto navigation stack
         public async Task PushAsync(Page page)
         {
             if (CurrentNavigationPage == null)
@@ -59,6 +74,7 @@ namespace StokedUp.Services
 
         public async Task PushAddEditStokpileItemPageAsync(StokpileItemTable? stokpileItemToEdit = null)
         {
+
             var page = _serviceProvider.GetRequiredService<AddEditStokpileItemPage>();
 
             await page.InitializeAsync(stokpileItemToEdit);

@@ -8,8 +8,7 @@
              x:Class="StokedUp.Views.StokpilePage"
              Title="Stokpile"
              BackgroundColor="White"
-             Shell.NavBarIsVisible="False"
-             Shell.NavBarHasShadow="False">
+             NavigationPage.HasNavigationBar="False">
 
 
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto"
@@ -17,20 +16,20 @@
           RowSpacing="0"
           VerticalOptions="Fill"
           HorizontalOptions="Fill"
-          Margin="0,-20,0,0">
+          Margin="0">
 
         <!--HEADER-->
         <Grid Grid.Row="0"
               Padding="{OnIdiom Phone='12,6,12,8', Tablet='20,10,20,12'}"
-              Margin="0,-4,0,0"
+              Margin="0"
               ColumnDefinitions="Auto,*,Auto"
               ColumnSpacing="{OnIdiom Phone=8, Tablet=16}"
               VerticalOptions="Start">
 
             <!--Logo-->
             <Image Source="stoked_up_logo.png"
-                   HeightRequest="{OnIdiom Phone=68, Tablet=96}"
-                   WidthRequest="{OnIdiom Phone=68, Tablet=96}"
+                   HeightRequest="{OnIdiom Phone=80, Tablet=96}"
+                   WidthRequest="{OnIdiom Phone=80, Tablet=96}"
                    Aspect="AspectFit"
                    VerticalOptions="Center"
                    HorizontalOptions="Start"/>
@@ -194,7 +193,7 @@
                 </CollectionView.ItemsLayout>
 
                 <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="models:StokpileItemTable">
+                    <DataTemplate x:DataType="viewmodels:StokpileItemViewModel">
                         <Border Stroke="Black"
                             StrokeThickness="1.5"
                             BackgroundColor="White"
@@ -208,14 +207,14 @@
 
                                     <!--Left side: Name, Category, Expiration-->
                                     <VerticalStackLayout Spacing="2" VerticalOptions="Center">
-                                        <Label Text="{Binding Name}"
+                                        <Label Text="{Binding Item.Name}"
                                         FontSize="{OnIdiom Phone=18, Tablet=20}"
                                         FontAttributes="Bold"
                                         LineBreakMode="TailTruncation"/>
-                                        <Label Text="{Binding Category}"
+                                        <Label Text="{Binding Item.Category}"
                                         FontSize="14"
                                         TextColor="#444"/>
-                                        <Label Text="{Binding ExpirationDate, StringFormat='Expires: {0:MMM dd, yyyy}'}"
+                                        <Label Text="{Binding Item.ExpirationDate, StringFormat='Expires: {0:MMM dd, yyyy}'}"
                                         FontSize="13"
                                         TextColor="#666"/>
                                     </VerticalStackLayout>
@@ -228,8 +227,8 @@
 
                                         <!--Quantity / unit-->
                                         <HorizontalStackLayout Spacing="4" HorizontalOptions="End">
-                                            <Label Text="{Binding Quantity}" FontSize="14" VerticalOptions="Center"/>
-                                            <Label Text="{Binding Unit}" FontSize="13" VerticalOptions="Center"/>
+                                            <Label Text="{Binding Item.Quantity}" FontSize="14" VerticalOptions="Center"/>
+                                            <Label Text="{Binding Item.Unit}" FontSize="13" VerticalOptions="Center"/>
                                         </HorizontalStackLayout>
 
                                         <!--Notes arrow + ellipsis-->
@@ -285,7 +284,7 @@
                                 Padding="10,8"
                                 StrokeShape="RoundRectangle 4"
                                 Margin="0,4,0,0">
-                                    <Label Text="{Binding Notes, TargetNullValue='No notes'}"
+                                    <Label Text="{Binding Item.Notes, TargetNullValue='No notes'}"
                                 FontSize="13"
                                 TextColor="#333"
                                 LineBreakMode="WordWrap"/>
@@ -315,7 +314,7 @@
                        HorizontalOptions="Center"
                        VerticalOptions="Center"
                        InputTransparent="True"/>
-                </Border>
+            </Border>
         </Grid>
 
         <!--BOTTOM NAV BAR-->
