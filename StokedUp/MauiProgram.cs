@@ -16,6 +16,7 @@ public static class MauiProgram
         //register database and navigation as singleton service
         builder.Services.AddSingleton<LocalDatabase>();
         builder.Services.AddSingleton<INavigationService, NavigationService>();
+        builder.Services.AddSingleton(_ => new LocalDatabase(Constants.Constants.DatabasePath));
 
         //register ViewModels
         builder.Services.AddTransient<StokpilePageViewModel>();
