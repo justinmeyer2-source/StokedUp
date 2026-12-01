@@ -8,10 +8,17 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="coverlet.collector" Version="6.0.4" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="coverlet.collector" Version="10.1.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+	<PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
     <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
 
   <ItemGroup>
@@ -20,11 +27,17 @@
 
 <!-- Independent testing -->
 <ItemGroup>
-    <Compile Include="../StokedUp/Services/StokpileFilterService.cs"
-             Link="Services/StokpileFilterService.cs" />
+    <Compile Include="../StokedUp/Services/StokpileFilterService.cs" Link="Services/StokpileFilterService.cs" />
 
-    <Compile Include="../StokedUp/Services/StokpileSortService.cs"
-             Link="Services/StokpileSortService.cs" />
+    <Compile Include="../StokedUp/Services/StokpileSortService.cs" Link="Services/StokpileSortService.cs" />
+
+	<Compile Include="../StokedUp/Constants/GroceryCategories.cs" Link="Constants/GroceryCategories.cs" />
+	
+	<Compile Include="../StokedUp/Models/StokpileItemTable.cs" Link="Models/StokpileItemTable.cs" />
+	
+	<Compile Include="../StokedUp/Data/LocalDatabase.cs" Link="Data/LocalDatabase.cs" />
+	
+	<Compile Include="../StokedUp/Services/StokpileItemAddEditService.cs" Link="Services/StokpileItemAddEditService.cs" />
 </ItemGroup>
 
 </Project>

@@ -242,9 +242,7 @@
                                     BackgroundColor="Transparent">
                                                 <Border.GestureRecognizers>
                                                     <TapGestureRecognizer 
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                                          Path=BindingContext.ToggleNotesCommand}"
-                                                          CommandParameter="{Binding .}"/>
+                                                     Command="{Binding ToggleNotesCommand}"/>
                                                 </Border.GestureRecognizers>
                                                 <HorizontalStackLayout Spacing="4">
                                                     <Label Text="Notes" FontSize="12" VerticalOptions="Center"/>

@@ -46,10 +46,11 @@ public class StokpilePageViewModel : MainPagesViewModel
         get => _selectedSortOption;
         set
         {
-            if (SetProperty(ref _selectedSortOption, value) && value != null) ;
-
+            if (SetProperty(ref _selectedSortOption, value) && value != null)
+            {
                 //ApplyFilterAndSort();
-          
+            }
+
         }
     }
 
@@ -70,9 +71,6 @@ public class StokpilePageViewModel : MainPagesViewModel
 
     // STOK-199: Handle deleting Stokpile item from the UI
     public ICommand DeleteStokpileItemCommand { get; }
-
-    // STOK-318: Handle toggling notes from the Stokpile page UI
-    public ICommand ToggleNotesCommand { get; }
 
     // STOK-220: Handle searching and comparing to existing stokpile items from the UI
     public ICommand SearchCommand { get; }
@@ -96,15 +94,8 @@ public class StokpilePageViewModel : MainPagesViewModel
         DeleteStokpileItemCommand = new Command<StokpileItemViewModel>(async item => await DeleteStokpileItemAsync(item),
                                     item => !IsBusy && item != null);
 
-        ToggleNotesCommand = new Command<StokpileItemViewModel>(item =>
-            {
-                if (item != null)
-                    item.IsNotesExpanded = !item.IsNotesExpanded;
-            });
+        SearchCommand = new Command(() => ApplyFilterAndSort(), () => !IsBusy);
 
-        //SearchCommand = new Command
-            
-            //include ApplyFilterAndSort()
     }
 
     protected override void OnIsBusyChanged()
@@ -167,7 +158,7 @@ public class StokpilePageViewModel : MainPagesViewModel
 
     private void ApplyFilterAndSort()
     {
-        //Put filtering, sorting, and search comparison logic here
+        //Put filtering and sorting logic here using StokpileSortService and StokpileFilterService
     }
 
     private async Task OpenAddStokpileItemPageAsync()
