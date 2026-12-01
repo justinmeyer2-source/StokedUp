@@ -5,7 +5,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-	
   </PropertyGroup>
 
   <ItemGroup>
@@ -37,10 +36,6 @@
 	<Compile Include="../StokedUp/Models/StokpileItemTable.cs" Link="Models/StokpileItemTable.cs" />
 	
 	<Compile Include="../StokedUp/Data/LocalDatabase.cs" Link="Data/LocalDatabase.cs" />
-	
-	<Compile Include="../StokedUp/Services/StokpileFilterService.cs" Link="Services/StokpileFilterService.cs" />
-	
-	<Compile Include="../StokedUp/Services/StokpileSortService.cs" Link="Services/StokpileSortService.cs" />
 	
 	<Compile Include="../StokedUp/Services/StokpileItemAddEditService.cs" Link="Services/StokpileItemAddEditService.cs" />
 </ItemGroup>

@@ -105,6 +105,75 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         Assert.Equal("Expiration date cannot be in the past.", result.ErrorMessage);
     }
 
+    [Theory]
+    [InlineData(100, true)]
+    [InlineData(101, false)]
+    public void Validate_ItemNameLength_Enforces100CharacterLimit(int length, bool expectedValid)
+    {
+        var today = new DateTime(2026, 12, 1);
+        string name = new string('A', length);
+        var input = CreateValidInput(name: name);
+
+        StokpileValidationResult result = _service.Validate(input, today);
+
+        Assert.Equal(expectedValid, result.IsValid);
+
+        if (!expectedValid)
+        {
+            Assert.Equal("Item name cannot exceed 100 characters.", result.ErrorMessage);
+        }
+        else
+        {
+            Assert.Equal(string.Empty, result.ErrorMessage);
+        }
+    }
+
+    [Theory]
+    [InlineData(10, true)]
+    [InlineData(11, false)]
+    public void Validate_UnitLength_Enforces10CharacterLimit(int length, bool expectedValid)
+    {
+        var today = new DateTime(2026, 12, 1);
+        string unit = new ('u', length);
+        var input = CreateValidInput(unit: unit);
+
+        StokpileValidationResult result = _service.Validate(input, today);
+
+        Assert.Equal(expectedValid, result.IsValid);
+
+        if (!expectedValid)
+        {
+            Assert.Equal("Unit cannot exceed 10 characters.", result.ErrorMessage);
+        }
+        else
+        {
+            Assert.Equal(string.Empty, result.ErrorMessage);
+        }
+    }
+
+    [Theory]
+    [InlineData(500, true)]
+    [InlineData(501, false)]
+    public void Validate_NotesLength_Enforces500CharacterLimit(int length, bool expectedValid)
+    {
+        var today = new DateTime(2026, 12, 1);
+        string notes = new('n', length);
+        var input = CreateValidInput(notes: notes);
+
+        StokpileValidationResult result = _service.Validate(input, today);
+
+        Assert.Equal(expectedValid, result.IsValid);
+
+        if (!expectedValid)
+        {
+            Assert.Equal("Notes cannot exceed 500 characters.", result.ErrorMessage);
+        }
+        else
+        {
+            Assert.Equal(string.Empty, result.ErrorMessage);
+        }
+    }
+
     [Fact]
     public async Task AddStokpileItemAsync_SavesAndPersistsInDatabase()
     {

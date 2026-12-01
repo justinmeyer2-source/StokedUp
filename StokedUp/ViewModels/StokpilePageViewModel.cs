@@ -101,7 +101,7 @@ public class StokpilePageViewModel : MainPagesViewModel
         DeleteStokpileItemCommand = new Command<StokpileItemViewModel>(async item => await DeleteStokpileItemAsync(item),
                                     item => !IsBusy && item != null);
 
-        //SearchCommand = new Command
+        SearchCommand = new Command(() => ApplyFilterAndSort(), () => !IsBusy);
 
     }
 
