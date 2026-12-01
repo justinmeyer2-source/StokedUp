@@ -11,7 +11,7 @@ public class StokpilePageViewModel : MainPagesViewModel
 {
     private readonly LocalDatabase _database;
 
-    //for sorting algorithm
+    //for sorting and filtering algorithm
     private List<StokpileItemTable> _allStokpileItems = [];
 
     // STOK-226: Store the currently selected category.
@@ -21,7 +21,7 @@ public class StokpilePageViewModel : MainPagesViewModel
 
     //placeholder for searching
 
-    //placehodler for selecting sort option
+    //placeholder for selecting sort option
 
 
     //grocery items displayed in Stokpile
@@ -81,14 +81,7 @@ public class StokpilePageViewModel : MainPagesViewModel
     {
         _database = database;
 
-        //initialize predefined categories
-        foreach (string category in GroceryCategories.Categories)
-        {
-            Categories.Add(new CategoryFilter
-            {
-                Type = category
-            });
-        }
+        LoadCategories();
 
         AddStokpileItemCommand = new Command(async () => await OpenAddStokpileItemPageAsync(),
                                 () => !IsBusy);

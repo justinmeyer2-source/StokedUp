@@ -8,16 +8,16 @@ public partial class NavigationBar : ContentView
 {
     public static readonly BindableProperty SelectedTabProperty =
         BindableProperty.Create(
-            nameof(SelectedTab), 
-            typeof(string), 
-            typeof(NavigationBar), 
+            nameof(SelectedTab),
+            typeof(string),
+            typeof(NavigationBar),
             defaultValue: "Stokpile",
             propertyChanged: OnSelectedTabChanged);
 
     public static readonly BindableProperty NavigateCommandProperty =
         BindableProperty.Create(
-            nameof(NavigateCommand), 
-            typeof(ICommand), 
+            nameof(NavigateCommand),
+            typeof(ICommand),
             typeof(NavigationBar));
 
     public string SelectedTab
