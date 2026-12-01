@@ -8,20 +8,24 @@
              x:Class="StokedUp.Views.StokpilePage"
              Title="Stokpile"
              BackgroundColor="White"
-             Shell.NavBarIsVisible="False">
+             Shell.NavBarIsVisible="False"
+             Shell.NavBarHasShadow="False">
 
 
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto"
           Padding="0"
           RowSpacing="0"
-          SafeAreaEdges="None, None, None, Container">
+          VerticalOptions="Fill"
+          HorizontalOptions="Fill"
+          Margin="0,-20,0,0">
 
         <!--HEADER-->
         <Grid Grid.Row="0"
-              Padding="{OnIdiom Phone='12,25,12,8', Tablet='20,25,20,12'}"
+              Padding="{OnIdiom Phone='12,6,12,8', Tablet='20,10,20,12'}"
+              Margin="0,-4,0,0"
               ColumnDefinitions="Auto,*,Auto"
               ColumnSpacing="{OnIdiom Phone=8, Tablet=16}"
-              VerticalOptions="Center">
+              VerticalOptions="Start">
 
             <!--Logo-->
             <Image Source="stoked_up_logo.png"
@@ -47,8 +51,8 @@
                        x:Name="SearchBar"
                        Placeholder="Search..."
                        WidthRequest="140"
-                       MinimumWidthRequest="{OnIdiom Phone=110, Tablet=180}"
-                       MaximumWidthRequest="{OnIdiom Phone=160, Tablet=280}"
+                       MinimumWidthRequest="{OnIdiom Phone=100, Tablet=160}"
+                       MaximumWidthRequest="{OnIdiom Phone=180, Tablet=280}"
                        HeightRequest="{OnIdiom Phone=40, Tablet=46}"
                        FontSize="{OnIdiom Phone=14, Tablet=16}"
                        BackgroundColor="Transparent"
@@ -64,11 +68,13 @@
                  Color="Black"
                  HorizontalOptions="Fill"/>
 
-        <!--CATEGORY FILTERS--> <!--////CATEGORY FILTERS AND SORT NEEDS BINDING////-->
+        <!--CATEGORY FILTERS-->
+        <!--////CATEGORY FILTERS AND SORT NEEDS BINDING////-->
         <ScrollView Grid.Row="2"
             Orientation="Horizontal"
             HorizontalScrollBarVisibility="Never"
-            Padding="12,10">
+            Padding="{OnIdiom Phone='12,10', Tablet='16,12'}"
+            VerticalOptions="Start">
             <HorizontalStackLayout Spacing="8">
                 <Border x:Name="SortBorder"
                 StrokeShape="RoundRectangle 6"
@@ -162,141 +168,142 @@
             </HorizontalStackLayout>
         </ScrollView>
 
-        <!--Message when Stokpile is empty-->
-        <Label Grid.Row="3"
-        Text="Your Stokpile is empty!"
+
+        <Grid Grid.Row="3"
+              VerticalOptions="Fill"
+              HorizontalOptions="Fill">
+
+            <!--Message when Stokpile is empty-->
+            <Label Text="Your Stokpile is empty!"
         IsVisible="{Binding IsStokpileEmpty}"
         FontSize="18"
         FontAttributes="Bold"
         HorizontalOptions="Center"
         VerticalOptions="Center"
         TextColor="Gray"/>
-        
-        <!--STOKPILE LIST-->
-        <CollectionView Grid.Row="3"
+
+            <!--STOKPILE LIST-->
+            <CollectionView
                         x:Name="StokpileItems"
-                        Margin="12,4,12,8"
+                        Margin="{OnIdiom Phone='12,4,12,8', Tablet='16,6,16,12'}"
                         SelectionMode="None"
                         VerticalOptions="Fill"
                         ItemsSource="{Binding StokpileItems}">
-            <CollectionView.ItemsLayout>
-                <LinearItemsLayout Orientation="Vertical" ItemSpacing="10"/>
-            </CollectionView.ItemsLayout>
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10"/>
+                </CollectionView.ItemsLayout>
 
-            <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="models:StokpileItemTable">
-                    <Border Stroke="Black"
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:StokpileItemTable">
+                        <Border Stroke="Black"
                             StrokeThickness="1.5"
                             BackgroundColor="White"
                             Padding="14,12"
                             StrokeShape="RoundRectangle 6"
                             Margin="0,0,0,2">
-                        <VerticalStackLayout Spacing="6">
+                            <VerticalStackLayout Spacing="6">
 
-                            <!--Item row-->
-                            <Grid ColumnDefinitions="*,Auto">
+                                <!--Item row-->
+                                <Grid ColumnDefinitions="*,Auto">
 
-                                <!--Left side: Name, Category, Expiration-->
-                                <VerticalStackLayout Spacing="2" VerticalOptions="Center">
-                                    <Label Text="{Binding Name}"
-                                        FontSize="18"
+                                    <!--Left side: Name, Category, Expiration-->
+                                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                        <Label Text="{Binding Name}"
+                                        FontSize="{OnIdiom Phone=18, Tablet=20}"
                                         FontAttributes="Bold"
                                         LineBreakMode="TailTruncation"/>
-                                    <Label Text="{Binding Category}"
+                                        <Label Text="{Binding Category}"
                                         FontSize="14"
                                         TextColor="#444"/>
-                                    <Label Text="{Binding ExpirationDate, StringFormat='Expires: {0:MMM dd, yyyy}'}"
+                                        <Label Text="{Binding ExpirationDate, StringFormat='Expires: {0:MMM dd, yyyy}'}"
                                         FontSize="13"
                                         TextColor="#666"/>
-                                </VerticalStackLayout>
+                                    </VerticalStackLayout>
 
-                                <!--Right side: Quantity, notes dropdown, ellipsis hover menu-->
-                                <VerticalStackLayout Grid.Column="1"
+                                    <!--Right side: Quantity, notes dropdown, ellipsis hover menu-->
+                                    <VerticalStackLayout Grid.Column="1"
                                          Spacing="8"
                                          HorizontalOptions="End"
                                          VerticalOptions="Center">
 
-                                    <!--Quantity / unit-->
-                                    <HorizontalStackLayout Spacing="4" HorizontalOptions="End">
-                                        <Label Text="{Binding Quantity}" FontSize="14" VerticalOptions="Center"/>
-                                        <Label Text="{Binding Unit}" FontSize="14" VerticalOptions="Center"/>
-                                    </HorizontalStackLayout>
+                                        <!--Quantity / unit-->
+                                        <HorizontalStackLayout Spacing="4" HorizontalOptions="End">
+                                            <Label Text="{Binding Quantity}" FontSize="14" VerticalOptions="Center"/>
+                                            <Label Text="{Binding Unit}" FontSize="13" VerticalOptions="Center"/>
+                                        </HorizontalStackLayout>
 
-                                    <!--Notes arrow + ellipsis-->
-                                    <HorizontalStackLayout Spacing="10" HorizontalOptions="End">
+                                        <!--Notes arrow + ellipsis-->
+                                        <HorizontalStackLayout Spacing="10" HorizontalOptions="End">
 
-                                        <!--Notes expand/collapse-->
-                                        <Border Stroke="Black"
+                                            <!--Notes expand/collapse-->
+                                            <Border Stroke="Black"
                                     StrokeThickness="1"
                                     Padding="8,4"
                                     StrokeShape="RoundRectangle 4"
                                     BackgroundColor="Transparent">
-                                            <Border.GestureRecognizers>
-                                                <TapGestureRecognizer 
+                                                <Border.GestureRecognizers>
+                                                    <TapGestureRecognizer 
                                         Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
                                                           Path=BindingContext.ToggleNotesCommand}"
                                                           CommandParameter="{Binding .}"/>
-                                            </Border.GestureRecognizers>
-                                            <HorizontalStackLayout Spacing="4">
-                                                <Label Text="Notes" FontSize="12" VerticalOptions="Center"/>
-                                                <Label Text="{Binding IsNotesExpanded, StringFormat='{0:▼;▲;▼}'}"
+                                                </Border.GestureRecognizers>
+                                                <HorizontalStackLayout Spacing="4">
+                                                    <Label Text="Notes" FontSize="12" VerticalOptions="Center"/>
+                                                    <Label Text="{Binding IsNotesExpanded, StringFormat='{0:▼;▲;▼}'}"
                                                        FontSize="11"/>
-                                            </HorizontalStackLayout>
-                                        </Border>
+                                                </HorizontalStackLayout>
+                                            </Border>
 
-                                        <!--Ellipsis with edit/delete menu-->
-                                        <Label Text="•••"
+                                            <!--Ellipsis with edit/delete menu-->
+                                            <Label Text="•••"
                                    FontSize="18"
                                    FontAttributes="Bold"
                                    VerticalOptions="Center"
                                    Padding="6,0">
-                                            <FlyoutBase.ContextFlyout>
-                                                <MenuFlyout>
-                                                    <MenuFlyoutItem Text="Edit"
+                                                <FlyoutBase.ContextFlyout>
+                                                    <MenuFlyout>
+                                                        <MenuFlyoutItem Text="Edit"
                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
                                                                    Path=BindingContext.EditStokpileItemCommand}"
                                                                    CommandParameter="{Binding .}"/>
-                                                    <MenuFlyoutItem Text="Delete"
+                                                        <MenuFlyoutItem Text="Delete"
                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
                                                                    Path=BindingContext.DeleteStokpileItemCommand}"
                                                                    CommandParameter="{Binding .}"/>
-                                                </MenuFlyout>
-                                            </FlyoutBase.ContextFlyout>
-                                        </Label>
+                                                    </MenuFlyout>
+                                                </FlyoutBase.ContextFlyout>
+                                            </Label>
 
-                                    </HorizontalStackLayout>
-                                </VerticalStackLayout>
-                            </Grid>
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
+                                </Grid>
 
-                            <!--Expandable Notes-->
-                            <Border IsVisible="{Binding IsNotesExpanded}"
+                                <!--Expandable Notes-->
+                                <Border IsVisible="{Binding IsNotesExpanded}"
                                 Stroke="Transparent"
                                 BackgroundColor="#F8F8F8"
                                 Padding="10,8"
                                 StrokeShape="RoundRectangle 4"
                                 Margin="0,4,0,0">
-                                <Label Text="{Binding Notes, TargetNullValue='No notes'}"
+                                    <Label Text="{Binding Notes, TargetNullValue='No notes'}"
                                 FontSize="13"
                                 TextColor="#333"
                                 LineBreakMode="WordWrap"/>
-                            </Border>
-                        </VerticalStackLayout>
-                    </Border>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
+                                </Border>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
 
-        <!--Floating Add Stokpile Item button-->
-                  <Grid Grid.Row="3"
-                        InputTransparent="True"
-                        Margin="{OnIdiom Phone='0,0,16,20', Tablet='0,0,24,28'}">
+            <!--Floating Add Stokpile Item button-->
             <Border HorizontalOptions="End"
                     VerticalOptions="End"
+                    Margin="{OnIdiom Phone='0,0,16,16', Tablet='0,0,24,20'}"
                     Stroke="Black"
                     StrokeThickness="2"
                     BackgroundColor="White"
                     StrokeShape="RoundRectangle 30"
-                    InputTransparent="False"
                     WidthRequest="{OnIdiom Phone=56, Tablet=68}"
                     HeightRequest="{OnIdiom Phone=56, Tablet=68}">
                 <Border.GestureRecognizers>
@@ -308,12 +315,14 @@
                        HorizontalOptions="Center"
                        VerticalOptions="Center"
                        InputTransparent="True"/>
-            </Border>
+                </Border>
         </Grid>
 
         <!--BOTTOM NAV BAR-->
         <controls:NavigationBar Grid.Row="4"
                        SelectedTab="Stokpile"
-                       NavigateCommand="{Binding NavigateCommand}"/>
+                       NavigateCommand="{Binding NavigateCommand}"
+                       VerticalOptions="End"
+                       HorizontalOptions="Fill"/>
     </Grid>
 </ContentPage>

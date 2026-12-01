@@ -116,12 +116,12 @@ public class StokpilePageViewModel : MainPagesViewModel
 
     protected override void OnIsBusyChanged()
     {
-        ((Command)AddStokpileItemCommand).ChangeCanExecute();
-        ((Command)EditStokpileItemCommand).ChangeCanExecute();
-        ((Command)DeleteStokpileItemCommand).ChangeCanExecute();
-        ((Command)ToggleCategoryCommand).ChangeCanExecute();
-        ((Command)SearchCommand).ChangeCanExecute();
-        ((Command)NavigateCommand).ChangeCanExecute();
+        if (AddStokpileItemCommand is Command addCmd) addCmd.ChangeCanExecute();
+        if (EditStokpileItemCommand is Command editCmd) editCmd.ChangeCanExecute();
+        if (DeleteStokpileItemCommand is Command deleteCmd) deleteCmd.ChangeCanExecute();
+        if (ToggleCategoryCommand is Command toggleCmd) toggleCmd.ChangeCanExecute();
+        if (SearchCommand is Command searchCmd) searchCmd.ChangeCanExecute();
+        if (NavigateCommand is Command navCmd) navCmd.ChangeCanExecute();
     }
 
     public async Task LoadItemsAsync()
