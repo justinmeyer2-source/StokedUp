@@ -17,20 +17,20 @@
           RowSpacing="0"
           VerticalOptions="Fill"
           HorizontalOptions="Fill"
-          Margin="0,-20,0,0">
+          Margin="0">
 
         <!--HEADER-->
         <Grid Grid.Row="0"
               Padding="{OnIdiom Phone='12,6,12,8', Tablet='20,10,20,12'}"
-              Margin="0,-4,0,0"
+              Margin="0"
               ColumnDefinitions="Auto,*,Auto"
               ColumnSpacing="{OnIdiom Phone=8, Tablet=16}"
               VerticalOptions="Start">
 
             <!--Logo-->
             <Image Source="stoked_up_logo.png"
-                   HeightRequest="{OnIdiom Phone=68, Tablet=96}"
-                   WidthRequest="{OnIdiom Phone=68, Tablet=96}"
+                   HeightRequest="{OnIdiom Phone=80, Tablet=96}"
+                   WidthRequest="{OnIdiom Phone=80, Tablet=96}"
                    Aspect="AspectFit"
                    VerticalOptions="Center"
                    HorizontalOptions="Start"/>

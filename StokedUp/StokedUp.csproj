@@ -18,9 +18,6 @@
     <PublishTrimmed>True</PublishTrimmed>
   </PropertyGroup>
   <ItemGroup>
-    <AndroidResource Remove="Platforms\Android\Resources\values\styles.xml" />
-  </ItemGroup>
-  <ItemGroup>
     <None Remove="Resources\AppIcon\stoked_up_icon.PNG" />
     <None Remove="Resources\Images\stoked_up_logo.PNG" />
   </ItemGroup>
@@ -43,6 +40,7 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
+    <Folder Include="Platforms\Android\Resources\" />
     <Folder Include="Resources\Styles\" />
   </ItemGroup>
   <ItemGroup>
