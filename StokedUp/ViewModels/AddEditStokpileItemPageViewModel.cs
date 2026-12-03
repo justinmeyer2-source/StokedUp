@@ -11,7 +11,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
 {
     private readonly LocalDatabase _database;
     private readonly INavigationService _navigationService;
-
+    private readonly IStokpileItemService _itemService;
     private StokpileItemTable? _stokpileItemEdit;
 
     public ObservableCollection<string> CategoryOptions { get; } = [];
@@ -19,21 +19,25 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
     public string PageTitle => _stokpileItemEdit == null ? "Add Stokpile Item" : "Edit Stokpile Item";
 
 
+    public ICommand AddCategoryCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand BackToCancelCommand { get; }
 
 
-    public AddEditStokpileItemPageViewModel(LocalDatabase database, INavigationService navigationService)
+    public AddEditStokpileItemPageViewModel(LocalDatabase database, INavigationService navigationService, IStokpileItemService stokpileItemService)
     {
         _database = database;
         _navigationService = navigationService;
+        _itemService = stokpileItemService;
 
+        AddCategoryCommand = new Command(async () => await AddCategoryAsync(), () => !IsBusy);
         SaveCommand = new Command(async () => await SaveAsync(), () => !IsBusy);
         BackToCancelCommand = new Command(async () => await GoBackAsync());
     }
 
     protected override void OnIsBusyChanged()
     {
+        ((Command)AddCategoryCommand).ChangeCanExecute();
         ((Command)SaveCommand).ChangeCanExecute();
         ((Command)BackToCancelCommand).ChangeCanExecute();
     }
@@ -130,107 +134,76 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
         }
     }
 
+    private async Task AddCategoryAsync()
+    {
+        await ExecuteBusyAsync(async () =>
+        {
+            var page = (GetCurrentPage() as NavigationPage)?.CurrentPage;
+            if (page == null)
+                return;
+
+            var name = await page.DisplayPromptAsync("Add category", "Enter a category name.");
+            if (name == null)
+                return;
+
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                ErrorMessage = "Enter a category name.";
+                return;
+            }
+
+            var category = await _database.AddCategoryAsync(name);
+            if (!CategoryOptions.Contains(category))
+                CategoryOptions.Add(category);
+
+            Category = category;
+        }, "Could not add the category.");
+    }
+
+    private StokpileItemInput BuildInput() => new(
+        Name: StokpileItemName,
+        QuantityText: Quantity,
+        Unit: Unit,
+        Category: Category,
+        ExpirationDate: ExpirationDate,
+        Notes: Notes,
+        AllowedCategories: CategoryOptions);
+
     //Save (for adding or editing)
     private async Task SaveAsync()
     {
-        if (!Validate(out double qty))
-            return;
-
-        await ExecuteBusyAsync(async () =>
-        {
-            if (_stokpileItemEdit == null)
-            {
-                //ADD STOKPILE ITEM//
-                var newStokpileItem = new StokpileItemTable
-                {
-                    Name = StokpileItemName.Trim(),
-                    Quantity = qty,
-                    Unit = Unit.Trim(),
-                    Category = Category!,
-                    ExpirationDate = ExpirationDate,
-                    Notes = Notes.Trim()
-                };
-
-                await _database.AddStokpileItemAsync(newStokpileItem);
-                await ShowConfirmationAsync("Success", "Item added to Stokpile!");
-            }
-            else
-            {
-                //EDIT STOKPILE ITEM//
-                _stokpileItemEdit.Name = StokpileItemName.Trim();
-                _stokpileItemEdit.Quantity = qty;
-                _stokpileItemEdit.Unit = Unit.Trim();
-                _stokpileItemEdit.Category = Category!;
-                _stokpileItemEdit.ExpirationDate = ExpirationDate;
-                _stokpileItemEdit.Notes = Notes.Trim();
-
-                await _database.UpdateStokpileItemAsync(_stokpileItemEdit);
-                await ShowConfirmationAsync("Success", "Item updated!");
-            }
-
-            ClearForm();
-            await GoBackAsync();
-
-        },
-
-        _stokpileItemEdit == null
-            ? "Unable to add Stokpile item."
-            : "Unable to update Stokpile item.");
-    }
-
-    private bool Validate(out double quantity)
-    {
-        quantity = 0;
         ErrorMessage = string.Empty;
+        StokpileItemInput input = BuildInput();
+        StokpileValidationResult validation = _itemService.Validate(input);
 
-        if (string.IsNullOrWhiteSpace(StokpileItemName))
-        {
-            ErrorMessage = "Please enter an item name.";
-            return false;
+            if (!validation.IsValid)
+            {
+                ErrorMessage = validation.ErrorMessage;
+                return;
+            }
+
+            bool isAdding = _stokpileItemEdit == null;
+
+            await ExecuteBusyAsync(async () =>
+            {
+                if (isAdding)
+                {
+                    await _itemService.AddStokpileItemAsync(input, validation.ParsedQuantity);
+                    await ShowConfirmationAsync("Success", "Item added to Stokpile!");
+                }
+                else
+                {
+                    await _itemService.UpdateStokpileItemAsync(_stokpileItemEdit!, input, validation.ParsedQuantity);
+                    await ShowConfirmationAsync("Success", "Item updated!");
+                }
+
+                ClearForm();
+                await GoBackAsync();
+            },
+            isAdding
+                ? "Unable to add Stokpile item."
+                : "Unable to update Stokpile item.");
         }
-
-        if (StokpileItemName.Trim().Length > 100)
-        {
-            ErrorMessage = "Item name cannot exceed 100 characters.";
-            return false;
-        }
-
-        if (!double.TryParse(Quantity, out quantity) ||
-                double.IsNaN(quantity) || double.IsInfinity(quantity)
-                || quantity <= 0)
-        {
-            ErrorMessage = "Quantity must be a valid number greater than 0.";
-            return false;
-        }
-
-        if (Unit.Length > 10)
-        {
-            ErrorMessage = "Unit cannot exceed 10 characters.";
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(Category) ||
-            !CategoryOptions.Contains(Category))
-        {
-            ErrorMessage = "Please select a valid category.";
-            return false;
-        }
-
-        if (ExpirationDate.Date < DateTime.Today)
-        {
-            ErrorMessage = "Expiration date cannot be in the past.";
-            return false;
-        }
-
-        if (Notes.Length > 500)
-        {
-            ErrorMessage = "Notes cannot exceed 500 characters.";
-            return false;
-        }
-
-        return true;
-    }
-
     private void ClearForm()
     {
         StokpileItemName = string.Empty;

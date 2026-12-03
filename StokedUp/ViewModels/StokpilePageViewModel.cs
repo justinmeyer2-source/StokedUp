@@ -1,6 +1,5 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
-using StokedUp.Constants;
 using StokedUp.Models;
 using StokedUp.Data;
 using StokedUp.Services;
@@ -10,9 +9,6 @@ namespace StokedUp.ViewModels;
 public class StokpilePageViewModel : MainPagesViewModel
 {
     private readonly LocalDatabase _database;
-
-    //for sorting and filtering algorithm
-    private List<StokpileItemTable> _allStokpileItems = [];
 
     // STOK-226: Store the currently selected category.
     private string? _selectedCategory;
@@ -31,7 +27,7 @@ public class StokpilePageViewModel : MainPagesViewModel
     public ObservableCollection<CategoryFilter> Categories { get; } = [];
 
     //show message in empty space if Stokpile is empty
-    public bool IsStokpileEmpty => _allStokpileItems.Count == 0;
+    public bool IsStokpileEmpty => StokpileItems.Count == 0;
 
     public List<string> SortOptions { get; } =
     [
@@ -46,10 +42,11 @@ public class StokpilePageViewModel : MainPagesViewModel
         get => _selectedSortOption;
         set
         {
-            if (SetProperty(ref _selectedSortOption, value) && value != null) ;
-
+            if (SetProperty(ref _selectedSortOption, value) && value != null)
+            {
                 //ApplyFilterAndSort();
-          
+            }
+
         }
     }
 
@@ -71,9 +68,6 @@ public class StokpilePageViewModel : MainPagesViewModel
     // STOK-199: Handle deleting Stokpile item from the UI
     public ICommand DeleteStokpileItemCommand { get; }
 
-    // STOK-318: Handle toggling notes from the Stokpile page UI
-    public ICommand ToggleNotesCommand { get; }
-
     // STOK-220: Handle searching and comparing to existing stokpile items from the UI
     public ICommand SearchCommand { get; }
 
@@ -82,8 +76,6 @@ public class StokpilePageViewModel : MainPagesViewModel
         : base(navigationService)
     {
         _database = database;
-
-        LoadCategories();
 
         AddStokpileItemCommand = new Command(async () => await OpenAddStokpileItemPageAsync(),
                                 () => !IsBusy);
@@ -96,15 +88,8 @@ public class StokpilePageViewModel : MainPagesViewModel
         DeleteStokpileItemCommand = new Command<StokpileItemViewModel>(async item => await DeleteStokpileItemAsync(item),
                                     item => !IsBusy && item != null);
 
-        ToggleNotesCommand = new Command<StokpileItemViewModel>(item =>
-            {
-                if (item != null)
-                    item.IsNotesExpanded = !item.IsNotesExpanded;
-            });
+        SearchCommand = new Command(() => ApplyFilterAndSort(), () => !IsBusy);
 
-        //SearchCommand = new Command
-            
-            //include ApplyFilterAndSort()
     }
 
     protected override void OnIsBusyChanged()
@@ -121,25 +106,29 @@ public class StokpilePageViewModel : MainPagesViewModel
     {
         await ExecuteBusyAsync(async () =>
         {
-            _allStokpileItems = await _database.GetStokpileItemsAsync();
+            var categories = await _database.GetCategoriesAsync();
+            var items = await _database.GetStokpileItemsAsync();
+            LoadCategories(categories);
+            StokpileItems.Clear();
+            foreach (var item in items)
+            {
+                StokpileItems.Add(new StokpileItemViewModel(item));
+            }
+
             OnPropertyChanged(nameof(IsStokpileEmpty));
-            //ApplyFilterAndSort();
         },
     "Unable to load Stokpile items.");
     }
 
     // STOK-225: Load predefined categories from shared constants.
-    public void LoadCategories()
+    private void LoadCategories(IEnumerable<string> categories)
     {
-        if (Categories.Count > 0)
-            return;
-
-        foreach (string category in GroceryCategories.Categories)
+        foreach (var category in categories.Skip(Categories.Count))
         {
             Categories.Add(new CategoryFilter
             {
                 Type = category,
-                IsSelected = false
+                IsSelected = category == _selectedCategory
             });
         }
     }
@@ -167,7 +156,7 @@ public class StokpilePageViewModel : MainPagesViewModel
 
     private void ApplyFilterAndSort()
     {
-        //Put filtering, sorting, and search comparison logic here
+        //Put filtering and sorting logic here using StokpileSortService and StokpileFilterService
     }
 
     private async Task OpenAddStokpileItemPageAsync()
@@ -214,12 +203,8 @@ public class StokpilePageViewModel : MainPagesViewModel
                 //delete from database
                 await _database.DeleteStokpileItemAsync(item.Id);
 
-                //update displayed items
-                _allStokpileItems.RemoveAll(i => i.Id == item.Id);
-
+                StokpileItems.Remove(itemViewModel);
                 OnPropertyChanged(nameof(IsStokpileEmpty));
-
-                //ApplyFilterAndSort();
 
                 await ShowConfirmationAsync(
                     "Deleted",
