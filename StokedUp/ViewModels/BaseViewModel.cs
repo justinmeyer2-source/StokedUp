@@ -60,7 +60,7 @@ namespace StokedUp.ViewModels
                 : null;
         }
 
-        //display confirmation dialog
+        //display prompt dialog
         protected static async Task<bool> ShowPromptAsync(
             string title,
             string message,

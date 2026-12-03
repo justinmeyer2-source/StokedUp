@@ -21,7 +21,6 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
 
     public ICommand SaveCommand { get; }
     public ICommand BackToCancelCommand { get; }
-    //public ICommand NavigateCommand { get; }
 
 
     public AddEditStokpileItemPageViewModel(LocalDatabase database, INavigationService navigationService, IStokpileItemService stokpileItemService)

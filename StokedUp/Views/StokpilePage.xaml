@@ -8,8 +8,7 @@
              x:Class="StokedUp.Views.StokpilePage"
              Title="Stokpile"
              BackgroundColor="White"
-             Shell.NavBarIsVisible="False"
-             Shell.NavBarHasShadow="False">
+             NavigationPage.HasNavigationBar="False">
 
 
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto"
@@ -313,7 +312,7 @@
                        HorizontalOptions="Center"
                        VerticalOptions="Center"
                        InputTransparent="True"/>
-                </Border>
+            </Border>
         </Grid>
 
         <!--BOTTOM NAV BAR-->

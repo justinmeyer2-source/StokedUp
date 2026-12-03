@@ -10,6 +10,7 @@ public partial class AddEditStokpileItemPage : ContentPage
     public AddEditStokpileItemPage(AddEditStokpileItemPageViewModel viewModel)
     {
         InitializeComponent();
+
         _vm = viewModel;
         BindingContext = _vm;
     }

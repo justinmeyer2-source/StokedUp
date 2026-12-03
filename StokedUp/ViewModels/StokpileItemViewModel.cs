@@ -8,8 +8,10 @@ namespace StokedUp.ViewModels
 {
     public class StokpileItemViewModel : BaseViewModel
     {
+       //refer to database model
         public StokpileItemTable Item { get; }
 
+        //UI-only property for expanding and collapsing notes
         private bool _isNotesExpanded;
 
         public bool IsNotesExpanded
