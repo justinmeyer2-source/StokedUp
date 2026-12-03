@@ -1,9 +1,0 @@
-{
-  "profiles": {
-    "StokedUp": {
-      "commandName": "Project",
-      "sqlDebugging": true,
-      "hotReloadEnabled": true
-    }
-  }
-}

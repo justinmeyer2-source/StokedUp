@@ -134,9 +134,6 @@
                                 FontSize="{OnIdiom Phone=16, Tablet=18}"
                                 TextColor="Black"/>
                     </Border>
-                    <Button Text="Add category"
-                            HorizontalOptions="Start"
-                            Command="{Binding AddCategoryCommand}"/>
                 </VerticalStackLayout>
 
                 <!--Expiration date-->

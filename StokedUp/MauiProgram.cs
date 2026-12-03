@@ -14,10 +14,8 @@ public static class MauiProgram
         builder.UseMauiApp<App>();
 
         //register database and navigation as singleton service
+        builder.Services.AddSingleton<LocalDatabase>();
         builder.Services.AddSingleton<INavigationService, NavigationService>();
-        builder.Services.AddSingleton(_ => new LocalDatabase(Constants.Constants.DatabasePath));
-
-        builder.Services.AddTransient<IStokpileItemService, StokpileItemService>();
 
         //register ViewModels
         builder.Services.AddTransient<StokpilePageViewModel>();
