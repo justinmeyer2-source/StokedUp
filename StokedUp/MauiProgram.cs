@@ -25,6 +25,7 @@ public static class MauiProgram
         //register ViewModels
         builder.Services.AddTransient<StokpilePageViewModel>();
         builder.Services.AddTransient<AddEditStokpileItemPageViewModel>();
+        builder.Services.AddTransient<MainPagesViewModel>();
 
         //register Views
         builder.Services.AddTransient<StokpilePage>();
