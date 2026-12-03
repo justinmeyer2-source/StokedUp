@@ -14,9 +14,10 @@ public static class MauiProgram
         builder.UseMauiApp<App>();
 
         //register database and navigation as singleton service
-        builder.Services.AddSingleton<LocalDatabase>();
         builder.Services.AddSingleton<INavigationService, NavigationService>();
         builder.Services.AddSingleton(_ => new LocalDatabase(Constants.Constants.DatabasePath));
+
+        builder.Services.AddTransient<IStokpileItemService, StokpileItemService>();
 
         //register ViewModels
         builder.Services.AddTransient<StokpilePageViewModel>();
@@ -25,9 +26,9 @@ public static class MauiProgram
         //register Views
         builder.Services.AddTransient<StokpilePage>();
         builder.Services.AddTransient<AddEditStokpileItemPage>();
-        //builder.Services.AddTransient<ShoppingListPage>();
-        //builder.Services.AddTransient<ExpirationAlertsPage>();
-        //builder.Services.AddTransient<SettingsPage>();
+        builder.Services.AddTransient<ShoppingListPage>();
+        builder.Services.AddTransient<ExpirationAlertsPage>();
+        builder.Services.AddTransient<SettingsPage>();
 
 #if DEBUG
         Debug.WriteLine("StokedUp application is starting.");

@@ -1,6 +1,5 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
-using StokedUp.Constants;
 using StokedUp.Models;
 using StokedUp.Data;
 using StokedUp.Services;
@@ -11,8 +10,8 @@ public class StokpilePageViewModel : MainPagesViewModel
 {
     private readonly LocalDatabase _database;
 
-    //for sorting and filtering algorithm
-    private List<StokpileItemTable> _allStokpileItems = [];
+    // STOK-227, STOK-228, STOK-235:Retain all Stokpile items before filtering and sorting.
+    private readonly List<StokpileItemViewModel> _allStokpileItems = [];
 
     // STOK-226: Store the currently selected category.
     private string? _selectedCategory;
@@ -31,7 +30,7 @@ public class StokpilePageViewModel : MainPagesViewModel
     public ObservableCollection<CategoryFilter> Categories { get; } = [];
 
     //show message in empty space if Stokpile is empty
-    public bool IsStokpileEmpty => _allStokpileItems.Count == 0;
+    public bool IsStokpileEmpty => StokpileItems.Count == 0;
 
     public List<string> SortOptions { get; } =
     [
@@ -46,11 +45,12 @@ public class StokpilePageViewModel : MainPagesViewModel
         get => _selectedSortOption;
         set
         {
-            if (SetProperty(ref _selectedSortOption, value) && value != null)
+            // STOK-235: Refresh items when the sorting option changes.
+            if (value != null &&
+                SetProperty(ref _selectedSortOption, value))
             {
-                //ApplyFilterAndSort();
+            ApplyFilterAndSort();
             }
-
         }
     }
 
@@ -81,8 +81,6 @@ public class StokpilePageViewModel : MainPagesViewModel
     {
         _database = database;
 
-        LoadCategories();
-
         AddStokpileItemCommand = new Command(async () => await OpenAddStokpileItemPageAsync(),
                                 () => !IsBusy);
 
@@ -112,25 +110,34 @@ public class StokpilePageViewModel : MainPagesViewModel
     {
         await ExecuteBusyAsync(async () =>
         {
-            _allStokpileItems = await _database.GetStokpileItemsAsync();
-            OnPropertyChanged(nameof(IsStokpileEmpty));
-            //ApplyFilterAndSort();
+            var categories = await _database.GetCategoriesAsync();
+            var items = await _database.GetStokpileItemsAsync();
+
+            LoadCategories(categories);
+
+            // STOK-227, STOK-228: Retain the complete Stokpile collection.
+            _allStokpileItems.Clear();
+
+            foreach (var item in items)
+            {
+                 _allStokpileItems.Add(new StokpileItemViewModel(item));
+            }
+
+            // STOK-235: Apply filtering and sorting to loaded items.
+            ApplyFilterAndSort();
         },
-    "Unable to load Stokpile items.");
+        "Unable to load Stokpile items.");
     }
 
     // STOK-225: Load predefined categories from shared constants.
-    public void LoadCategories()
+    private void LoadCategories(IEnumerable<string> categories)
     {
-        if (Categories.Count > 0)
-            return;
-
-        foreach (string category in GroceryCategories.Categories)
+        foreach (var category in categories.Skip(Categories.Count))
         {
             Categories.Add(new CategoryFilter
             {
                 Type = category,
-                IsSelected = false
+                IsSelected = category == _selectedCategory
             });
         }
     }
@@ -153,12 +160,45 @@ public class StokpilePageViewModel : MainPagesViewModel
                 availableCategory.Type == _selectedCategory;
         }
 
-        //ApplyFilterAndSort();
+        // STOK-227, STOK-228: Refresh items after changing the category.
+        ApplyFilterAndSort();
     }
 
     private void ApplyFilterAndSort()
-    {
-        //Put filtering and sorting logic here using StokpileSortService and StokpileFilterService
+{
+        // STOK-227, STOK-228: Filter items by the selected category.
+        var filteredItems = StokpileFilterService.FilterByCategory(
+            _allStokpileItems,
+            _selectedCategory,
+            item => item.Item.Category);
+
+        // STOK-232, STOK-233, STOK-234: Apply the selected sorting option.
+        var sortedItems = _selectedSortOption switch
+        {
+            "Name (A–Z)" => StokpileSortService.SortByName(
+                filteredItems, item => item.Item.Name, true),
+
+            "Name (Z–A)" => StokpileSortService.SortByName(
+                filteredItems, item => item.Item.Name, false),
+
+            "Expiration (Soonest)" => StokpileSortService.SortByExpirationDate(
+                filteredItems, item => item.Item.ExpirationDate, true),
+
+            "Expiration (Latest)" => StokpileSortService.SortByExpirationDate(
+                filteredItems, item => item.Item.ExpirationDate, false),
+
+            _ => filteredItems
+        };
+
+        // STOK-235: Update the displayed Stokpile items.
+        StokpileItems.Clear();
+
+        foreach (var item in sortedItems)
+        {
+            StokpileItems.Add(item);
+        }
+
+        OnPropertyChanged(nameof(IsStokpileEmpty));
     }
 
     private async Task OpenAddStokpileItemPageAsync()
@@ -205,12 +245,9 @@ public class StokpilePageViewModel : MainPagesViewModel
                 //delete from database
                 await _database.DeleteStokpileItemAsync(item.Id);
 
-                //update displayed items
-                _allStokpileItems.RemoveAll(i => i.Id == item.Id);
-
-                OnPropertyChanged(nameof(IsStokpileEmpty));
-
-                //ApplyFilterAndSort();
+                // STOK-227, STOK-228, STOK-235: Keep the complete collection synchronized after deleting an item.
+                _allStokpileItems.Remove(itemViewModel);
+                ApplyFilterAndSort();
 
                 await ShowConfirmationAsync(
                     "Deleted",

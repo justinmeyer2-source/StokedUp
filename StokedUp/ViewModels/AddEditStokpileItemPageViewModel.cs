@@ -19,6 +19,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
     public string PageTitle => _stokpileItemEdit == null ? "Add Stokpile Item" : "Edit Stokpile Item";
 
 
+    public ICommand AddCategoryCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand BackToCancelCommand { get; }
 
@@ -29,12 +30,14 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
         _navigationService = navigationService;
         _itemService = stokpileItemService;
 
+        AddCategoryCommand = new Command(async () => await AddCategoryAsync(), () => !IsBusy);
         SaveCommand = new Command(async () => await SaveAsync(), () => !IsBusy);
         BackToCancelCommand = new Command(async () => await GoBackAsync());
     }
 
     protected override void OnIsBusyChanged()
     {
+        ((Command)AddCategoryCommand).ChangeCanExecute();
         ((Command)SaveCommand).ChangeCanExecute();
         ((Command)BackToCancelCommand).ChangeCanExecute();
     }
@@ -129,6 +132,32 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
             ErrorMessage = "Could not load categories.";
             System.Diagnostics.Debug.WriteLine(ex);
         }
+    }
+
+    private async Task AddCategoryAsync()
+    {
+        await ExecuteBusyAsync(async () =>
+        {
+            var page = (GetCurrentPage() as NavigationPage)?.CurrentPage;
+            if (page == null)
+                return;
+
+            var name = await page.DisplayPromptAsync("Add category", "Enter a category name.");
+            if (name == null)
+                return;
+
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                ErrorMessage = "Enter a category name.";
+                return;
+            }
+
+            var category = await _database.AddCategoryAsync(name);
+            if (!CategoryOptions.Contains(category))
+                CategoryOptions.Add(category);
+
+            Category = category;
+        }, "Could not add the category.");
     }
 
     private StokpileItemInput BuildInput() => new(
