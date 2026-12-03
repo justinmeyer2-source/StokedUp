@@ -26,9 +26,9 @@ public static class MauiProgram
         //register Views
         builder.Services.AddTransient<StokpilePage>();
         builder.Services.AddTransient<AddEditStokpileItemPage>();
-        //builder.Services.AddTransient<ShoppingListPage>();
-        //builder.Services.AddTransient<ExpirationAlertsPage>();
-        //builder.Services.AddTransient<SettingsPage>();
+        builder.Services.AddTransient<ShoppingListPage>();
+        builder.Services.AddTransient<ExpirationAlertsPage>();
+        builder.Services.AddTransient<SettingsPage>();
 
 #if DEBUG
         Debug.WriteLine("StokedUp application is starting.");

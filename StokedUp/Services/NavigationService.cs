@@ -1,4 +1,4 @@
-﻿using StokedUp.Views;
+using StokedUp.Views;
 using StokedUp.Models;
 using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
@@ -37,14 +37,14 @@ namespace StokedUp.Services
                 "Stokpile" =>
                     _serviceProvider.GetRequiredService<StokpilePage>(),
 
-               /* "ShoppingList" =>
-               _serviceProvider.GetRequiredService<ShoppingListPage>(),
+                "ShoppingList" =>
+                    _serviceProvider.GetRequiredService<ShoppingListPage>(),
 
                 "ExpirationAlerts" =>
                     _serviceProvider.GetRequiredService<ExpirationAlertsPage>(),
 
                 "Settings" =>
-                    _serviceProvider.GetRequiredService<SettingsPage>(), */
+                    _serviceProvider.GetRequiredService<SettingsPage>(),
 
 
                 _ => null

@@ -19,15 +19,15 @@
           Margin="0">
 
         <!--HEADER-->
-        <Grid Grid.Row="0"
+        <Grid x:Name="StokpileHeader" Grid.Row="0"
               Padding="{OnIdiom Phone='12,6,12,8', Tablet='20,10,20,12'}"
               Margin="0"
-              ColumnDefinitions="Auto,*,Auto"
+              ColumnDefinitions="Auto,*,Auto,Auto"
               ColumnSpacing="{OnIdiom Phone=8, Tablet=16}"
               VerticalOptions="Start">
 
             <!--Logo-->
-            <Image Source="stoked_up_logo.png"
+            <Image x:Name="HeaderLogo" Source="stoked_up_logo.png"
                    HeightRequest="{OnIdiom Phone=80, Tablet=96}"
                    WidthRequest="{OnIdiom Phone=80, Tablet=96}"
                    Aspect="AspectFit"
@@ -59,6 +59,21 @@
                        VerticalOptions="Center"
                        SearchCommand="{Binding SearchCommand}"
                        Text="{Binding SearchText, Mode=TwoWay}"/>
+
+            <Button x:Name="HeaderAddButton"
+                    Grid.Column="3"
+                    Text="&#xFF0B;"
+                    TextColor="Black"
+                    BackgroundColor="White"
+                    BorderColor="Black"
+                    BorderWidth="1.5"
+                    WidthRequest="48"
+                    HeightRequest="48"
+                    Padding="0"
+                    VerticalOptions="Center"
+                    SemanticProperties.Description="Add Stokpile item"
+                    IsVisible="False"
+                    Command="{Binding AddStokpileItemCommand}"/>
         </Grid>
 
         <!--Separator-->
@@ -69,7 +84,7 @@
 
         <!--CATEGORY FILTERS-->
         <!--////CATEGORY FILTERS AND SORT NEEDS BINDING////-->
-        <ScrollView Grid.Row="2"
+        <ScrollView x:Name="CategoryStrip" Grid.Row="2"
             Orientation="Horizontal"
             HorizontalScrollBarVisibility="Never"
             Padding="{OnIdiom Phone='12,10', Tablet='16,12'}"
@@ -251,25 +266,17 @@
                                                 </HorizontalStackLayout>
                                             </Border>
 
-                                            <!--Ellipsis with edit/delete menu-->
-                                            <Label Text="•••"
-                                   FontSize="18"
-                                   FontAttributes="Bold"
-                                   VerticalOptions="Center"
-                                   Padding="6,0">
-                                                <FlyoutBase.ContextFlyout>
-                                                    <MenuFlyout>
-                                                        <MenuFlyoutItem Text="Edit"
-                                                 Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                                                   Path=BindingContext.EditStokpileItemCommand}"
-                                                                   CommandParameter="{Binding .}"/>
-                                                        <MenuFlyoutItem Text="Delete"
-                                                 Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                                                   Path=BindingContext.DeleteStokpileItemCommand}"
-                                                                   CommandParameter="{Binding .}"/>
-                                                    </MenuFlyout>
-                                                </FlyoutBase.ContextFlyout>
-                                            </Label>
+                                            <Button Text="&#x2022;&#x2022;&#x2022;"
+                                                    TextColor="Black"
+                                                    FontSize="18"
+                                                    FontAttributes="Bold"
+                                                    VerticalOptions="Center"
+                                                    BackgroundColor="Transparent"
+                                                    Padding="6,0"
+                                                    MinimumWidthRequest="48"
+                                                    MinimumHeightRequest="48"
+                                                    SemanticProperties.Description="Item actions"
+                                                    Clicked="OnItemActionsClicked"/>
 
                                         </HorizontalStackLayout>
                                     </VerticalStackLayout>
@@ -294,7 +301,7 @@
             </CollectionView>
 
             <!--Floating Add Stokpile Item button-->
-            <Border HorizontalOptions="End"
+            <Border x:Name="FloatingAddButton" HorizontalOptions="End"
                     VerticalOptions="End"
                     Margin="{OnIdiom Phone='0,0,16,16', Tablet='0,0,24,20'}"
                     Stroke="Black"
