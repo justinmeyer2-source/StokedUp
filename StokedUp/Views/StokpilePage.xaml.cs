@@ -1,4 +1,4 @@
-using StokedUp.ViewModels;
+﻿using StokedUp.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace StokedUp.Views;
@@ -19,15 +19,10 @@ public partial class StokpilePage : ContentPage
         BindingContext = _viewModel;
     }
 
-    // STOK-225: Load predefined categories when the page opens.
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
-
-        if (_viewModel.Categories.Count == 0)
-        {
-            _viewModel.LoadCategories();
-        }
+        await _viewModel.LoadItemsAsync();
     }
 
     //Make sure sort button is clickable in all areas of border
