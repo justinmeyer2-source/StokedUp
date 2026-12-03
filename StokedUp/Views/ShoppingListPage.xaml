@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:StokedUp.Controls"
+             xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
+             x:Class="StokedUp.Views.ShoppingListPage"
+             x:DataType="viewmodels:MainPagesViewModel"
+             Title="Shopping List"
+             NavigationPage.HasNavigationBar="False">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- Page heading -->
+        <Label Grid.Row="0"
+               Text="Shopping List"
+               FontSize="26"
+               FontAttributes="Bold"
+               TextColor="Black"
+               Margin="20,16"/>
+
+        <!-- Page content -->
+        <ContentView Grid.Row="1"/>
+
+        <!-- Navigation bar -->
+        <controls:NavigationBar
+            Grid.Row="2"
+            SelectedTab="ShoppingList"
+            NavigateCommand="{Binding NavigateCommand}"/>
+
+    </Grid>
+</ContentPage>

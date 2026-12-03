@@ -46,8 +46,7 @@ public class StokpilePageViewModel : MainPagesViewModel
         set
         {
             // STOK-235: Refresh items when the sorting option changes.
-            if (value != null &&
-                SetProperty(ref _selectedSortOption, value))
+            if (value != null && SetProperty(ref _selectedSortOption, value))
             {
             ApplyFilterAndSort();
             }
@@ -129,16 +128,29 @@ public class StokpilePageViewModel : MainPagesViewModel
         "Unable to load Stokpile items.");
     }
 
-    // STOK-225: Load predefined categories from shared constants.
+    // STOK-225: Load available categories from database.
     private void LoadCategories(IEnumerable<string> categories)
     {
-        foreach (var category in categories.Skip(Categories.Count))
+        var categoryNames = categories.ToList();
+
+        //remove categories that no longer exist in database
+        for (int i = Categories.Count - 1; i >= 0; i--)
         {
-            Categories.Add(new CategoryFilter
+            if (!categoryNames.Contains(Categories[i].Name))
+                Categories.RemoveAt(i);
+        }
+
+        //add categories that are not already displayed
+        foreach (var category in categoryNames)
+        {
+            if (!Categories.Any(existing => existing.Name == category))
             {
-                Type = category,
-                IsSelected = category == _selectedCategory
-            });
+                Categories.Add(new CategoryFilter
+                {
+                    Name = category,
+                    IsSelected = category == _selectedCategory
+                });
+            }
         }
     }
 
@@ -151,13 +163,13 @@ public class StokpilePageViewModel : MainPagesViewModel
         // STOK-228: Clear the selection when tapped again.
         _selectedCategory = category.IsSelected
                 ? null
-                : category.Type;
+                : category.Name;
 
         // Update the visual selection of every category.
         foreach (CategoryFilter availableCategory in Categories)
         {
             availableCategory.IsSelected =
-                availableCategory.Type == _selectedCategory;
+                availableCategory.Name == _selectedCategory;
         }
 
         // STOK-227, STOK-228: Refresh items after changing the category.

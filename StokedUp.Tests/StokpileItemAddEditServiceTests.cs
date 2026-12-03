@@ -1,4 +1,3 @@
-using StokedUp.Constants;
 using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
@@ -10,6 +9,21 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
     private readonly string _tempDbPath;
     private readonly LocalDatabase _database;
     private readonly StokpileItemService _service;
+    private static readonly string[] AllowedCategories =
+    [
+        "Fresh Produce",
+        "Dairy",
+        "Meat",
+        "Canned",
+        "Frozen",
+        "Drink",
+        "Grain",
+        "Sweets",
+        "Oil",
+        "Nut",
+        "Condiment",
+        "Miscellaneous"
+    ];
 
     public StokpileItemAddEditServiceTests()
     {
@@ -44,7 +58,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
             Category: category,
             ExpirationDate: expirationDate ?? new DateTime(2026, 12, 10),
             Notes: notes,
-            AllowedCategories: GroceryCategories.Categories);
+            AllowedCategories: AllowedCategories);
     }
 
     [Fact]
