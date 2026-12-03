@@ -1,4 +1,6 @@
 ﻿using StokedUp.ViewModels;
+using StokedUp.Models;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace StokedUp.Views;
 
@@ -27,6 +29,7 @@ public partial class StokpilePage : ContentPage
         base.OnSizeAllocated(width, height);
 
         bool useCompactLayout = width > height && height < 400;
+
         if (HeaderAddButton.IsVisible == useCompactLayout)
             return;
 
@@ -43,6 +46,7 @@ public partial class StokpilePage : ContentPage
         await _viewModel.LoadItemsAsync();
     }
 
+    //dipslays edit/delete action sheet for selected item
     private async void OnItemActionsClicked(object? sender, EventArgs e)
     {
         if (sender is not Button { BindingContext: StokpileItemViewModel item })

@@ -1,5 +1,7 @@
 using StokedUp.Models;
+using Microsoft.Extensions.DependencyInjection;
 using StokedUp.Views;
+
 namespace StokedUp.Services
 {
     public interface INavigationService
@@ -43,7 +45,6 @@ namespace StokedUp.Services
 
                 "Settings" =>
                     _serviceProvider.GetRequiredService<SettingsPage>(),
-
 
                 _ => null
             };

@@ -30,10 +30,10 @@
     <Compile Include="../StokedUp/Services/StokpileFilterService.cs" Link="Services/StokpileFilterService.cs" />
 
     <Compile Include="../StokedUp/Services/StokpileSortService.cs" Link="Services/StokpileSortService.cs" />
-
-	<Compile Include="../StokedUp/Constants/GroceryCategories.cs" Link="Constants/GroceryCategories.cs" />
 	
 	<Compile Include="../StokedUp/Models/StokpileItemTable.cs" Link="Models/StokpileItemTable.cs" />
+
+	<Compile Include="../StokedUp/Models/CategoryTable.cs" Link="Models/CategoryTable.cs" />
 	
 	<Compile Include="../StokedUp/Data/LocalDatabase.cs" Link="Data/LocalDatabase.cs" />
 	

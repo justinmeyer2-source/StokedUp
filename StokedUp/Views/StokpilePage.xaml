@@ -162,7 +162,7 @@
                                   CommandParameter="{Binding .}" />
                                 </Border.GestureRecognizers>
 
-                                <Label Text="{Binding Type}" 
+                                <Label Text="{Binding Name}" 
                        FontSize="13"
                        VerticalOptions="Center"
                        HorizontalOptions="Center">

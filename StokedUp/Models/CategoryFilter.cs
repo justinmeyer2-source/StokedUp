@@ -5,7 +5,7 @@ namespace StokedUp.Models;
 
 public class CategoryFilter : INotifyPropertyChanged
 {
-    public string Type { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 
     // STOK-226: Track the selected category.
     private bool _isSelected;

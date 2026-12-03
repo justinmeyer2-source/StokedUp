@@ -1,5 +1,5 @@
-﻿using SQLite;
-using StokedUp.Constants;
+﻿using System;
+using SQLite;
 using StokedUp.Models;
 
 namespace StokedUp.Data
@@ -12,11 +12,11 @@ namespace StokedUp.Data
         private readonly SemaphoreSlim _initializationLock = new(1, 1);
 
 
-        public LocalDatabase(string? databasePath = null,
-            SQLiteOpenFlags flags = SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.FullMutex)
+    public LocalDatabase(string databasePath, SQLiteOpenFlags flags =
+        SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.FullMutex)
         {
-            if (string.IsNullOrWhiteSpace(databasePath))
-                throw new ArgumentException("Database path cannot be null or whitespace.", nameof(databasePath));
+            ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
+
             _databasePath = databasePath;
             _flags = flags;
         }
@@ -47,27 +47,42 @@ namespace StokedUp.Data
             }
         }
 
+        //default categories inserted when database initializes
+        private static readonly string[] DefaultCategories =
+        [
+            "Fresh Produce",
+            "Dairy",
+            "Meat",
+            "Canned",
+            "Frozen",
+            "Drink",
+            "Grain",
+            "Sweets",
+            "Oil",
+            "Nut",
+            "Condiment",
+            "Miscellaneous"
+        ];
+
         private static void InitializeSchema(SQLiteConnection connection)
         {
-            if (connection.ExecuteScalar<int>("PRAGMA user_version") >= 1)
-                return;
+            if (connection.ExecuteScalar<int>("PRAGMA user_version") < 1)
+            {
+                connection.Execute("""
+                    CREATE TABLE IF NOT EXISTS Categories (
+                        Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        Name TEXT NOT NULL,
+                        NameKey TEXT NOT NULL UNIQUE
+                    )
+                    """);
 
-            connection.Execute("""
-                CREATE TABLE Categories (
-                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    Name TEXT NOT NULL,
-                    NameKey TEXT NOT NULL UNIQUE
-                )
-                """);
+                MigrateCategories(connection);
 
-            foreach (var name in GroceryCategories.Categories)
-                GetOrCreateCategory(connection, name);
+                var hasLegacyItems = connection.GetTableInfo("StokpileItems").Count > 0;
+                if (hasLegacyItems)
+                    connection.Execute("ALTER TABLE StokpileItems RENAME TO LegacyStokpileItems");
 
-            var hasLegacyItems = connection.GetTableInfo("StokpileItems").Count > 0;
-            if (hasLegacyItems)
-                connection.Execute("ALTER TABLE StokpileItems RENAME TO LegacyStokpileItems");
-
-            connection.Execute("""
+                connection.Execute("""
                 CREATE TABLE StokpileItems (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     Name TEXT NOT NULL,
@@ -78,34 +93,80 @@ namespace StokedUp.Data
                     Notes TEXT
                 )
                 """);
-            connection.Execute("CREATE INDEX IX_StokpileItems_CategoryId ON StokpileItems(CategoryId)");
+                connection.Execute("CREATE INDEX IF NOT EXISTS IX_StokpileItems_CategoryId ON StokpileItems(CategoryId)");
 
-            if (hasLegacyItems)
-            {
-                var categories = connection.QueryScalars<string>(
-                    "SELECT DISTINCT COALESCE(Category, '') FROM LegacyStokpileItems");
-                foreach (var category in categories)
+                if (hasLegacyItems)
                 {
-                    var name = string.IsNullOrWhiteSpace(category) ? "Miscellaneous" : category.Trim();
-                    var id = GetOrCreateCategory(connection, name).Id;
-                    connection.Execute("""
+                    var categories = connection.QueryScalars<string>(
+                        "SELECT DISTINCT COALESCE(Category, '') FROM LegacyStokpileItems");
+                    foreach (var category in categories)
+                    {
+                        var name = string.IsNullOrWhiteSpace(category) ? "Miscellaneous" : category.Trim();
+                        var id = GetOrCreateCategory(connection, name).Id;
+                        connection.Execute("""
                         INSERT INTO StokpileItems (Id, Name, Quantity, Unit, CategoryId, ExpirationDate, Notes)
                         SELECT Id, Name, Quantity, Unit, ?, ExpirationDate, Notes
                         FROM LegacyStokpileItems WHERE COALESCE(Category, '') = ?
                         """, id, category);
+                    }
+
+                    connection.Execute("DROP TABLE LegacyStokpileItems");
                 }
 
-                connection.Execute("DROP TABLE LegacyStokpileItems");
+                connection.Execute("PRAGMA user_version = 1");
             }
 
-            connection.Execute("PRAGMA user_version = 1");
+            foreach (var name in DefaultCategories)
+                GetOrCreateCategory(connection, name);
         }
 
-        private static CategoryRow GetOrCreateCategory(SQLiteConnection connection, string name)
+        private static void MigrateCategories(SQLiteConnection connection)
+        {
+            var columns = connection.GetTableInfo("Categories");
+            bool hasName = columns.Any(column => column.Name == "Name");
+            bool hasNameKey = columns.Any(column => column.Name == "NameKey");
+            bool hasCategoryType = columns.Any(column => column.Name == "CategoryType");
+
+            // Migrate the old CategoryType column to Name.
+            if (!hasName)
+            {
+                if (!hasCategoryType)
+                    throw new InvalidOperationException(
+                        "Categories table has neither Name nor CategoryType.");
+
+                connection.Execute("ALTER TABLE Categories ADD COLUMN Name TEXT");
+
+                connection.Execute("""
+                        UPDATE Categories
+                        SET Name = CategoryType
+                        WHERE Name IS NULL OR TRIM(Name) = ''
+                        """);
+            }
+
+            // Add and populate the normalized category name.
+            if (!hasNameKey)
+            {
+                connection.Execute(
+                    "ALTER TABLE Categories ADD COLUMN NameKey TEXT");
+            }
+
+            connection.Execute("""
+                    UPDATE Categories
+                    SET NameKey = UPPER(TRIM(Name))
+                    WHERE NameKey IS NULL OR TRIM(NameKey) = ''
+                    """);
+
+            connection.Execute("""
+                    CREATE UNIQUE INDEX IF NOT EXISTS IX_Categories_NameKey
+                    ON Categories(NameKey)
+                    """);
+        }
+
+        private static CategoryTable GetOrCreateCategory(SQLiteConnection connection, string name)
         {
             var key = name.ToUpperInvariant();
             connection.Execute("INSERT OR IGNORE INTO Categories (Name, NameKey) VALUES (?, ?)", name, key);
-            return connection.FindWithQuery<CategoryRow>(
+            return connection.FindWithQuery<CategoryTable>(
                 "SELECT Id, Name FROM Categories WHERE NameKey = ?", key);
         }
 
@@ -167,29 +228,30 @@ namespace StokedUp.Data
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
             await InitializeAsync();
-            CategoryRow? category = null;
+            CategoryTable? category = null;
             await _database!.RunInTransactionAsync(connection =>
                 category = GetOrCreateCategory(connection, name.Trim()));
             return category!.Name;
         }
 
-        private Task<List<CategoryRow>> ReadCategoriesAsync() =>
-            _database!.QueryAsync<CategoryRow>("SELECT Id, Name FROM Categories ORDER BY Id");
+        private Task<List<CategoryTable>> ReadCategoriesAsync()
+        {
+            return _database!.Table<CategoryTable>().OrderBy(category => category.Id).ToListAsync();
+        }
 
         private async Task ResolveCategoryAsync(StokpileItemTable item)
         {
-            var categories = await _database!.QueryAsync<CategoryRow>(
+            if (string.IsNullOrWhiteSpace(item.Category))
+                throw new InvalidOperationException("Select an existing category.");
+
+            var categories = await _database!.QueryAsync<CategoryTable>(
                 "SELECT Id, Name FROM Categories WHERE NameKey = ?", item.Category.Trim().ToUpperInvariant());
+
             var category = categories.SingleOrDefault()
                 ?? throw new InvalidOperationException("Select an existing category.");
+
             item.CategoryId = category.Id;
             item.Category = category.Name;
-        }
-
-        private sealed class CategoryRow
-        {
-            public int Id { get; set; }
-            public string Name { get; set; } = string.Empty;
         }
     }
 }

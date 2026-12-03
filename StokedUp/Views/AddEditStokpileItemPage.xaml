@@ -3,7 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:StokedUp.Controls"
              xmlns:models="clr-namespace:StokedUp.Models"
+             xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
              x:Class="StokedUp.Views.AddEditStokpileItemPage"
+             x:DataType="viewmodels:AddEditStokpileItemPageViewModel"
              Title="Stokpile Item"
              BackgroundColor="White"
              NavigationPage.HasNavigationBar="False">
@@ -134,7 +136,7 @@
                                 FontSize="{OnIdiom Phone=16, Tablet=18}"
                                 TextColor="Black"/>
                     </Border>
-                    <Button Text="Add category"
+                    <Button Text="+ Add New Category"
                             HorizontalOptions="Start"
                             Command="{Binding AddCategoryCommand}"/>
                 </VerticalStackLayout>
