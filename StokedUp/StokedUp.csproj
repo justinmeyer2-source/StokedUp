@@ -27,7 +27,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
     <PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
-    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3.android" Version="2.1.14" />
   </ItemGroup>
   <ItemGroup>
     <Compile Update="Properties\Resources.Designer.cs">

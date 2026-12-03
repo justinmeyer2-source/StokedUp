@@ -16,7 +16,9 @@ namespace StokedUp.Models
 
         public string Unit { get; set; } = string.Empty;
 
-        [NotNull]
+        public int CategoryId { get; set; }
+
+        [Ignore]
         public string Category { get; set; } = string.Empty;
 
         public DateTime ExpirationDate { get; set; }
