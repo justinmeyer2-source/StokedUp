@@ -1,5 +1,4 @@
-﻿using Android.App;
-using StokedUp.Data;
+﻿using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
 using System.Collections.ObjectModel;
@@ -87,7 +86,8 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
 
     //Gets Stokpile item data when editing item
     public StokpileItemTable? StokpileItemEdit
-    { get => _stokpileItemEdit;
+    {
+        get => _stokpileItemEdit;
         set
         {
             if (SetProperty(ref _stokpileItemEdit, value))
@@ -126,6 +126,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
 
             foreach (var category in categories)
                 CategoryOptions.Add(category);
+
         }
         catch (Exception ex)
         {
@@ -176,34 +177,34 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
         StokpileItemInput input = BuildInput();
         StokpileValidationResult validation = _itemService.Validate(input);
 
-            if (!validation.IsValid)
+        if (!validation.IsValid)
+        {
+            ErrorMessage = validation.ErrorMessage;
+            return;
+        }
+
+        bool isAdding = _stokpileItemEdit == null;
+
+        await ExecuteBusyAsync(async () =>
+        {
+            if (isAdding)
             {
-                ErrorMessage = validation.ErrorMessage;
-                return;
+                await _itemService.AddStokpileItemAsync(input, validation.ParsedQuantity);
+                await ShowConfirmationAsync("Success", "Item added to Stokpile!");
+            }
+            else
+            {
+                await _itemService.UpdateStokpileItemAsync(_stokpileItemEdit!, input, validation.ParsedQuantity);
+                await ShowConfirmationAsync("Success", "Item updated!");
             }
 
-            bool isAdding = _stokpileItemEdit == null;
-
-            await ExecuteBusyAsync(async () =>
-            {
-                if (isAdding)
-                {
-                    await _itemService.AddStokpileItemAsync(input, validation.ParsedQuantity);
-                    await ShowConfirmationAsync("Success", "Item added to Stokpile!");
-                }
-                else
-                {
-                    await _itemService.UpdateStokpileItemAsync(_stokpileItemEdit!, input, validation.ParsedQuantity);
-                    await ShowConfirmationAsync("Success", "Item updated!");
-                }
-
-                ClearForm();
-                await GoBackAsync();
-            },
-            isAdding
-                ? "Unable to add Stokpile item."
-                : "Unable to update Stokpile item.");
-        }
+            ClearForm();
+            await GoBackAsync();
+        },
+        isAdding
+            ? "Unable to add Stokpile item."
+            : "Unable to update Stokpile item.");
+    }
     private void ClearForm()
     {
         StokpileItemName = string.Empty;

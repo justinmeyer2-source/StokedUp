@@ -1,5 +1,4 @@
 ﻿using StokedUp.ViewModels;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace StokedUp.Views;
 

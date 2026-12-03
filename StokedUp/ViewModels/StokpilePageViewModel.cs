@@ -1,8 +1,8 @@
-﻿using System.Collections.ObjectModel;
-using System.Windows.Input;
+﻿using StokedUp.Data;
 using StokedUp.Models;
-using StokedUp.Data;
 using StokedUp.Services;
+using System.Collections.ObjectModel;
+using System.Windows.Input;
 
 namespace StokedUp.ViewModels;
 
@@ -49,12 +49,17 @@ public class StokpilePageViewModel : MainPagesViewModel
             if (value != null &&
                 SetProperty(ref _selectedSortOption, value))
             {
-            ApplyFilterAndSort();
+                ApplyFilterAndSort();
             }
         }
     }
 
-
+    private string _searchText = string.Empty;
+    public string SearchText
+    {
+        get => _searchText;
+        set => SetProperty(ref _searchText, value);
+    }
 
     //public string SearchText {search for items logic and ApplyFilterAndSort();}
 
@@ -120,7 +125,7 @@ public class StokpilePageViewModel : MainPagesViewModel
 
             foreach (var item in items)
             {
-                 _allStokpileItems.Add(new StokpileItemViewModel(item));
+                _allStokpileItems.Add(new StokpileItemViewModel(item));
             }
 
             // STOK-235: Apply filtering and sorting to loaded items.
@@ -165,7 +170,7 @@ public class StokpilePageViewModel : MainPagesViewModel
     }
 
     private void ApplyFilterAndSort()
-{
+    {
         // STOK-227, STOK-228: Filter items by the selected category.
         var filteredItems = StokpileFilterService.FilterByCategory(
             _allStokpileItems,

@@ -28,8 +28,8 @@
 
             <!--Logo-->
             <Image x:Name="HeaderLogo" Source="stoked_up_logo.png"
-                   HeightRequest="{OnIdiom Phone=80, Tablet=96}"
-                   WidthRequest="{OnIdiom Phone=80, Tablet=96}"
+                   HeightRequest="{OnIdiom Phone=70, Tablet=96}"
+                   WidthRequest="{OnIdiom Phone=70, Tablet=96}"
                    Aspect="AspectFit"
                    VerticalOptions="Center"
                    HorizontalOptions="Start"/>
@@ -41,7 +41,7 @@
                    FontAttributes="Bold"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
-                   Margin="20,0,0,0"
+                   Margin="30,0,0,0"
                    LineBreakMode="NoWrap"
                    MaxLines="1"/>
 
@@ -83,12 +83,12 @@
                  HorizontalOptions="Fill"/>
 
         <!--CATEGORY FILTERS-->
-        <!--////CATEGORY FILTERS AND SORT NEEDS BINDING////-->
         <ScrollView x:Name="CategoryStrip" Grid.Row="2"
             Orientation="Horizontal"
             HorizontalScrollBarVisibility="Never"
             Padding="{OnIdiom Phone='12,10', Tablet='16,12'}"
             VerticalOptions="Start">
+            
             <HorizontalStackLayout Spacing="8">
                 <Border x:Name="SortBorder"
                 StrokeShape="RoundRectangle 6"
@@ -210,97 +210,110 @@
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="viewmodels:StokpileItemViewModel">
                         <Border Stroke="Black"
-                            StrokeThickness="1.5"
-                            BackgroundColor="White"
-                            Padding="14,12"
-                            StrokeShape="RoundRectangle 6"
-                            Margin="0,0,0,2">
-                            <VerticalStackLayout Spacing="6">
+                                StrokeThickness="1.5"
+                                BackgroundColor="White"
+                                Padding="14,8,14,6"
+                                StrokeShape="RoundRectangle 6"
+                                Margin="0,0,0,2">
 
-                                <!--Item row-->
-                                <Grid ColumnDefinitions="*,Auto">
+                            <VerticalStackLayout Spacing="2">
 
-                                    <!--Left side: Name, Category, Expiration-->
-                                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                <!-- Top section: Name / Category / Expiration + Quantity -->
+                                <Grid ColumnDefinitions="*,Auto"
+                                      ColumnSpacing="10">
+
+                                    <!-- LEFT -->
+                                    <VerticalStackLayout Spacing="1"
+                                         VerticalOptions="Start">
                                         <Label Text="{Binding Item.Name}"
-                                        FontSize="{OnIdiom Phone=18, Tablet=20}"
-                                        FontAttributes="Bold"
-                                        LineBreakMode="TailTruncation"/>
+                                                FontSize="{OnIdiom Phone=18, Tablet=20}"
+                                                FontAttributes="Bold"
+                                                LineBreakMode="WordWrap"/>
                                         <Label Text="{Binding Item.Category}"
-                                        FontSize="14"
-                                        TextColor="#444"/>
+                                               FontSize="14"
+                                               TextColor="#444"/>
                                         <Label Text="{Binding Item.ExpirationDate, StringFormat='Expires: {0:MMM dd, yyyy}'}"
-                                        FontSize="13"
-                                        TextColor="#666"/>
+                                               FontSize="13"
+                                               TextColor="#666"/>
                                     </VerticalStackLayout>
 
-                                    <!--Right side: Quantity, notes dropdown, ellipsis hover menu-->
-                                    <VerticalStackLayout Grid.Column="1"
-                                         Spacing="8"
-                                         HorizontalOptions="End"
-                                         VerticalOptions="Center">
-
-                                        <!--Quantity / unit-->
-                                        <HorizontalStackLayout Spacing="4" HorizontalOptions="End">
-                                            <Label Text="{Binding Item.Quantity}" FontSize="14" VerticalOptions="Center"/>
-                                            <Label Text="{Binding Item.Unit}" FontSize="13" VerticalOptions="Center"/>
+                                    <!--RIGHT-->
+                                    <Grid Grid.Column="1"
+                                          VerticalOptions="Fill"
+                                          RowDefinitions="Auto,*">
+                                        
+                                        <!-- Quantity (top right) -->
+                                        <HorizontalStackLayout Spacing="4"
+                                               HorizontalOptions="End"
+                                               VerticalOptions="Start">
+                                            <Label Text="{Binding Item.Quantity}"
+                                                   FontSize="13"
+                                                   VerticalOptions="Center"/>
+                                            <Label Text="{Binding Item.Unit}"
+                                                   FontSize="12"
+                                                   VerticalOptions="Center"/>
                                         </HorizontalStackLayout>
 
-                                        <!--Notes arrow + ellipsis-->
-                                        <HorizontalStackLayout Spacing="10" HorizontalOptions="End">
+                                        <!-- Arrow + Ellipsis (bottom of right column) -->
+                                        <HorizontalStackLayout Grid.Row="1"
+                                               Spacing="2"
+                                               HorizontalOptions="End"
+                                               VerticalOptions="End">
 
-                                            <!--Notes expand/collapse-->
-                                            <Border Stroke="Black"
-                                    StrokeThickness="1"
-                                    Padding="8,4"
-                                    StrokeShape="RoundRectangle 4"
-                                    BackgroundColor="Transparent">
-                                                <Border.GestureRecognizers>
-                                                    <TapGestureRecognizer 
-                                                     Command="{Binding ToggleNotesCommand}"/>
-                                                </Border.GestureRecognizers>
-                                                <HorizontalStackLayout Spacing="4">
-                                                    <Label Text="Notes" FontSize="12" VerticalOptions="Center"/>
-                                                    <Label Text="{Binding IsNotesExpanded, StringFormat='{0:▼;▲;▼}'}"
-                                                       FontSize="11"/>
-                                                </HorizontalStackLayout>
-                                            </Border>
+                                            <HorizontalStackLayout Padding="4,2"
+                                                   VerticalOptions="Center">
+                                                <HorizontalStackLayout.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding ToggleNotesCommand}"/>
+                                                </HorizontalStackLayout.GestureRecognizers>
+
+                                                <Label Text="▼"
+                                                       FontSize="12"
+                                                       VerticalOptions="Center">
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label"
+                                                     Binding="{Binding IsNotesExpanded}"
+                                                     Value="True">
+                                                            <Setter Property="Text" Value="▲"/>
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                </Label>
+                                            </HorizontalStackLayout>
 
                                             <Button Text="&#x2022;&#x2022;&#x2022;"
                                                     TextColor="Black"
-                                                    FontSize="18"
+                                                    FontSize="17"
                                                     FontAttributes="Bold"
                                                     VerticalOptions="Center"
                                                     BackgroundColor="Transparent"
-                                                    Padding="6,0"
-                                                    MinimumWidthRequest="48"
-                                                    MinimumHeightRequest="48"
+                                                    Padding="2,0"
+                                                    MinimumWidthRequest="28"
+                                                    MinimumHeightRequest="28"
                                                     SemanticProperties.Description="Item actions"
                                                     Clicked="OnItemActionsClicked"/>
-
                                         </HorizontalStackLayout>
-                                    </VerticalStackLayout>
+                                    </Grid>
                                 </Grid>
 
-                                <!--Expandable Notes-->
+                                <!-- Expandable Notes -->
                                 <Border IsVisible="{Binding IsNotesExpanded}"
-                                Stroke="Transparent"
-                                BackgroundColor="#F8F8F8"
-                                Padding="10,8"
-                                StrokeShape="RoundRectangle 4"
-                                Margin="0,4,0,0">
+                                        Stroke="Transparent"
+                                        BackgroundColor="#F8F8F8"
+                                        Padding="10,6"
+                                        StrokeShape="RoundRectangle 4"
+                                        Margin="0,4,0,0">
                                     <Label Text="{Binding Item.Notes, TargetNullValue='No notes'}"
-                                FontSize="13"
-                                TextColor="#333"
-                                LineBreakMode="WordWrap"/>
+                                           FontSize="13"
+                                           TextColor="#333"
+                                           LineBreakMode="WordWrap"/>
                                 </Border>
+
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
-            <!--Floating Add Stokpile Item button-->
+                <!--Floating Add Stokpile Item button-->
             <Border x:Name="FloatingAddButton" HorizontalOptions="End"
                     VerticalOptions="End"
                     Margin="{OnIdiom Phone='0,0,16,16', Tablet='0,0,24,20'}"

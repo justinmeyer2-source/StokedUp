@@ -1,7 +1,5 @@
-using StokedUp.Views;
 using StokedUp.Models;
-using Microsoft.Extensions.DependencyInjection;
-using System.Diagnostics;
+using StokedUp.Views;
 namespace StokedUp.Services
 {
     public interface INavigationService
@@ -12,8 +10,8 @@ namespace StokedUp.Services
         Task PopAsync();
     }
 
-        public class NavigationService(IServiceProvider serviceProvider) : INavigationService
-         {
+    public class NavigationService(IServiceProvider serviceProvider) : INavigationService
+    {
         private readonly IServiceProvider _serviceProvider = serviceProvider;
 
         private static NavigationPage? CurrentNavigationPage =>

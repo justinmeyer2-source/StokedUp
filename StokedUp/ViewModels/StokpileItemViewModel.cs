@@ -1,14 +1,11 @@
 ﻿using StokedUp.Models;
-using System;
-using System.Collections.Generic;
-using System.Text;
 using System.Windows.Input;
 
 namespace StokedUp.ViewModels
 {
     public class StokpileItemViewModel : BaseViewModel
     {
-       //refer to database model
+        //refer to database model
         public StokpileItemTable Item { get; }
 
         //UI-only property for expanding and collapsing notes

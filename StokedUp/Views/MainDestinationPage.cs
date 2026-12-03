@@ -46,10 +46,13 @@ public abstract class MainDestinationPage : ContentPage
 }
 
 public sealed class ShoppingListPage(INavigationService navigationService)
-    : MainDestinationPage(navigationService, "Shopping List", "ShoppingList") { }
+    : MainDestinationPage(navigationService, "Shopping List", "ShoppingList")
+{ }
 
 public sealed class ExpirationAlertsPage(INavigationService navigationService)
-    : MainDestinationPage(navigationService, "Expiration Alerts", "ExpirationAlerts") { }
+    : MainDestinationPage(navigationService, "Expiration Alerts", "ExpirationAlerts")
+{ }
 
 public sealed class SettingsPage(INavigationService navigationService)
-    : MainDestinationPage(navigationService, "Settings", "Settings") { }
+    : MainDestinationPage(navigationService, "Settings", "Settings")
+{ }

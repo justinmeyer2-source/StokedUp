@@ -1,6 +1,4 @@
 using System.Windows.Input;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.Graphics;
 
 namespace StokedUp.Controls;
 

@@ -1,5 +1,5 @@
-using StokedUp.ViewModels;
 using StokedUp.Models;
+using StokedUp.ViewModels;
 
 namespace StokedUp.Views;
 

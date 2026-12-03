@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace StokedUp.Constants
+﻿namespace StokedUp.Constants
 {
     public static class GroceryCategories
     {
