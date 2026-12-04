@@ -16,6 +16,7 @@ namespace StokedUp.Models
 
         public string Unit { get; set; } = string.Empty;
 
+
         public int CategoryId { get; set; }
 
         [Ignore]

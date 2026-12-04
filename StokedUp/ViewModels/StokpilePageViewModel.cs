@@ -32,6 +32,21 @@ public class StokpilePageViewModel : MainPagesViewModel
     //show message in empty space if Stokpile is empty
     public bool IsStokpileEmpty => StokpileItems.Count == 0;
 
+    //displays different message depending on empty Stokpile or no filter found
+    public string EmptyMessage
+    {
+        get
+        {
+            if (_allStokpileItems.Count == 0)
+                return "Your Stokpile is empty!";
+
+            if (_selectedCategory != null)
+                return "No items found in this category.";
+
+            return "No items found.";
+        }
+    }
+
     public List<string> SortOptions { get; } =
     [
         "Name (A–Z)",
@@ -216,6 +231,7 @@ public class StokpilePageViewModel : MainPagesViewModel
         }
 
         OnPropertyChanged(nameof(IsStokpileEmpty));
+        OnPropertyChanged(nameof(EmptyMessage));
     }
 
     private async Task OpenAddStokpileItemPageAsync()
@@ -272,6 +288,5 @@ public class StokpilePageViewModel : MainPagesViewModel
             },
             "Unable to delete grocery item.");
     }
-
 
 }

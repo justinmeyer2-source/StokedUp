@@ -188,13 +188,13 @@
               HorizontalOptions="Fill">
 
             <!--Message when Stokpile is empty-->
-            <Label Text="Your Stokpile is empty!"
-        IsVisible="{Binding IsStokpileEmpty}"
-        FontSize="18"
-        FontAttributes="Bold"
-        HorizontalOptions="Center"
-        VerticalOptions="Center"
-        TextColor="Gray"/>
+            <Label Text= "{Binding EmptyMessage}"
+                   IsVisible="{Binding IsStokpileEmpty}"
+                   FontSize="18"
+                   FontAttributes="Bold"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center"
+                   TextColor="Gray"/>
 
             <!--STOKPILE LIST-->
             <CollectionView
