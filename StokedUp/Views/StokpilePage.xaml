@@ -261,7 +261,8 @@
                                                VerticalOptions="End">
 
                                             <HorizontalStackLayout Padding="4,2"
-                                                   VerticalOptions="Center">
+                                                   VerticalOptions="Center"
+                                                   IsVisible="{Binding HasNotes}">
                                                 <HorizontalStackLayout.GestureRecognizers>
                                                     <TapGestureRecognizer Command="{Binding ToggleNotesCommand}"/>
                                                 </HorizontalStackLayout.GestureRecognizers>

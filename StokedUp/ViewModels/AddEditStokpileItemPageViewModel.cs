@@ -84,6 +84,49 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
         set => SetProperty(ref _notes, value);
     }
 
+    // Field-specific validation messages.
+    private string _nameError = string.Empty;
+    public string NameError
+    {
+        get => _nameError;
+        set => SetProperty(ref _nameError, value);
+    }
+
+    private string _quantityError = string.Empty;
+    public string QuantityError
+    {
+        get => _quantityError;
+        set => SetProperty(ref _quantityError, value);
+    }
+
+    private string _unitError = string.Empty;
+    public string UnitError
+    {
+        get => _unitError;
+        set => SetProperty(ref _unitError, value);
+    }
+
+    private string _categoryError = string.Empty;
+    public string CategoryError
+    {
+        get => _categoryError;
+        set => SetProperty(ref _categoryError, value);
+    }
+
+    private string _expirationDateError = string.Empty;
+    public string ExpirationDateError
+    {
+        get => _expirationDateError;
+        set => SetProperty(ref _expirationDateError, value);
+    }
+
+    private string _notesError = string.Empty;
+    public string NotesError
+    {
+        get => _notesError;
+        set => SetProperty(ref _notesError, value);
+    }
+
     //Gets Stokpile item data when editing item
     public StokpileItemTable? StokpileItemEdit
     {
@@ -170,20 +213,63 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
         Notes: Notes,
         AllowedCategories: CategoryOptions);
 
+    // Clear previous field-specific validation messages.
+    private void ClearValidationErrors()
+    {
+        NameError = string.Empty;
+        QuantityError = string.Empty;
+        UnitError = string.Empty;
+        CategoryError = string.Empty;
+        ExpirationDateError = string.Empty;
+        NotesError = string.Empty;
+    }
+
     //Save (for adding or editing)
     private async Task SaveAsync()
     {
         ErrorMessage = string.Empty;
+        ClearValidationErrors();
+
         StokpileItemInput input = BuildInput();
         StokpileValidationResult validation = _itemService.Validate(input);
 
         if (!validation.IsValid)
         {
-            ErrorMessage = validation.ErrorMessage;
+            // Display the validation message under the corresponding field.
+            switch (validation.ErrorField)
+            {
+                case StokpileValidationField.Name:
+                    NameError = validation.ErrorMessage;
+                    break;
+
+                case StokpileValidationField.Quantity:
+                    QuantityError = validation.ErrorMessage;
+                    break;
+
+                case StokpileValidationField.Unit:
+                    UnitError = validation.ErrorMessage;
+                    break;
+
+                case StokpileValidationField.Category:
+                    CategoryError = validation.ErrorMessage;
+                    break;
+
+                case StokpileValidationField.ExpirationDate:
+                    ExpirationDateError = validation.ErrorMessage;
+                    break;
+
+                case StokpileValidationField.Notes:
+                    NotesError = validation.ErrorMessage;
+                    break;
+
+                default:
+                    ErrorMessage = validation.ErrorMessage;
+                    break;
+            }
+
             return;
         }
-
-        bool isAdding = _stokpileItemEdit == null;
+            bool isAdding = _stokpileItemEdit == null;
 
         await ExecuteBusyAsync(async () =>
         {
@@ -214,6 +300,8 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
         ExpirationDate = DateTime.Today.AddDays(7);
         Notes = string.Empty;
         ErrorMessage = string.Empty;
+
+        ClearValidationErrors();
     }
 
     private async Task GoBackAsync()
