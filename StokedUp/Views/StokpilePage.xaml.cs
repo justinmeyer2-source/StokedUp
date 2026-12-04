@@ -1,6 +1,4 @@
 ﻿using StokedUp.ViewModels;
-using StokedUp.Models;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace StokedUp.Views;
 
@@ -9,6 +7,8 @@ public partial class StokpilePage : ContentPage
     private readonly StokpilePageViewModel _viewModel;
     private readonly Thickness _headerPadding;
     private readonly Thickness _categoryPadding;
+
+    private StokpileItemViewModel? _activeMenuItem;
 
     public StokpilePage()
     {
@@ -22,6 +22,8 @@ public partial class StokpilePage : ContentPage
             .Services.GetRequiredService<StokpilePageViewModel>();
 
         BindingContext = _viewModel;
+
+        StokpileItems.Scrolled += (_, _) => HideActionMenu();
     }
 
     protected override void OnSizeAllocated(double width, double height)
@@ -43,27 +45,89 @@ public partial class StokpilePage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        HideActionMenu();
         await _viewModel.LoadItemsAsync();
     }
 
-    //dipslays edit/delete action sheet for selected item
-    private async void OnItemActionsClicked(object? sender, EventArgs e)
+    protected override void OnDisappearing()
     {
-        if (sender is not Button { BindingContext: StokpileItemViewModel item })
+        base.OnDisappearing();
+        HideActionMenu();
+    }
+
+    //dipslays edit/delete submenu for selected item
+    private void OnItemActionsClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { BindingContext: StokpileItemViewModel item } button)
             return;
 
-        const string edit = "Edit";
-        const string delete = "Delete";
-        string? action = await DisplayActionSheetAsync(item.Item.Name, "Cancel", null, edit, delete);
-        var command = action switch
+        if (ItemActionMenu.IsVisible && ReferenceEquals(_activeMenuItem, item))
         {
-            edit => _viewModel.EditStokpileItemCommand,
-            delete => _viewModel.DeleteStokpileItemCommand,
-            _ => null
-        };
+            HideActionMenu();
+            return;
+        }
 
-        if (command?.CanExecute(item) == true)
-            command.Execute(item);
+        if (StokpileItems.Parent is not View container)
+            return;
+
+        _activeMenuItem = item;
+
+        Rect buttonBounds = button.GetBoundingBoxRelativeTo(container);
+        double containerWidth = container.Width > 0 ? container.Width : Width;
+        double containerHeight = container.Height > 0 ? container.Height : Height;
+
+        double menuWidth = ItemActionMenu.WidthRequest > 0 ? ItemActionMenu.WidthRequest : 136;
+        double estimatedMenuHeight = ItemActionMenu.Height > 0 ? ItemActionMenu.Height : 92;
+
+
+        double targetX = Math.Clamp(buttonBounds.Right - menuWidth, 12, Math.Max(12, containerWidth - menuWidth - 12));
+
+        // Open below the ellipsis button when space allows; otherwise open above it
+        double targetY = buttonBounds.Bottom + 4;
+        if (targetY + estimatedMenuHeight > containerHeight - 12)
+        {
+            targetY = Math.Max(12, buttonBounds.Top - estimatedMenuHeight - 4);
+        }
+
+        ItemActionMenu.TranslationX = targetX;
+        ItemActionMenu.TranslationY = targetY;
+
+        ActionMenuBackdrop.IsVisible = true;
+        ItemActionMenu.IsVisible = true;
+    }
+
+    private void OnActionMenuBackdropTapped(object? sender, TappedEventArgs e)
+    {
+        HideActionMenu();
+    }
+
+    private void OnEditMenuItemClicked(object? sender, EventArgs e)
+    {
+        StokpileItemViewModel? item = _activeMenuItem;
+        HideActionMenu();
+
+        if (item != null && _viewModel.EditStokpileItemCommand.CanExecute(item))
+        {
+            _viewModel.EditStokpileItemCommand.Execute(item);
+        }
+    }
+
+    private void OnDeleteMenuItemClicked(object? sender, EventArgs e)
+    {
+        StokpileItemViewModel? item = _activeMenuItem;
+        HideActionMenu();
+
+        if (item != null && _viewModel.DeleteStokpileItemCommand.CanExecute(item))
+        {
+            _viewModel.DeleteStokpileItemCommand.Execute(item);
+        }
+    }
+
+    private void HideActionMenu()
+    {
+        _activeMenuItem = null;
+        ItemActionMenu.IsVisible = false;
+        ActionMenuBackdrop.IsVisible = false;
     }
 
     //Make sure sort button is clickable in all areas of border
@@ -73,5 +137,24 @@ public partial class StokpilePage : ContentPage
             SortPicker.Unfocus();
 
         SortPicker.Focus();
+    }
+}
+
+internal static class VisualElementExtensions
+{
+    public static Rect GetBoundingBoxRelativeTo(this VisualElement element, VisualElement ancestor)
+    {
+        double x = 0;
+        double y = 0;
+        Element? current = element;
+
+        while (current is VisualElement ve && !ReferenceEquals(current, ancestor))
+        {
+            x += ve.X + ve.TranslationX;
+            y += ve.Y + ve.TranslationY;
+            current = ve.Parent;
+        }
+
+        return new Rect(x, y, element.Width, element.Height);
     }
 }
