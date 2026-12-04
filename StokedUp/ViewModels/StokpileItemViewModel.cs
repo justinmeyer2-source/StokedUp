@@ -8,6 +8,9 @@ namespace StokedUp.ViewModels
         //refer to database model
         public StokpileItemTable Item { get; }
 
+        // Determine whether the item contains notes.
+        public bool HasNotes => !string.IsNullOrWhiteSpace(Item.Notes);
+
         //UI-only property for expanding and collapsing notes
         private bool _isNotesExpanded;
 
