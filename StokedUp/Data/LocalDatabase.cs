@@ -12,8 +12,8 @@ namespace StokedUp.Data
         private readonly SemaphoreSlim _initializationLock = new(1, 1);
 
 
-    public LocalDatabase(string databasePath, SQLiteOpenFlags flags =
-        SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.FullMutex)
+        public LocalDatabase(string databasePath, SQLiteOpenFlags flags =
+            SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.FullMutex)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
 
