@@ -75,7 +75,9 @@
 
                 <!-- Item Name -->
                 <VerticalStackLayout Spacing="6">
-                    <Label Text="Item Name" FontSize="{OnIdiom Phone=16, Tablet=18}" FontAttributes="Bold"/>
+                    <Label Text="Item Name"
+                           FontSize="{OnIdiom Phone=16, Tablet=18}"
+                           FontAttributes="Bold"/>
                     <Border Stroke="Black"
                             StrokeThickness="1.5"
                             StrokeShape="RoundRectangle 4"
@@ -86,6 +88,20 @@
                                FontSize="{OnIdiom Phone=16, Tablet=18}"
                                BackgroundColor="Transparent"/>
                     </Border>
+
+                    <Label Text="{Binding NameError}"
+                           TextColor="Red"
+                           FontSize="14"
+                           LineBreakMode="WordWrap">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label"
+                                         Binding="{Binding NameError}"
+                                         Value="">
+                                <Setter Property="IsVisible"
+                                        Value="False"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
                 </VerticalStackLayout>
 
                 <!--Quantity + Unit-->
@@ -93,7 +109,9 @@
                       ColumnSpacing="0">
 
                     <VerticalStackLayout Spacing="6">
-                        <Label Text="Quantity" FontSize="{OnIdiom Phone=16, Tablet=18}" FontAttributes="Bold"/>
+                        <Label Text="Quantity"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
+                               FontAttributes="Bold"/>
                         <Border Stroke="Black"
                                 StrokeThickness="1.5"
                                 StrokeShape="RoundRectangle 4"
@@ -105,10 +123,27 @@
                                    FontSize="{OnIdiom Phone=16, Tablet=18}"
                                    BackgroundColor="Transparent"/>
                         </Border>
+
+                        <Label Text="{Binding QuantityError}"
+                               TextColor="Red"
+                               FontSize="14"
+                               LineBreakMode="WordWrap">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label"
+                                             Binding="{Binding QuantityError}"
+                                             Value="">
+                                    <Setter Property="IsVisible"
+                                            Value="False"/>
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Grid.Column="2" Spacing="6">
-                        <Label Text="Unit" FontSize="{OnIdiom Phone=16, Tablet=18}" FontAttributes="Bold"/>
+                    <VerticalStackLayout Grid.Column="2"
+                                         Spacing="6">
+                        <Label Text="Unit"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
+                               FontAttributes="Bold"/>
                         <Border Stroke="Black"
                                 StrokeThickness="1.5"
                                 StrokeShape="RoundRectangle 4"
@@ -119,12 +154,27 @@
                                    FontSize="{OnIdiom Phone=16, Tablet=18}"
                                    BackgroundColor="Transparent"/>
                         </Border>
+                        <Label Text="{Binding UnitError}"
+                               TextColor="Red"
+                               FontSize="14"
+                               LineBreakMode="WordWrap">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label"
+                                             Binding="{Binding UnitError}"
+                                             Value="">
+                                    <Setter Property="IsVisible"
+                                            Value="False"/>
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
                     </VerticalStackLayout>
                 </Grid>
 
                 <!--Category-->
                 <VerticalStackLayout Spacing="6">
-                    <Label Text="Category" FontSize="{OnIdiom Phone=16, Tablet=18}" FontAttributes="Bold"/>
+                    <Label Text="Category"
+                           FontSize="{OnIdiom Phone=16, Tablet=18}"
+                           FontAttributes="Bold"/>
                     <Border Stroke="Black"
                             StrokeThickness="1.5"
                             StrokeShape="RoundRectangle 4"
@@ -136,6 +186,21 @@
                                 FontSize="{OnIdiom Phone=16, Tablet=18}"
                                 TextColor="Black"/>
                     </Border>
+
+                    <Label Text="{Binding CategoryError}"
+                           TextColor="Red"
+                           FontSize="14"
+                           LineBreakMode="WordWrap">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label"
+                                         Binding="{Binding CategoryError}"
+                                         Value="">
+                                <Setter Property="IsVisible"
+                                        Value="False"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+
                     <Button Text="+ Add New Category"
                             HorizontalOptions="Start"
                             Command="{Binding AddCategoryCommand}"/>
@@ -143,9 +208,9 @@
 
                 <!--Expiration date-->
                 <VerticalStackLayout Spacing="6">
-                    <Label Text="Expiration Date" 
-                       FontSize="{OnIdiom Phone=16, Tablet=18}" 
-                       FontAttributes="Bold"/>
+                    <Label Text="Expiration Date"
+                           FontSize="{OnIdiom Phone=16, Tablet=18}"
+                           FontAttributes="Bold"/>
                     <Border Stroke="Black"
                             StrokeThickness="1.5"
                             StrokeShape="RoundRectangle 4"
@@ -156,11 +221,28 @@
                                     TextColor="Black"
                                     Format="MMM dd, yyyy"/>
                     </Border>
+
+                    <Label Text="{Binding ExpirationDateError}"
+                           TextColor="Red"
+                           FontSize="14"
+                           LineBreakMode="WordWrap">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label"
+                                         Binding="{Binding ExpirationDateError}"
+                                         Value="">
+                                <Setter Property="IsVisible"
+                                        Value="False"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+
                 </VerticalStackLayout>
 
                 <!--Notes-->
                 <VerticalStackLayout Spacing="6">
-                    <Label Text="Notes" FontSize="{OnIdiom Phone=16, Tablet=18}" FontAttributes="Bold"/>
+                    <Label Text="Notes"
+                           FontSize="{OnIdiom Phone=16, Tablet=18}"
+                           FontAttributes="Bold"/>
                     <Border Stroke="Black"
                             StrokeThickness="1.5"
                             StrokeShape="RoundRectangle 4"
@@ -174,6 +256,21 @@
                                 BackgroundColor="Transparent"
                                 VerticalOptions="Fill"/>
                     </Border>
+
+                    <Label Text="{Binding NotesError}"
+                           TextColor="Red"
+                           FontSize="14"
+                           LineBreakMode="WordWrap">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label"
+                                         Binding="{Binding NotesError}"
+                                         Value="">
+                                <Setter Property="IsVisible"
+                                        Value="False"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+
                 </VerticalStackLayout>
 
                 <Label Text="{Binding ErrorMessage}"
