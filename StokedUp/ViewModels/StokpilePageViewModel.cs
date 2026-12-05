@@ -72,11 +72,14 @@ public class StokpilePageViewModel : MainPagesViewModel
     public string SearchText
     {
         get => _searchText;
-        set => SetProperty(ref _searchText, value);
+        set
+        {
+            if (SetProperty(ref _searchText, value))
+            {
+                ApplyFilterAndSort();
+            }
+        }
     }
-
-    //public string SearchText {search for items logic and ApplyFilterAndSort();}
-
 
 
     // STOK-226: Handle category selection from the UI.
@@ -203,6 +206,11 @@ public class StokpilePageViewModel : MainPagesViewModel
             _allStokpileItems,
             _selectedCategory,
             item => item.Item.Category);
+
+        filteredItems = StokpileFilterService.FilterByName(
+            filteredItems,
+            SearchText,
+            item => item.Item.Name);
 
         // STOK-232, STOK-233, STOK-234: Apply the selected sorting option.
         var sortedItems = _selectedSortOption switch
