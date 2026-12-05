@@ -280,17 +280,24 @@
                                                 </Label>
                                             </HorizontalStackLayout>
 
-                                            <Button Text="&#x2022;&#x2022;&#x2022;"
-                                                    TextColor="Black"
-                                                    FontSize="{OnIdiom Phone=17, Tablet=19}"
-                                                    FontAttributes="Bold"
+                                            <Border BackgroundColor="Transparent"
+                                                    Padding="6,4"
+                                                    MinimumWidthRequest="36"
+                                                    MinimumHeightRequest="36"
                                                     VerticalOptions="Center"
-                                                    BackgroundColor="Transparent"
-                                                    Padding="2,0"
-                                                    MinimumWidthRequest="28"
-                                                    MinimumHeightRequest="28"
-                                                    SemanticProperties.Description="Item actions"
-                                                    Clicked="OnItemActionsClicked"/>
+                                                    SemanticProperties.Description="Item actions">
+                                                <Border.GestureRecognizers>
+                                                    <TapGestureRecognizer Tapped="OnItemActionsTapped"
+                                                        NumberOfTapsRequired="1"/>
+                                                </Border.GestureRecognizers>
+                                                <Label Text="&#x2022;&#x2022;&#x2022;"
+                                                       TextColor="Black"
+                                                       FontSize="{OnIdiom Phone=17, Tablet=19}"
+                                                       FontAttributes="Bold"
+                                                       HorizontalOptions="Center"
+                                                       VerticalOptions="Center"
+                                                       InputTransparent="True"/>
+                                            </Border>
                                         </HorizontalStackLayout>
                                     </Grid>
                                 </Grid>
@@ -316,7 +323,8 @@
 
             <Grid x:Name="ActionMenuBackdrop"
                   IsVisible="False"
-                  BackgroundColor="Transparent">
+                  BackgroundColor="Transparent"
+                  ZIndex="20">
                 <Grid.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnActionMenuBackdropTapped"/>
                 </Grid.GestureRecognizers>
@@ -332,7 +340,8 @@
                     StrokeThickness="1.5"
                     StrokeShape="RoundRectangle 8"
                     Padding="4"
-                    WidthRequest="136">
+                    WidthRequest="136"
+                    ZIndex="30">
                 <Border.Shadow>
                     <Shadow Brush="Black"
                             Offset="0,4"
