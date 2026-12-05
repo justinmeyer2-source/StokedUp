@@ -60,7 +60,7 @@ public class StokpileItemService : IStokpileItemService
     {
         DateTime referenceToday = (today ?? DateTime.Today).Date;
         string trimmedName = input.Name?.Trim() ?? string.Empty;
-        string unit = input.Unit ?? string.Empty;
+        string trimmedUnit = (input.Unit ?? string.Empty).Trim();
         string notes = input.Notes ?? string.Empty;
 
         if (string.IsNullOrWhiteSpace(trimmedName))
@@ -83,9 +83,9 @@ public class StokpileItemService : IStokpileItemService
                 StokpileValidationField.Quantity);
         }
 
-        if (unit.Trim().Length > 10)
+        if (trimmedUnit.Any(c => !char.IsLetter(c) && c != '.' && c != '/' && c != ',' && c != ' '))
             return StokpileValidationResult.Fail(
-                "Unit cannot exceed 10 characters.",
+                "Unit can only contain letters, periods, commas, and slashes.",
                 StokpileValidationField.Unit);
 
         if (string.IsNullOrWhiteSpace(input.Category) ||
