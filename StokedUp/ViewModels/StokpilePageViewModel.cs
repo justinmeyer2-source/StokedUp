@@ -16,13 +16,7 @@ public class StokpilePageViewModel : MainPagesViewModel
 
     // STOK-226: Store the currently selected category.
     private string? _selectedCategory;
-    private string _selectedSortOption = "Expiration (Soonest)";
-
-
-    //placeholder for searching
-
-    //placeholder for selecting sort option
-
+    private string _selectedSortOption = "Recently Added";
 
     //grocery items displayed in Stokpile
     public ObservableCollection<StokpileItemViewModel> StokpileItems { get; } = [];
@@ -68,6 +62,7 @@ public class StokpilePageViewModel : MainPagesViewModel
 
     public List<string> SortOptions { get; } =
     [
+        "Recently Added",
         "Name (A–Z)",
         "Name (Z–A)",
         "Expiration (Soonest)",
@@ -242,9 +237,12 @@ public class StokpilePageViewModel : MainPagesViewModel
             SearchText,
             item => item.Item.Name);
 
-        // STOK-232, STOK-233, STOK-234: Apply the selected sorting option.
+        // STOK-232, STOK-233, STOK-234, STOK-376: Apply the selected sorting option.
         var sortedItems = _selectedSortOption switch
         {
+            "Recently Added" => StokpileSortService.SortByRecentlyAdded(
+                filteredItems, item => item.Item.DateAdded),
+
             "Name (A–Z)" => StokpileSortService.SortByName(
                 filteredItems, item => item.Item.Name, true),
 
