@@ -90,7 +90,8 @@ namespace StokedUp.Data
                     Unit TEXT,
                     CategoryId INTEGER NOT NULL REFERENCES Categories(Id) ON DELETE RESTRICT,
                     ExpirationDate INTEGER,
-                    Notes TEXT
+                    Notes TEXT,
+                    DateAdded INTEGER
                 )
                 """);
                 connection.Execute("CREATE INDEX IF NOT EXISTS IX_StokpileItems_CategoryId ON StokpileItems(CategoryId)");
@@ -104,10 +105,10 @@ namespace StokedUp.Data
                         var name = string.IsNullOrWhiteSpace(category) ? "Miscellaneous" : category.Trim();
                         var id = GetOrCreateCategory(connection, name).Id;
                         connection.Execute("""
-                        INSERT INTO StokpileItems (Id, Name, Quantity, Unit, CategoryId, ExpirationDate, Notes)
-                        SELECT Id, Name, Quantity, Unit, ?, ExpirationDate, Notes
+                        INSERT INTO StokpileItems (Id, Name, Quantity, Unit, CategoryId, ExpirationDate, Notes, DateAdded)
+                        SELECT Id, Name, Quantity, Unit, ?, ExpirationDate, Notes, ?
                         FROM LegacyStokpileItems WHERE COALESCE(Category, '') = ?
-                        """, id, category);
+                        """, id, DateTime.Now, category);
                     }
 
                     connection.Execute("DROP TABLE LegacyStokpileItems");
@@ -193,7 +194,7 @@ namespace StokedUp.Data
             return items;
         }
 
-        //US-01: Add Grocery Items to Stokpile
+        // STOK-163: Add Grocery Items to Stokpile
         public async Task AddStokpileItemAsync(StokpileItemTable item)
         {
             await InitializeAsync();
@@ -201,7 +202,7 @@ namespace StokedUp.Data
             await _database!.InsertAsync(item);
         }
 
-        //US-03: Delete Grocery Items from Stokpile
+        // STOK-165: Delete Grocery Items from Stokpile
         public async Task DeleteStokpileItemAsync(int id)
         {
             await InitializeAsync();

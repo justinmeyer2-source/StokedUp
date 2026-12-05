@@ -39,8 +39,11 @@ public static class StokpileFilterService
         }
 
         var term = searchText.Trim();
+
         return items
-            .Where(item => nameSelector(item).Contains(term, StringComparison.OrdinalIgnoreCase))
+            .Where(item => nameSelector(item)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Any(word => word.StartsWith(term, StringComparison.OrdinalIgnoreCase)))
             .ToList();
     }
 }

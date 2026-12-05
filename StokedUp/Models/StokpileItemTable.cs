@@ -25,5 +25,7 @@ namespace StokedUp.Models
         public DateTime ExpirationDate { get; set; }
 
         public string Notes { get; set; } = string.Empty;
+
+        public DateTime DateAdded { get; set; } = DateTime.Now;
     }
 }
