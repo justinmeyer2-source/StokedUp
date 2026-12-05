@@ -46,7 +46,7 @@ public class CategoryMigrationTests
 
             using var inspector = new SQLiteConnection(path);
             inspector.Execute("PRAGMA foreign_keys = ON");
-            Assert.Equal(1, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(2, inspector.ExecuteScalar<int>("PRAGMA user_version"));
             Assert.DoesNotContain(inspector.GetTableInfo("StokpileItems"), column => column.Name == "Category");
             Assert.Throws<SQLiteException>(() =>
                 inspector.Execute("DELETE FROM Categories WHERE Id = ?", items[0].CategoryId));
@@ -59,4 +59,99 @@ public class CategoryMigrationTests
             File.Delete(path);
         }
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DuplicateLegacyCategoriesAreMergedAndItemsKeepTheirAssociations(bool hasCategoryIds)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"stokedup-{Guid.NewGuid():N}.db3");
+        var database = new LocalDatabase(path);
+
+        try
+        {
+            using (var legacy = new SQLiteConnection(path))
+            {
+                if (hasCategoryIds)
+                {
+                    legacy.Execute("""
+                        CREATE TABLE Categories (
+                            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            Name TEXT NOT NULL,
+                            NameKey TEXT NOT NULL UNIQUE
+                        )
+                        """);
+                    legacy.Execute("INSERT INTO Categories VALUES (3, ' Épices ', 'ÉPICES')");
+                    legacy.Execute("INSERT INTO Categories VALUES (8, 'épices', 'éPICES')");
+                    legacy.Execute("INSERT INTO Categories VALUES (12, 'Teas', 'TEAS')");
+                    legacy.Execute("PRAGMA foreign_keys = ON");
+                    legacy.Execute("PRAGMA user_version = 1");
+                }
+                else
+                {
+                    legacy.Execute("""
+                        CREATE TABLE Categories (
+                            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            CategoryType TEXT NOT NULL
+                        )
+                        """);
+                    legacy.Execute("INSERT INTO Categories VALUES (3, ' Épices '), (8, 'épices'), (12, 'Teas')");
+                }
+
+                var categoryColumn = hasCategoryIds
+                    ? "CategoryId INTEGER NOT NULL REFERENCES Categories(Id) ON DELETE RESTRICT"
+                    : "Category TEXT NOT NULL";
+                legacy.Execute($"""
+                    CREATE TABLE StokpileItems (
+                        Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        Name TEXT NOT NULL,
+                        Quantity REAL NOT NULL,
+                        Unit TEXT,
+                        {categoryColumn},
+                        ExpirationDate INTEGER,
+                        Notes TEXT
+                    )
+                    """);
+                if (hasCategoryIds)
+                    legacy.Execute("CREATE INDEX IX_StokpileItems_CategoryId ON StokpileItems(CategoryId)");
+
+                legacy.Execute("INSERT INTO StokpileItems VALUES (7, 'Basil', 2, 'bunch', ?, ?, 'Fresh')",
+                    hasCategoryIds ? (object)3 : " Épices ", new DateTime(2030, 1, 2).Ticks);
+                legacy.Execute("INSERT INTO StokpileItems VALUES (9, 'Mint', 1, '', ?, ?, '')",
+                    hasCategoryIds ? (object)8 : "épices", new DateTime(2030, 1, 3).Ticks);
+            }
+
+            var categories = await database.GetCategoriesAsync();
+            Assert.Equal("Épices", Assert.Single(categories, name => name.Equals("épices", StringComparison.OrdinalIgnoreCase)));
+            Assert.Contains("Teas", categories);
+            Assert.Equal("Épices", await database.AddCategoryAsync("  épices  "));
+
+            var items = (await database.GetStokpileItemsAsync()).OrderBy(item => item.Id).ToList();
+            Assert.Equal(new[] { 7, 9 }, items.Select(item => item.Id));
+            Assert.All(items, item =>
+            {
+                Assert.Equal(3, item.CategoryId);
+                Assert.Equal("Épices", item.Category);
+            });
+            Assert.Equal("Fresh", items[0].Notes);
+
+            items[0].Category = "  épices  ";
+            await database.UpdateStokpileItemAsync(items[0]);
+            Assert.Equal(3, items[0].CategoryId);
+
+            await database.CloseAsync();
+            Assert.Equal(categories, await database.GetCategoriesAsync());
+
+            using var inspector = new SQLiteConnection(path);
+            Assert.Equal(2, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.DoesNotContain(inspector.GetTableInfo("Categories"), column => column.Name == "CategoryType");
+            Assert.Equal(0, inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM pragma_foreign_key_check"));
+        }
+        finally
+        {
+            await database.CloseAsync();
+            File.Delete(path);
+        }
+    }
+
 }

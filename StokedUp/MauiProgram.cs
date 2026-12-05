@@ -19,7 +19,8 @@ public static class MauiProgram
         builder.Services.AddSingleton(_ => new LocalDatabase(AppConstants.DatabasePath,
                                                                   AppConstants.Flags));
 
-        //register UI service
+        //register UI services
+        builder.Services.AddSingleton<IDialogService, MauiDialogService>();
         builder.Services.AddTransient<IStokpileItemService, StokpileItemService>();
 
         //register ViewModels

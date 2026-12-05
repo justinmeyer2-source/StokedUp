@@ -143,25 +143,22 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(10, true)]
-    [InlineData(11, false)]
-    public void Validate_UnitLength_Enforces10CharacterLimit(int length, bool expectedValid)
+    [InlineData("", true)]
+    [InlineData("fl. oz./bottle, packed", true)]
+    [InlineData("  kilograms  ", true)]
+    [InlineData("kg2", false)]
+    [InlineData("lb@", false)]
+    public void Validate_Unit_EnforcesAllowedCharacters(string unit, bool expectedValid)
     {
-        var today = new DateTime(2026, 12, 1);
-        string unit = new ('u', length);
         var input = CreateValidInput(unit: unit);
 
-        StokpileValidationResult result = _service.Validate(input, today);
+        var result = _service.Validate(input, new DateTime(2026, 12, 1));
 
         Assert.Equal(expectedValid, result.IsValid);
-
         if (!expectedValid)
         {
-            Assert.Equal("Unit cannot exceed 10 characters.", result.ErrorMessage);
-        }
-        else
-        {
-            Assert.Equal(string.Empty, result.ErrorMessage);
+            Assert.Equal(StokpileValidationField.Unit, result.ErrorField);
+            Assert.Equal("Unit can only contain letters, spaces, periods, commas, and slashes.", result.ErrorMessage);
         }
     }
 
@@ -249,6 +246,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
             updatedInput,
             validation.ParsedQuantity);
 
+        Assert.Same(existing, updated);
         Assert.Equal(existing.Id, updated.Id);
         Assert.Equal("Honeycrisp Apples", updated.Name);
         Assert.Equal(6, updated.Quantity);
@@ -263,6 +261,32 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         Assert.Equal(6, persisted.Quantity);
         Assert.Equal("lbs", persisted.Unit);
         Assert.Equal("Crisper drawer", persisted.Notes);
+    }
+
+    [Fact]
+    public async Task UpdateStokpileItemAsync_MissingRowLeavesExistingItemUnchanged()
+    {
+        var originalDate = new DateTime(2026, 12, 12);
+        var existing = await _service.AddStokpileItemAsync(
+            CreateValidInput(name: "Apples", unit: "lbs", category: "Fresh Produce",
+                expirationDate: originalDate, notes: "Crisp drawer"),
+            4);
+        var originalCategoryId = existing.CategoryId;
+        await _database.DeleteStokpileItemAsync(existing.Id);
+
+        var updatedInput = CreateValidInput(name: "Frozen Apples", unit: "bag", category: "Frozen",
+            expirationDate: originalDate.AddDays(6), notes: "Freezer");
+        await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => _service.UpdateStokpileItemAsync(existing, updatedInput, 6));
+
+        Assert.Equal("Apples", existing.Name);
+        Assert.Equal(4, existing.Quantity);
+        Assert.Equal("lbs", existing.Unit);
+        Assert.Equal(originalCategoryId, existing.CategoryId);
+        Assert.Equal("Fresh Produce", existing.Category);
+        Assert.Equal(originalDate, existing.ExpirationDate);
+        Assert.Equal("Crisp drawer", existing.Notes);
+        Assert.Empty(await _database.GetStokpileItemsAsync());
     }
 
     [Fact]

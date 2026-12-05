@@ -15,6 +15,14 @@ public partial class AddEditStokpileItemPage : ContentPage
         BindingContext = _vm;
     }
 
+    protected override bool OnBackButtonPressed()
+    {
+        if (_vm.BackToCancelCommand.CanExecute(null))
+            _vm.BackToCancelCommand.Execute(null);
+
+        return true;
+    }
+
     public Task InitializeAsync(StokpileItemTable? item = null)
         => _vm.InitializeAsync(item);
 }

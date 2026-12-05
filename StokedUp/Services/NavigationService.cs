@@ -1,5 +1,6 @@
 using StokedUp.Models;
 using Microsoft.Extensions.DependencyInjection;
+using StokedUp.ViewModels;
 using StokedUp.Views;
 
 namespace StokedUp.Services
@@ -9,7 +10,7 @@ namespace StokedUp.Services
         Task NavigateToAsync(string pageName);
         Task PushAsync(Page page);
         Task PushAddEditStokpileItemPageAsync(StokpileItemTable? itemToEdit = null);
-        Task PopAsync();
+        Task PopAddEditStokpileItemPageAsync(AddEditStokpileItemPageViewModel viewModel);
     }
 
     public class NavigationService(IServiceProvider serviceProvider) : INavigationService
@@ -81,14 +82,14 @@ namespace StokedUp.Services
             await PushAsync(page);
         }
 
-        public async Task PopAsync()
+        public async Task PopAddEditStokpileItemPageAsync(AddEditStokpileItemPageViewModel viewModel)
         {
-            if (CurrentNavigationPage == null)
-                return;
-
-            if (CurrentNavigationPage.Navigation.NavigationStack.Count > 1)
+            var navigationPage = CurrentNavigationPage;
+            if (navigationPage?.CurrentPage is AddEditStokpileItemPage page &&
+                ReferenceEquals(page.BindingContext, viewModel) &&
+                navigationPage.Navigation.NavigationStack.Count > 1)
             {
-                await CurrentNavigationPage.Navigation.PopAsync();
+                await navigationPage.PopAsync();
             }
         }
     }

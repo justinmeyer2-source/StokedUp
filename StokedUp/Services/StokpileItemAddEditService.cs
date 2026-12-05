@@ -1,4 +1,4 @@
-﻿using StokedUp.Data;
+using StokedUp.Data;
 using StokedUp.Models;
 
 namespace StokedUp.Services;
@@ -85,7 +85,7 @@ public class StokpileItemService : IStokpileItemService
 
         if (trimmedUnit.Any(c => !char.IsLetter(c) && c != '.' && c != '/' && c != ',' && c != ' '))
             return StokpileValidationResult.Fail(
-                "Unit can only contain letters, periods, commas, and slashes.",
+                "Unit can only contain letters, spaces, periods, commas, and slashes.",
                 StokpileValidationField.Unit);
 
         if (string.IsNullOrWhiteSpace(input.Category) ||
@@ -111,16 +111,7 @@ public class StokpileItemService : IStokpileItemService
 
     public async Task<StokpileItemTable> AddStokpileItemAsync(StokpileItemInput input, double parsedQuantity)
     {
-        var newItem = new StokpileItemTable
-        {
-            Name = input.Name.Trim(),
-            Quantity = parsedQuantity,
-            Unit = input.Unit.Trim(),
-            Category = input.Category!,
-            ExpirationDate = input.ExpirationDate,
-            Notes = input.Notes.Trim()
-        };
-
+        var newItem = CreateItem(input, parsedQuantity);
         await _database.AddStokpileItemAsync(newItem);
         return newItem;
     }
@@ -130,14 +121,27 @@ public class StokpileItemService : IStokpileItemService
         StokpileItemInput input,
         double parsedQuantity)
     {
-        existingItem.Name = input.Name.Trim();
-        existingItem.Quantity = parsedQuantity;
-        existingItem.Unit = input.Unit.Trim();
-        existingItem.Category = input.Category!;
-        existingItem.ExpirationDate = input.ExpirationDate;
-        existingItem.Notes = input.Notes.Trim();
+        var updatedItem = CreateItem(input, parsedQuantity);
+        updatedItem.Id = existingItem.Id;
+        await _database.UpdateStokpileItemAsync(updatedItem);
 
-        await _database.UpdateStokpileItemAsync(existingItem);
+        existingItem.Name = updatedItem.Name;
+        existingItem.Quantity = updatedItem.Quantity;
+        existingItem.Unit = updatedItem.Unit;
+        existingItem.CategoryId = updatedItem.CategoryId;
+        existingItem.Category = updatedItem.Category;
+        existingItem.ExpirationDate = updatedItem.ExpirationDate;
+        existingItem.Notes = updatedItem.Notes;
         return existingItem;
     }
+
+    private static StokpileItemTable CreateItem(StokpileItemInput input, double parsedQuantity) => new()
+    {
+        Name = input.Name.Trim(),
+        Quantity = parsedQuantity,
+        Unit = input.Unit.Trim(),
+        Category = input.Category!,
+        ExpirationDate = input.ExpirationDate,
+        Notes = input.Notes.Trim()
+    };
 }
