@@ -61,7 +61,7 @@ public partial class StokpilePage : ContentPage
         if (sender is not View trigger || trigger.BindingContext is not StokpileItemViewModel item)
             return;
 
-        // Toggle off if the same item is tapped again
+        //Toggle off if the same item is tapped again
         if (ItemActionMenu.IsVisible && ReferenceEquals(_activeMenuItem, item))
         {
             HideActionMenu();
@@ -73,31 +73,30 @@ public partial class StokpilePage : ContentPage
 
         _activeMenuItem = item;
 
-        // Get the true location of the tap relative to the overlay container
+        //Get actual location of the tap relative to the overlay (item) container
         Point? relativePoint = e.GetPosition(container);
         if (relativePoint is null)
             return;
 
-        // Put the menu into the visual tree so it can be measured
+        //Menu in visual tree for measuring
         ItemActionMenu.Opacity = 0;
         ItemActionMenu.IsVisible = true;
         ActionMenuBackdrop.IsVisible = true;
 
-        // One layout pass so Width/Height are valid
         await Task.Yield();
 
         double menuWidth = ItemActionMenu.Width > 0 ? ItemActionMenu.Width : 136;
         double menuHeight = ItemActionMenu.Height > 0 ? ItemActionMenu.Height : 92;
 
-        // Position the menu just under the ellipsis, right-aligned to the tap point
+        //Position the menu just under the ellipsis
         double targetX = Math.Clamp(
-            relativePoint.Value.X - menuWidth + 12,   // slight offset so it sits under the dots
+            relativePoint.Value.X - menuWidth + 12,   //offset so sits under ellipsis
             8,
             Math.Max(8, container.Width - menuWidth - 8));
 
-        double targetY = relativePoint.Value.Y + 20;  // just below the ellipsis
+        double targetY = relativePoint.Value.Y + 20;  //place below the ellipsis
 
-        // Flip above the ellipsis when near the bottom of the list area
+        //Place above the ellipsis when near the bottom of the list
         if (targetY + menuHeight > container.Height - 8)
         {
             targetY = Math.Max(8, relativePoint.Value.Y - menuHeight - 8);
@@ -152,24 +151,5 @@ public partial class StokpilePage : ContentPage
             SortPicker.Unfocus();
 
         SortPicker.Focus();
-    }
-}
-
-internal static class VisualElementExtensions
-{
-    public static Rect GetBoundingBoxRelativeTo(this VisualElement element, VisualElement ancestor)
-    {
-        double x = 0;
-        double y = 0;
-        Element? current = element;
-
-        while (current is VisualElement ve && !ReferenceEquals(current, ancestor))
-        {
-            x += ve.X + ve.TranslationX;
-            y += ve.Y + ve.TranslationY;
-            current = ve.Parent;
-        }
-
-        return new Rect(x, y, element.Width, element.Height);
     }
 }

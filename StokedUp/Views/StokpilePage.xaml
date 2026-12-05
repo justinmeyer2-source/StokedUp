@@ -281,22 +281,22 @@
                                             </HorizontalStackLayout>
 
                                             <Border BackgroundColor="Transparent"
-        Padding="6,4"
-        MinimumWidthRequest="36"
-        MinimumHeightRequest="36"
-        VerticalOptions="Center"
-        SemanticProperties.Description="Item actions">
+                                                    Padding="6,4"
+                                                    MinimumWidthRequest="36"
+                                                    MinimumHeightRequest="36"
+                                                    VerticalOptions="Center"
+                                                    SemanticProperties.Description="Item actions">
                                                 <Border.GestureRecognizers>
                                                     <TapGestureRecognizer Tapped="OnItemActionsTapped"
-                              NumberOfTapsRequired="1"/>
+                                                        NumberOfTapsRequired="1"/>
                                                 </Border.GestureRecognizers>
                                                 <Label Text="&#x2022;&#x2022;&#x2022;"
-           TextColor="Black"
-           FontSize="{OnIdiom Phone=17, Tablet=19}"
-           FontAttributes="Bold"
-           HorizontalOptions="Center"
-           VerticalOptions="Center"
-           InputTransparent="True"/>
+                                                       TextColor="Black"
+                                                       FontSize="{OnIdiom Phone=17, Tablet=19}"
+                                                       FontAttributes="Bold"
+                                                       HorizontalOptions="Center"
+                                                       VerticalOptions="Center"
+                                                       InputTransparent="True"/>
                                             </Border>
                                         </HorizontalStackLayout>
                                     </Grid>
