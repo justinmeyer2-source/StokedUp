@@ -23,6 +23,32 @@ public class StokpileFilterServiceTests
         };
     }
 
+    [Theory]
+    [InlineData("Chicken", "Chicken")]
+    [InlineData(" ILK ", "Milk")]
+    [InlineData("Banana", null)]
+    [InlineData("dairy", null)]
+    public void FilterByName_MatchesOnlyItemNames(string searchText, string? expectedName)
+    {
+        var items = CreateTestItems();
+        var expected = items.Where(item => item.Name == expectedName);
+
+        var result = StokpileFilterService.FilterByName(items, searchText, item => item.Name);
+
+        Assert.Equal(expected, result);
+        Assert.Equal(CreateTestItems(), items);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void FilterByName_ClearSearch_ReturnsAllItems(string? searchText)
+    {
+        var items = CreateTestItems();
+        Assert.Equal(items, StokpileFilterService.FilterByName(items, searchText, item => item.Name));
+    }
+
     // STOK-229: Test filtering with different categories.
     [Theory]
     [InlineData("Dairy", 2)]

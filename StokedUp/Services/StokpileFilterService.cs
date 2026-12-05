@@ -27,4 +27,20 @@ public static class StokpileFilterService
                 StringComparison.OrdinalIgnoreCase))
             .ToList();
     }
+
+    public static List<T> FilterByName<T>(
+        List<T> items,
+        string? searchText,
+        Func<T, string> nameSelector)
+    {
+        if (string.IsNullOrWhiteSpace(searchText))
+        {
+            return items;
+        }
+
+        var term = searchText.Trim();
+        return items
+            .Where(item => nameSelector(item).Contains(term, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
 }
