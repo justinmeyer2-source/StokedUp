@@ -187,7 +187,7 @@
               VerticalOptions="Fill"
               HorizontalOptions="Fill">
 
-            <!--Message when Stokpile is empty-->
+            <!--Message when Stokpile is empty or items not found due to sort/filter-->
             <Label Text= "{Binding EmptyMessage}"
                    IsVisible="{Binding IsStokpileEmpty}"
                    FontSize="18"

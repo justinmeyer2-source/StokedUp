@@ -16,8 +16,8 @@ public static class MauiProgram
 
         //register database and navigation as singleton service
         builder.Services.AddSingleton<INavigationService, NavigationService>();
-        builder.Services.AddSingleton(_ => new LocalDatabase(AppConstants.DatabasePath,
-                                                                  AppConstants.Flags));
+        builder.Services.AddSingleton(_ => new LocalDatabase(AppDatabase.DatabasePath,
+                                                                  AppDatabase.Flags));
 
         //register UI service
         builder.Services.AddTransient<IStokpileItemService, StokpileItemService>();

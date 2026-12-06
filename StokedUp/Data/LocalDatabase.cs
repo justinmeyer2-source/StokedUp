@@ -21,33 +21,7 @@ namespace StokedUp.Data
             _flags = flags;
         }
 
-        //initialize database and create tables
-        private async Task InitializeAsync()
-        {
-            if (_database != null)
-                return;
-
-            await _initializationLock.WaitAsync();
-
-            try
-            {
-                if (_database != null)
-                    return;
-
-                //create SQLite connection
-                var connection = new SQLiteAsyncConnection(
-                    _databasePath, _flags);
-                await connection.ExecuteAsync("PRAGMA foreign_keys = ON");
-                await connection.RunInTransactionAsync(InitializeSchema);
-                _database = connection;
-            }
-            finally
-            {
-                _initializationLock.Release();
-            }
-        }
-
-        //default categories inserted when database initializes
+        // Default categories inserted when database initializes
         private static readonly string[] DefaultCategories =
         [
             "Fresh Produce",
@@ -64,109 +38,131 @@ namespace StokedUp.Data
             "Miscellaneous"
         ];
 
+        // Initialize database and create tables
+        private async Task InitializeAsync()
+        {
+            if (_database != null)
+                return;
+
+            await _initializationLock.WaitAsync();
+
+            try
+            {
+                if (_database != null)
+                    return;
+
+                //create SQLite connection
+                var connection = new SQLiteAsyncConnection(
+                    _databasePath, _flags);
+
+                await connection.ExecuteAsync("PRAGMA foreign_keys = ON");
+                await connection.RunInTransactionAsync(InitializeSchema);
+
+                _database = connection;
+            }
+            finally
+            {
+                _initializationLock.Release();
+            }
+        }
+
+        // Create database tables and insert default data
         private static void InitializeSchema(SQLiteConnection connection)
         {
-            if (connection.ExecuteScalar<int>("PRAGMA user_version") < 1)
-            {
-                connection.Execute("""
-                    CREATE TABLE IF NOT EXISTS Categories (
+            // Categories Table
+            connection.Execute("""
+                  CREATE TABLE IF NOT EXISTS Categories (
+                       Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                       Name TEXT NOT NULL,
+                       NameKey TEXT NOT NULL UNIQUE
+                  )
+                  """);
+
+
+            // Stokpile Items Table
+            connection.Execute("""
+                   CREATE TABLE IF NOT EXISTS StokpileItems (
+                       Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                       Name TEXT NOT NULL,
+                       Quantity REAL NOT NULL,
+                       Unit TEXT,
+                       CategoryId INTEGER NOT NULL REFERENCES Categories(Id) ON DELETE RESTRICT,
+                       ExpirationDate INTEGER,
+                       Notes TEXT,
+                       DateAdded INTEGER NOT NULL
+                   )
+                   """);
+
+            connection.Execute("""
+                   CREATE INDEX IF NOT EXISTS IX_StokpileItems_CategoryId
+                   ON StokpileItems(CategoryId)
+                   """);
+
+            // Shopping List Items Table
+            connection.Execute("""
+                   CREATE TABLE IF NOT EXISTS ShoppingListItems (
+                       Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                       Name TEXT NOT NULL,
+                       Quantity REAL NOT NULL,
+                       Unit TEXT,
+                       CategoryId INTEGER NOT NULL REFERENCES Categories(Id) ON DELETE RESTRICT,
+                       IsChecked INTEGER NOT NULL DEFAULT 0
+                   )
+                   """);
+
+            connection.Execute("""
+                    CREATE INDEX IF NOT EXISTS IX_ShoppingListItems_CategoryId
+                    ON ShoppingListItems(CategoryId)
+                    """);
+
+            // Notifications Table
+            connection.Execute("""
+                    CREATE TABLE IF NOT EXISTS Notifications (
                         Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        Name TEXT NOT NULL,
-                        NameKey TEXT NOT NULL UNIQUE
+                        Title TEXT NOT NULL,
+                        Message TEXT NOT NULL,
+                        NotificationType TEXT NOT NULL,
+                        DateCreated INTEGER NOT NULL,
+                        IsRead INTEGER NOT NULL DEFAULT 0,
+                        RelatedItemId INTEGER
                     )
                     """);
 
-                MigrateCategories(connection);
+            // App Settings Table
+            connection.Execute("""
+                    CREATE TABLE IF NOT EXISTS AppSettings (
+                        Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        SettingKey TEXT NOT NULL UNIQUE,
+                        SettingValue TEXT NOT NULL
+                    )
+                    """);
 
-                var hasLegacyItems = connection.GetTableInfo("StokpileItems").Count > 0;
-                if (hasLegacyItems)
-                    connection.Execute("ALTER TABLE StokpileItems RENAME TO LegacyStokpileItems");
-
-                connection.Execute("""
-                CREATE TABLE StokpileItems (
-                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    Name TEXT NOT NULL,
-                    Quantity REAL NOT NULL,
-                    Unit TEXT,
-                    CategoryId INTEGER NOT NULL REFERENCES Categories(Id) ON DELETE RESTRICT,
-                    ExpirationDate INTEGER,
-                    Notes TEXT,
-                    DateAdded INTEGER
-                )
-                """);
-                connection.Execute("CREATE INDEX IF NOT EXISTS IX_StokpileItems_CategoryId ON StokpileItems(CategoryId)");
-
-                if (hasLegacyItems)
-                {
-                    var categories = connection.QueryScalars<string>(
-                        "SELECT DISTINCT COALESCE(Category, '') FROM LegacyStokpileItems");
-                    foreach (var category in categories)
-                    {
-                        var name = string.IsNullOrWhiteSpace(category) ? "Miscellaneous" : category.Trim();
-                        var id = GetOrCreateCategory(connection, name).Id;
-                        connection.Execute("""
-                        INSERT INTO StokpileItems (Id, Name, Quantity, Unit, CategoryId, ExpirationDate, Notes, DateAdded)
-                        SELECT Id, Name, Quantity, Unit, ?, ExpirationDate, Notes, ?
-                        FROM LegacyStokpileItems WHERE COALESCE(Category, '') = ?
-                        """, id, DateTime.Now, category);
-                    }
-
-                    connection.Execute("DROP TABLE LegacyStokpileItems");
-                }
-
-                connection.Execute("PRAGMA user_version = 1");
-            }
-
+            // Insert default categories
             foreach (var name in DefaultCategories)
                 GetOrCreateCategory(connection, name);
-        }
 
-        private static void MigrateCategories(SQLiteConnection connection)
-        {
-            var columns = connection.GetTableInfo("Categories");
-            bool hasName = columns.Any(column => column.Name == "Name");
-            bool hasNameKey = columns.Any(column => column.Name == "NameKey");
-            bool hasCategoryType = columns.Any(column => column.Name == "CategoryType");
-
-            // Migrate the old CategoryType column to Name.
-            if (!hasName)
+            // Insert default app settings
+            var defaultSettings = new Dictionary<string, string>
             {
-                if (!hasCategoryType)
-                    throw new InvalidOperationException(
-                        "Categories table has neither Name nor CategoryType.");
+                ["ExpirationAlertsEnabled"] = "true",
+                ["ExpirationAlertDaysBefore"] = "5",
+            };
 
-                connection.Execute("ALTER TABLE Categories ADD COLUMN Name TEXT");
-
+            foreach (var setting in defaultSettings)
+            {
                 connection.Execute("""
-                        UPDATE Categories
-                        SET Name = CategoryType
-                        WHERE Name IS NULL OR TRIM(Name) = ''
-                        """);
+                        INSERT OR IGNORE INTO AppSettings (SettingKey, SettingValue)
+                        VALUES (?, ?)
+                        """, setting.Key, setting.Value);
             }
-
-            // Add and populate the normalized category name.
-            if (!hasNameKey)
-            {
-                connection.Execute(
-                    "ALTER TABLE Categories ADD COLUMN NameKey TEXT");
-            }
-
-            connection.Execute("""
-                    UPDATE Categories
-                    SET NameKey = UPPER(TRIM(Name))
-                    WHERE NameKey IS NULL OR TRIM(NameKey) = ''
-                    """);
-
-            connection.Execute("""
-                    CREATE UNIQUE INDEX IF NOT EXISTS IX_Categories_NameKey
-                    ON Categories(NameKey)
-                    """);
         }
 
         private static CategoryTable GetOrCreateCategory(SQLiteConnection connection, string name)
         {
             var key = name.ToUpperInvariant();
-            connection.Execute("INSERT OR IGNORE INTO Categories (Name, NameKey) VALUES (?, ?)", name, key);
+
+            connection.Execute(
+                "INSERT OR IGNORE INTO Categories (Name, NameKey) VALUES (?, ?)", name, key);
             return connection.FindWithQuery<CategoryTable>(
                 "SELECT Id, Name FROM Categories WHERE NameKey = ?", key);
         }
@@ -180,12 +176,14 @@ namespace StokedUp.Data
             }
         }
 
-        //retrieve all grocery items from Stokpile
+        // Retrieve all grocery items from Stokpile
         public async Task<List<StokpileItemTable>> GetStokpileItemsAsync()
         {
             await InitializeAsync();
+
             var items = await _database!.Table<StokpileItemTable>().ToListAsync();
             var categories = await ReadCategoriesAsync();
+
             var namesById = categories.ToDictionary(category => category.Id, category => category.Name);
 
             foreach (var item in items)
@@ -228,10 +226,14 @@ namespace StokedUp.Data
         public async Task<string> AddCategoryAsync(string name)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
             await InitializeAsync();
+
             CategoryTable? category = null;
+
             await _database!.RunInTransactionAsync(connection =>
                 category = GetOrCreateCategory(connection, name.Trim()));
+
             return category!.Name;
         }
 

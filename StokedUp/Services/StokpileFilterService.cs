@@ -7,7 +7,7 @@ namespace StokedUp.Services;
 
 public static class StokpileFilterService
 {
-    // Filter Stokpile items by the selected category.
+    // STOK-170: Filter Stokpile by Category
     public static List<T> FilterByCategory<T>(
         IEnumerable<T> items,
         string? selectedCategory,
@@ -28,6 +28,7 @@ public static class StokpileFilterService
             .ToList();
     }
 
+    // STOK-220: Compare search term against Stokpile item names
     public static List<T> FilterByName<T>(
         List<T> items,
         string? searchText,
