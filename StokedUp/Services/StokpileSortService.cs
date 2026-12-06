@@ -30,12 +30,15 @@ public static class StokpileSortService
             : items.OrderByDescending(expirationDateSelector).ToList();
     }
 
-        // STOK-376: Sort Stokpile items by recently added.
+    // Items with unknown add dates use DateTime.MinValue and sort after dated items.
     public static List<T> SortByRecentlyAdded<T>(
         IEnumerable<T> items,
-        Func<T, DateTime> dateAddedSelector)
+        Func<T, DateTime> dateAddedSelector,
+        Func<T, int> idSelector)
     {
         return items
-            .OrderByDescending(dateAddedSelector).ToList();
+            .OrderByDescending(dateAddedSelector)
+            .ThenByDescending(idSelector)
+            .ToList();
     }
 }
