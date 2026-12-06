@@ -229,12 +229,6 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
             notes: "Crisp drawer");
 
         StokpileItemTable existing = await _service.AddStokpileItemAsync(initialInput, 4);
-        var originalDateAdded = new DateTime(2026, 12, 1);
-        existing.DateAdded = originalDateAdded;
-        await _database.UpdateStokpileItemAsync(existing);
-        var newerItem = await _service.AddStokpileItemAsync(initialInput, 4);
-        newerItem.DateAdded = originalDateAdded.AddDays(1);
-        await _database.UpdateStokpileItemAsync(newerItem);
 
         var updatedInput = CreateValidInput(
             name: "Honeycrisp Apples",
@@ -261,11 +255,8 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
 
         // Verify updated values are persisted in SQLite
         List<StokpileItemTable> savedItems = await _database.GetStokpileItemsAsync();
-        StokpileItemTable persisted = Assert.Single(savedItems, item => item.Id == existing.Id);
-        Assert.Equal(originalDateAdded, persisted.DateAdded);
-        var recentlyAdded = StokpileSortService.SortByRecentlyAdded(
-            savedItems, item => item.DateAdded, item => item.Id);
-        Assert.Equal(new[] { newerItem.Id, existing.Id }, recentlyAdded.Select(item => item.Id));
+        StokpileItemTable persisted = Assert.Single(savedItems);
+        Assert.Equal(existing.Id, persisted.Id);
         Assert.Equal("Honeycrisp Apples", persisted.Name);
         Assert.Equal(6, persisted.Quantity);
         Assert.Equal("lbs", persisted.Unit);

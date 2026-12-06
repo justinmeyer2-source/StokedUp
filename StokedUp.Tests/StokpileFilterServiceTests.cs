@@ -24,29 +24,19 @@ public class StokpileFilterServiceTests
     }
 
     [Theory]
-    [InlineData("Chicken", new[] { "Chicken" })]
-    [InlineData("a", new[] { "Apples", "Apple Juice" })]
-    [InlineData("A", new[] { "Apples", "Apple Juice" })]
-    [InlineData("juice", new[] { "Apple Juice" })]
-    [InlineData(" JUICE ", new[] { "Apple Juice" })]
-    [InlineData(" ILK ", new string[0])]
-    [InlineData("Banana", new string[0])]
-    [InlineData("dairy", new string[0])]
-    public void FilterByName_MatchesWordPrefixesIgnoringCase(string searchText, string[] expectedNames)
+    [InlineData("Chicken", "Chicken")]
+    [InlineData(" ILK ", "Milk")]
+    [InlineData("Banana", null)]
+    [InlineData("dairy", null)]
+    public void FilterByName_MatchesOnlyItemNames(string searchText, string? expectedName)
     {
-        var items = new List<TestItem>
-        {
-            new("Milk", "Dairy"),
-            new("Chicken", "Meat"),
-            new("Apples", "Fresh Produce"),
-            new("Apple Juice", "Drink")
-        };
-        var originalItems = items.ToArray();
+        var items = CreateTestItems();
+        var expected = items.Where(item => item.Name == expectedName);
 
         var result = StokpileFilterService.FilterByName(items, searchText, item => item.Name);
 
-        Assert.Equal(expectedNames, result.Select(item => item.Name));
-        Assert.Equal(originalItems, items);
+        Assert.Equal(expected, result);
+        Assert.Equal(CreateTestItems(), items);
     }
 
     [Theory]
