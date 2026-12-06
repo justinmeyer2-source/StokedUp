@@ -180,11 +180,25 @@
                             StrokeShape="RoundRectangle 4"
                             Padding="8,4"
                             BackgroundColor="White">
-                        <Picker ItemsSource="{Binding CategoryOptions}"
-                                SelectedItem="{Binding Category}"
-                                Title="Select category"
-                                FontSize="{OnIdiom Phone=16, Tablet=18}"
-                                TextColor="Black"/>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnCategoryBorderTapped"/>
+                        </Border.GestureRecognizers>
+                        <Grid>
+                            <Picker x:Name="CategoryPicker"
+                                    ItemsSource="{Binding CategoryOptions}"
+                                    SelectedItem="{Binding Category}"
+                                    Title="Select a category"
+                                    FontSize="{OnIdiom Phone=16, Tablet=18}"
+                                    TextColor="Black"/>
+                            <Label Text="▼"
+                                   TextColor="Black"
+                                   FontSize="12"
+                                   Margin="0,0,8,0"
+                                   HorizontalOptions="End"
+                                   VerticalOptions="Center"
+                                   InputTransparent="True"
+                                   AutomationProperties.IsInAccessibleTree="False"/>
+                        </Grid>
                     </Border>
 
                     <Label Text="{Binding CategoryError}"

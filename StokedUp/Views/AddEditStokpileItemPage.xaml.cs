@@ -15,6 +15,12 @@ public partial class AddEditStokpileItemPage : ContentPage
         BindingContext = _vm;
     }
 
+    private void OnCategoryBorderTapped(object? sender, TappedEventArgs e)
+    {
+        if (CategoryPicker.IsEnabled && !CategoryPicker.IsFocused)
+            CategoryPicker.Focus();
+    }
+
     protected override bool OnBackButtonPressed()
     {
         if (_vm.BackToCancelCommand.CanExecute(null))
