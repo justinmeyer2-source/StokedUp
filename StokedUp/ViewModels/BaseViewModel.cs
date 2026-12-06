@@ -52,35 +52,6 @@ namespace StokedUp.ViewModels
             }
         }
 
-        //get current page
-        protected static Page? GetCurrentPage()
-        {
-            return Application.Current?.Windows.Count > 0
-                ? Application.Current.Windows[0].Page
-                : null;
-        }
-
-        //display prompt dialog
-        protected static async Task<bool> ShowPromptAsync(
-            string title,
-            string message,
-            string accept,
-            string cancel)
-        {
-            Page? page = GetCurrentPage();
-
-            return page != null &&
-                   await page.DisplayAlertAsync(title, message, accept, cancel);
-        }
-
-        protected static async Task ShowConfirmationAsync(string title, string message)
-        {
-            Page? page = GetCurrentPage();
-
-            if (page != null)
-                await page.DisplayAlertAsync(title, message, "OK");
-        }
-
         //notify derived ViewModels when IsBusy changes
         protected virtual void OnIsBusyChanged()
         {

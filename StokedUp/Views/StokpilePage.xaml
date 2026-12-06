@@ -11,7 +11,7 @@
              NavigationPage.HasNavigationBar="False">
 
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto"
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto"
           Padding="0"
           RowSpacing="0"
           VerticalOptions="Fill"
@@ -184,12 +184,26 @@
 
 
         <Grid Grid.Row="3"
+              IsVisible="{Binding HasLoadError}"
+              Padding="12,4"
+              ColumnDefinitions="*,Auto"
+              ColumnSpacing="12">
+            <Label Text="{Binding LoadErrorMessage}"
+                   TextColor="#A12622"
+                   VerticalOptions="Center"
+                   SemanticProperties.HeadingLevel="Level2"/>
+            <Button Grid.Column="1"
+                    Text="Retry"
+                    Command="{Binding RetryLoadCommand}"/>
+        </Grid>
+
+        <Grid Grid.Row="4"
               VerticalOptions="Fill"
               HorizontalOptions="Fill">
 
             <!--Message when Stokpile is empty-->
             <Label Text= "{Binding EmptyMessage}"
-                   IsVisible="{Binding IsStokpileEmpty}"
+                   IsVisible="{Binding ShowEmptyMessage}"
                    FontSize="18"
                    FontAttributes="Bold"
                    HorizontalOptions="Center"
@@ -392,7 +406,7 @@
         </Grid>
 
         <!--BOTTOM NAV BAR-->
-        <controls:NavigationBar Grid.Row="4"
+        <controls:NavigationBar Grid.Row="5"
                        SelectedTab="Stokpile"
                        NavigateCommand="{Binding NavigateCommand}"
                        VerticalOptions="End"

@@ -10,7 +10,7 @@ public partial class StokpilePage : ContentPage
 
     private StokpileItemViewModel? _activeMenuItem;
 
-    public StokpilePage()
+    public StokpilePage(StokpilePageViewModel viewModel)
     {
         InitializeComponent();
         _headerPadding = StokpileHeader.Padding;
@@ -18,8 +18,7 @@ public partial class StokpilePage : ContentPage
 
         NavigationPage.SetHasNavigationBar(this, false);
 
-        _viewModel = IPlatformApplication.Current!
-            .Services.GetRequiredService<StokpilePageViewModel>();
+        _viewModel = viewModel;
 
         BindingContext = _viewModel;
 

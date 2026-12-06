@@ -11,6 +11,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
     private readonly LocalDatabase _database;
     private readonly INavigationService _navigationService;
     private readonly IStokpileItemService _itemService;
+    private readonly IDialogService _dialogs;
     private StokpileItemTable? _stokpileItemEdit;
 
     public ObservableCollection<string> CategoryOptions { get; } = [];
@@ -23,15 +24,16 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
     public ICommand BackToCancelCommand { get; }
 
 
-    public AddEditStokpileItemPageViewModel(LocalDatabase database, INavigationService navigationService, IStokpileItemService stokpileItemService)
+    public AddEditStokpileItemPageViewModel(LocalDatabase database, INavigationService navigationService, IStokpileItemService stokpileItemService, IDialogService dialogs)
     {
         _database = database;
         _navigationService = navigationService;
         _itemService = stokpileItemService;
+        _dialogs = dialogs;
 
         AddCategoryCommand = new Command(async () => await AddCategoryAsync(), () => !IsBusy);
         SaveCommand = new Command(async () => await SaveAsync(), () => !IsBusy);
-        BackToCancelCommand = new Command(async () => await GoBackAsync());
+        BackToCancelCommand = new Command(async () => await CancelAsync(), () => !IsBusy);
     }
 
     protected override void OnIsBusyChanged()
@@ -182,11 +184,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
     {
         await ExecuteBusyAsync(async () =>
         {
-            var page = (GetCurrentPage() as NavigationPage)?.CurrentPage;
-            if (page == null)
-                return;
-
-            var name = await page.DisplayPromptAsync("Add category", "Enter a category name.");
+            var name = await _dialogs.PromptAsync("Add category", "Enter a category name.");
             if (name == null)
                 return;
 
@@ -276,16 +274,16 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
             if (isAdding)
             {
                 await _itemService.AddStokpileItemAsync(input, validation.ParsedQuantity);
-                await ShowConfirmationAsync("Success", "Item added to Stokpile!");
+                await _dialogs.AlertAsync("Success", "Item added to Stokpile!");
             }
             else
             {
                 await _itemService.UpdateStokpileItemAsync(_stokpileItemEdit!, input, validation.ParsedQuantity);
-                await ShowConfirmationAsync("Success", "Item updated!");
+                await _dialogs.AlertAsync("Success", "Item updated!");
             }
 
             ClearForm();
-            await GoBackAsync();
+            await _navigationService.PopAddEditStokpileItemPageAsync(this);
         },
         isAdding
             ? "Unable to add Stokpile item."
@@ -304,8 +302,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
         ClearValidationErrors();
     }
 
-    private async Task GoBackAsync()
-    {
-        await _navigationService.PopAsync();
-    }
+    private Task CancelAsync() => ExecuteBusyAsync(
+        () => _navigationService.PopAddEditStokpileItemPageAsync(this),
+        "Unable to close the item form.");
 }

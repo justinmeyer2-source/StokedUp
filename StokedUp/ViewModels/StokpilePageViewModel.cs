@@ -9,6 +9,7 @@ namespace StokedUp.ViewModels;
 public class StokpilePageViewModel : MainPagesViewModel
 {
     private readonly LocalDatabase _database;
+    private readonly IDialogService _dialogs;
 
     // STOK-227, STOK-228, STOK-235:Retain all Stokpile items before filtering and sorting.
     private readonly List<StokpileItemViewModel> _allStokpileItems = [];
@@ -25,6 +26,24 @@ public class StokpilePageViewModel : MainPagesViewModel
 
     //show message in empty space if Stokpile is empty
     public bool IsStokpileEmpty => StokpileItems.Count == 0;
+
+    private string _loadErrorMessage = string.Empty;
+    public string LoadErrorMessage
+    {
+        get => _loadErrorMessage;
+        private set
+        {
+            if (SetProperty(ref _loadErrorMessage, value))
+            {
+                OnPropertyChanged(nameof(HasLoadError));
+                OnPropertyChanged(nameof(ShowEmptyMessage));
+            }
+        }
+    }
+
+    public bool HasLoadError => !string.IsNullOrEmpty(LoadErrorMessage);
+
+    public bool ShowEmptyMessage => IsStokpileEmpty && !HasLoadError && !IsBusy;
 
     //displays different message depending on empty Stokpile or no filter found
     public string EmptyMessage
@@ -89,14 +108,17 @@ public class StokpilePageViewModel : MainPagesViewModel
     // STOK-199: Handle deleting Stokpile item from the UI
     public ICommand DeleteStokpileItemCommand { get; }
 
+    public ICommand RetryLoadCommand { get; }
+
     // STOK-220: Handle searching and comparing to existing stokpile items from the UI
     public ICommand SearchCommand { get; }
 
     // Existing database service.
-    public StokpilePageViewModel(LocalDatabase database, INavigationService navigationService)
+    public StokpilePageViewModel(LocalDatabase database, INavigationService navigationService, IDialogService dialogs)
         : base(navigationService)
     {
         _database = database;
+        _dialogs = dialogs;
 
         AddStokpileItemCommand = new Command(async () => await OpenAddStokpileItemPageAsync(),
                                 () => !IsBusy);
@@ -109,12 +131,15 @@ public class StokpilePageViewModel : MainPagesViewModel
         DeleteStokpileItemCommand = new Command<StokpileItemViewModel>(async item => await DeleteStokpileItemAsync(item),
                                     item => !IsBusy && item != null);
 
+        RetryLoadCommand = new Command(async () => await LoadItemsAsync(), () => !IsBusy);
         SearchCommand = new Command(() => ApplyFilterAndSort(), () => !IsBusy);
 
     }
 
     protected override void OnIsBusyChanged()
     {
+        OnPropertyChanged(nameof(ShowEmptyMessage));
+        if (RetryLoadCommand is Command retryCmd) retryCmd.ChangeCanExecute();
         if (AddStokpileItemCommand is Command addCmd) addCmd.ChangeCanExecute();
         if (EditStokpileItemCommand is Command editCmd) editCmd.ChangeCanExecute();
         if (DeleteStokpileItemCommand is Command deleteCmd) deleteCmd.ChangeCanExecute();
@@ -125,6 +150,9 @@ public class StokpilePageViewModel : MainPagesViewModel
 
     public async Task LoadItemsAsync()
     {
+        if (IsBusy)
+            return;
+
         await ExecuteBusyAsync(async () =>
         {
             var categories = await _database.GetCategoriesAsync();
@@ -144,6 +172,8 @@ public class StokpilePageViewModel : MainPagesViewModel
             ApplyFilterAndSort();
         },
         "Unable to load Stokpile items.");
+
+        LoadErrorMessage = ErrorMessage;
     }
 
     // STOK-225: Load available categories from database.
@@ -211,7 +241,7 @@ public class StokpilePageViewModel : MainPagesViewModel
         var sortedItems = _selectedSortOption switch
         {
             "Recently Added" => StokpileSortService.SortByRecentlyAdded(
-                filteredItems, item => item.Item.DateAdded),
+                filteredItems, item => item.Item.DateAdded, item => item.Item.Id),
 
             "Name (A–Z)" => StokpileSortService.SortByName(
                 filteredItems, item => item.Item.Name, true),
@@ -237,6 +267,7 @@ public class StokpilePageViewModel : MainPagesViewModel
         }
 
         OnPropertyChanged(nameof(IsStokpileEmpty));
+        OnPropertyChanged(nameof(ShowEmptyMessage));
         OnPropertyChanged(nameof(EmptyMessage));
     }
 
@@ -272,7 +303,7 @@ public class StokpilePageViewModel : MainPagesViewModel
                 StokpileItemTable item = itemViewModel.Item;
 
                 // Confirm deletion.
-                bool confirm = await ShowPromptAsync(
+                bool confirm = await _dialogs.ConfirmAsync(
                     "Delete Stokpile Item",
                     $"Are you sure you want to delete {item.Name} from your Stokpile?",
                     "Delete",
@@ -288,7 +319,7 @@ public class StokpilePageViewModel : MainPagesViewModel
                 _allStokpileItems.Remove(itemViewModel);
                 ApplyFilterAndSort();
 
-                await ShowConfirmationAsync(
+                await _dialogs.AlertAsync(
                     "Deleted",
                     "Grocery item removed from your Stokpile.");
             },
