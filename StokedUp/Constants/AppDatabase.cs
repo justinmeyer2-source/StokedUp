@@ -1,0 +1,15 @@
+﻿namespace StokedUp.Constants
+{
+    public static class AppDatabase
+    {
+        public const string DatabaseFilename = "stokedup.db3";
+
+        public const SQLite.SQLiteOpenFlags Flags =
+            SQLite.SQLiteOpenFlags.ReadWrite |
+            SQLite.SQLiteOpenFlags.Create |
+            SQLite.SQLiteOpenFlags.FullMutex;
+
+        public static string DatabasePath =>
+            Path.Combine(FileSystem.AppDataDirectory, DatabaseFilename);
+    }
+}
