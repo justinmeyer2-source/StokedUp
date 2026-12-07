@@ -336,7 +336,13 @@ namespace StokedUp.Data
         {
             await InitializeAsync();
             await ResolveCategoryAsync(item);
-            if (await _database!.UpdateAsync(item) == 0)
+            // DateAdded is assigned when an item is inserted.
+            var updatedRows = await _database!.ExecuteAsync("""
+                UPDATE StokpileItems
+                SET Name = ?, Quantity = ?, Unit = ?, CategoryId = ?, ExpirationDate = ?, Notes = ?
+                WHERE Id = ?
+                """, item.Name, item.Quantity, item.Unit, item.CategoryId, item.ExpirationDate.Ticks, item.Notes, item.Id);
+            if (updatedRows == 0)
                 throw new KeyNotFoundException($"Stokpile item {item.Id} no longer exists.");
         }
 

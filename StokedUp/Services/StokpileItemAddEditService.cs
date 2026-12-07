@@ -128,7 +128,6 @@ public class StokpileItemService : IStokpileItemService
     {
         var updatedItem = CreateItem(input, parsedQuantity);
         updatedItem.Id = existingItem.Id;
-        updatedItem.DateAdded = existingItem.DateAdded;
         await _database.UpdateStokpileItemAsync(updatedItem);
 
         existingItem.Name = updatedItem.Name;

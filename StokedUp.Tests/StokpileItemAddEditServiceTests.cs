@@ -297,21 +297,23 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
     [Fact]
     public async Task UpdateStokpileItemAsync_UpdatesExistingRecordAndPersistsInDatabase()
     {
-        var initialInput = CreateValidInput(
-            name: "Apples",
-            quantityText: "4",
-            unit: "lbs",
-            category: "Fresh Produce",
-            expirationDate: new DateTime(2026, 12, 12),
-            notes: "Crisp drawer");
-
-        StokpileItemTable existing = await _service.AddStokpileItemAsync(initialInput, 4);
         var originalDateAdded = new DateTime(2026, 12, 1);
-        existing.DateAdded = originalDateAdded;
-        await _database.UpdateStokpileItemAsync(existing);
-        var newerItem = await _service.AddStokpileItemAsync(initialInput, 4);
-        newerItem.DateAdded = originalDateAdded.AddDays(1);
-        await _database.UpdateStokpileItemAsync(newerItem);
+        var existing = new StokpileItemTable
+        {
+            Name = "Apples",
+            Quantity = 4,
+            Category = "Fresh Produce",
+            DateAdded = originalDateAdded
+        };
+        await _database.AddStokpileItemAsync(existing);
+        var newerItem = new StokpileItemTable
+        {
+            Name = "Newer item",
+            Quantity = 1,
+            Category = "Fresh Produce",
+            DateAdded = originalDateAdded.AddDays(1)
+        };
+        await _database.AddStokpileItemAsync(newerItem);
 
         var updatedInput = CreateValidInput(
             name: "Honeycrisp Apples",
@@ -347,6 +349,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         Assert.Equal(6, persisted.Quantity);
         Assert.Equal("lbs", persisted.Unit);
         Assert.Equal("Crisper drawer", persisted.Notes);
+        Assert.Equal(new DateTime(2026, 12, 18), persisted.ExpirationDate);
     }
 
     // STOK-195, STOK-187: Verify that editing a nonexistent item in the Stokpile fails cleanly and do not change in-memory object
