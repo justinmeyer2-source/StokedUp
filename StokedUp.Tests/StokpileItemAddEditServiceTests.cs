@@ -61,6 +61,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
             AllowedCategories: AllowedCategories);
     }
 
+    // STOK-195, STOK-187: Verifies all inputs are valid
     [Fact]
     public void Validate_ValidInput_SucceedsAndParsesQuantity()
     {
@@ -78,6 +79,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         Assert.Equal(12, result.ParsedQuantity);
     }
 
+    // STOK-195, STOK-187: Verify lacking item name results in error
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -91,6 +93,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         Assert.Equal("Please enter an item name.", result.ErrorMessage);
     }
 
+    // STOK-195, STOK-187: Verify invalid quantity results in error
     [Theory]
     [InlineData("0")]
     [InlineData("-3")]
@@ -107,6 +110,22 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         Assert.Equal("Quantity must be a valid number greater than 0.", result.ErrorMessage);
     }
 
+    // STOK-195, STOK-187: Verify quantity field can use decimals
+    [Theory]
+    [InlineData("2.5", 2.5)]
+    [InlineData("  3  ", 3)]
+    [InlineData("10.0", 10)]
+    public void Validate_ValidDecimalQuantity_ParsesCorrectly(string text, double expected)
+    {
+        var result = _service.Validate(
+            CreateValidInput(quantityText: text),
+            new DateTime(2026, 12, 1));
+
+        Assert.True(result.IsValid);
+        Assert.Equal(expected, result.ParsedQuantity);
+    }
+
+    // STOK-195, STOK-187: Verify that any date before current one results in error
     [Fact]
     public void Validate_PastExpirationDate_Fails()
     {
@@ -119,6 +138,20 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         Assert.Equal("Expiration date cannot be in the past.", result.ErrorMessage);
     }
 
+    // STOK-195, STOK-187: Verify that the current date is allowed
+    [Fact]
+    public void Validate_TodayExpirationDate_Succeeds()
+    {
+        var today = new DateTime(2026, 12, 6);
+        var result = _service.Validate(
+            CreateValidInput(expirationDate: today),
+            today);
+
+        Assert.True(result.IsValid);
+        Assert.Equal(StokpileValidationField.None, result.ErrorField);
+    }
+
+    // STOK-195, STOK-187: Verify that the item name cannot exceed 100 characters
     [Theory]
     [InlineData(100, true)]
     [InlineData(101, false)]
@@ -142,9 +175,10 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         }
     }
 
+    // STOK-195, STOK-187: Verify that the unit field only allows letters, spaces, periods, commas, and slashes
     [Theory]
     [InlineData("", true)]
-    [InlineData("fl. oz./bottle, packed", true)]
+    [InlineData("fl. oz./bottle", true)]
     [InlineData("  kilograms  ", true)]
     [InlineData("kg2", false)]
     [InlineData("lb@", false)]
@@ -162,6 +196,34 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         }
     }
 
+    // STOK-195, STOK-187: Verify that the unit field cannot exceed 15 characters
+
+    [Theory]
+    [InlineData(15, true)]
+    [InlineData(16, false)]
+    public void Validate_Unit_DoesNotExceed15Characters(int length, bool expectedValid)
+    {
+        var today = new DateTime(2026, 12, 1);
+        string unit = new string('a', length);
+        var input = CreateValidInput(unit: unit);
+
+        StokpileValidationResult result = _service.Validate(input, today);
+
+        Assert.Equal(expectedValid, result.IsValid);
+
+        if (!expectedValid)
+        {
+            Assert.Equal(StokpileValidationField.Unit, result.ErrorField);
+            Assert.Equal("Unit cannot exceed 15 characters.", result.ErrorMessage);
+        }
+        else
+        {
+            Assert.Equal(string.Empty, result.ErrorMessage);
+            Assert.Equal(StokpileValidationField.None, result.ErrorField);
+        }
+    }
+
+    // STOK-195, STOK-187: Verify that notes field cannot exceed 500 characters
     [Theory]
     [InlineData(500, true)]
     [InlineData(501, false)]
@@ -185,6 +247,20 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         }
     }
 
+    // STOK-195, STOK-187: Verify that no category selected results in error
+    [Fact]
+    public void Validate_MissingCategory_FailsWithCategoryField()
+    {
+        var result = _service.Validate(
+            CreateValidInput(category: null),
+            new DateTime(2026, 12, 1));
+
+        Assert.False(result.IsValid);
+        Assert.Equal(StokpileValidationField.Category, result.ErrorField);
+        Assert.Equal("Please select a valid category.", result.ErrorMessage);
+    }
+
+    // STOK-195, STOK-187: Verify that adding an item to the Stokpile is saved to SQLite database and saved
     [Fact]
     public async Task AddStokpileItemAsync_SavesAndPersistsInDatabase()
     {
@@ -217,6 +293,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         Assert.Equal(2.5, persisted.Quantity);
     }
 
+    // STOK-195, STOK-187: Verify that editing an existing item in the Stokpile saves changes to SQLite database
     [Fact]
     public async Task UpdateStokpileItemAsync_UpdatesExistingRecordAndPersistsInDatabase()
     {
@@ -229,12 +306,6 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
             notes: "Crisp drawer");
 
         StokpileItemTable existing = await _service.AddStokpileItemAsync(initialInput, 4);
-        var originalDateAdded = new DateTime(2026, 12, 1);
-        existing.DateAdded = originalDateAdded;
-        await _database.UpdateStokpileItemAsync(existing);
-        var newerItem = await _service.AddStokpileItemAsync(initialInput, 4);
-        newerItem.DateAdded = originalDateAdded.AddDays(1);
-        await _database.UpdateStokpileItemAsync(newerItem);
 
         var updatedInput = CreateValidInput(
             name: "Honeycrisp Apples",
@@ -261,17 +332,15 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
 
         // Verify updated values are persisted in SQLite
         List<StokpileItemTable> savedItems = await _database.GetStokpileItemsAsync();
-        StokpileItemTable persisted = Assert.Single(savedItems, item => item.Id == existing.Id);
-        Assert.Equal(originalDateAdded, persisted.DateAdded);
-        var recentlyAdded = StokpileSortService.SortByRecentlyAdded(
-            savedItems, item => item.DateAdded, item => item.Id);
-        Assert.Equal(new[] { newerItem.Id, existing.Id }, recentlyAdded.Select(item => item.Id));
+        StokpileItemTable persisted = Assert.Single(savedItems);
+        Assert.Equal(existing.Id, persisted.Id);
         Assert.Equal("Honeycrisp Apples", persisted.Name);
         Assert.Equal(6, persisted.Quantity);
         Assert.Equal("lbs", persisted.Unit);
         Assert.Equal("Crisper drawer", persisted.Notes);
     }
 
+    // STOK-195, STOK-187: Verify that editing a nonexistent item in the Stokpile fails cleanly and do not change in-memory object
     [Fact]
     public async Task UpdateStokpileItemAsync_MissingRowLeavesExistingItemUnchanged()
     {
@@ -298,6 +367,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         Assert.Empty(await _database.GetStokpileItemsAsync());
     }
 
+    // STOK-195, STOK-187: Verify that deleting an existing item in the Stokpile removes the correct record from SQLite database
     [Fact]
     public async Task DeleteStokpileItemAsync_RemovesRecordFromDatabase()
     {

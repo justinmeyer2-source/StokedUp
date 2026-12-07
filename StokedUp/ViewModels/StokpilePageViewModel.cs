@@ -241,7 +241,7 @@ public class StokpilePageViewModel : MainPagesViewModel
         var sortedItems = _selectedSortOption switch
         {
             "Recently Added" => StokpileSortService.SortByRecentlyAdded(
-                filteredItems, item => item.Item.DateAdded, item => item.Item.Id),
+                filteredItems, item => item.Item.DateAdded),
 
             "Name (A–Z)" => StokpileSortService.SortByName(
                 filteredItems, item => item.Item.Name, true),

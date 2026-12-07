@@ -66,41 +66,23 @@ namespace StokedUp.Data
 
         private static void InitializeSchema(SQLiteConnection connection)
         {
-            if (connection.ExecuteScalar<int>("PRAGMA user_version") < 3)
+            if (connection.ExecuteScalar<int>("PRAGMA user_version") < 1)
             {
-                MigrateInventory(connection);
-                connection.Execute("PRAGMA user_version = 3");
-            }
+                connection.Execute("""
+                    CREATE TABLE IF NOT EXISTS Categories (
+                        Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        Name TEXT NOT NULL,
+                        NameKey TEXT NOT NULL UNIQUE
+                    )
+                    """);
 
-            foreach (var name in DefaultCategories)
-                GetOrCreateCategory(connection, name);
-        }
+                MigrateCategories(connection);
 
-        private static void MigrateInventory(SQLiteConnection connection)
-        {
-            var itemColumns = connection.GetTableInfo("StokpileItems");
-            // Zero ticks represents an unknown add date for rows created before DateAdded.
-            var legacyDateAdded = itemColumns.Any(column => column.Name == "DateAdded")
-                ? "COALESCE(DateAdded, 0)"
-                : "0";
-            var categoryColumns = connection.GetTableInfo("Categories");
+                var hasLegacyItems = connection.GetTableInfo("StokpileItems").Count > 0;
+                if (hasLegacyItems)
+                    connection.Execute("ALTER TABLE StokpileItems RENAME TO LegacyStokpileItems");
 
-            // Rename the child first and drop it before the parent to keep foreign keys enabled.
-            if (itemColumns.Count > 0)
-                connection.Execute("ALTER TABLE StokpileItems RENAME TO LegacyStokpileItems");
-
-            if (categoryColumns.Count > 0)
-                connection.Execute("ALTER TABLE Categories RENAME TO LegacyCategories");
-
-            connection.Execute("""
-                CREATE TABLE Categories (
-                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    Name TEXT NOT NULL,
-                    NameKey TEXT NOT NULL UNIQUE
-                )
-                """);
-
-            connection.Execute("""
+                connection.Execute("""
                 CREATE TABLE StokpileItems (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     Name TEXT NOT NULL,
@@ -109,85 +91,81 @@ namespace StokedUp.Data
                     CategoryId INTEGER NOT NULL REFERENCES Categories(Id) ON DELETE RESTRICT,
                     ExpirationDate INTEGER,
                     Notes TEXT,
-                    DateAdded INTEGER NOT NULL
+                    DateAdded INTEGER
                 )
                 """);
+                connection.Execute("CREATE INDEX IF NOT EXISTS IX_StokpileItems_CategoryId ON StokpileItems(CategoryId)");
 
-            var categoryIds = new Dictionary<int, int>();
-            if (categoryColumns.Count > 0)
-            {
-                var legacyCategories = categoryColumns.Any(column => column.Name == "Name")
-                    ? connection.Query<CategoryTable>("SELECT Id, Name FROM LegacyCategories ORDER BY Id")
-                    : connection.Query<CategoryTable>("SELECT Id, CategoryType AS Name FROM LegacyCategories ORDER BY Id");
-
-                var categoryIdsByKey = new Dictionary<string, int>(StringComparer.Ordinal);
-                foreach (var category in legacyCategories)
+                if (hasLegacyItems)
                 {
-                    var name = string.IsNullOrWhiteSpace(category.Name) ? "Miscellaneous" : category.Name.Trim();
-                    var key = GetCategoryKey(name);
-                    // The lowest existing ID keeps its display name when keys collide.
-                    if (!categoryIdsByKey.TryGetValue(key, out var canonicalId))
+                    var categories = connection.QueryScalars<string>(
+                        "SELECT DISTINCT COALESCE(Category, '') FROM LegacyStokpileItems");
+                    foreach (var category in categories)
                     {
-                        canonicalId = category.Id;
-                        connection.Execute("INSERT INTO Categories (Id, Name, NameKey) VALUES (?, ?, ?)",
-                            canonicalId, name, key);
-                        categoryIdsByKey.Add(key, canonicalId);
+                        var name = string.IsNullOrWhiteSpace(category) ? "Miscellaneous" : category.Trim();
+                        var id = GetOrCreateCategory(connection, name).Id;
+                        connection.Execute("""
+                        INSERT INTO StokpileItems (Id, Name, Quantity, Unit, CategoryId, ExpirationDate, Notes, DateAdded)
+                        SELECT Id, Name, Quantity, Unit, ?, ExpirationDate, Notes, ?
+                        FROM LegacyStokpileItems WHERE COALESCE(Category, '') = ?
+                        """, id, DateTime.Now, category);
                     }
 
-                    categoryIds.Add(category.Id, canonicalId);
-                }
-            }
-
-            if (itemColumns.Any(column => column.Name == "CategoryId"))
-            {
-                foreach (var (oldId, newId) in categoryIds)
-                {
-                    connection.Execute($"""
-                        INSERT INTO StokpileItems (Id, Name, Quantity, Unit, CategoryId, ExpirationDate, Notes, DateAdded)
-                        SELECT Id, Name, Quantity, Unit, ?, ExpirationDate, Notes, {legacyDateAdded}
-                        FROM LegacyStokpileItems WHERE CategoryId = ?
-                        """, newId, oldId);
-                }
-            }
-            else if (itemColumns.Count > 0)
-            {
-                var names = connection.QueryScalars<string>(
-                    "SELECT DISTINCT COALESCE(Category, '') FROM LegacyStokpileItems ORDER BY 1");
-                foreach (var legacyName in names)
-                {
-                    var name = string.IsNullOrWhiteSpace(legacyName) ? "Miscellaneous" : legacyName.Trim();
-                    var id = GetOrCreateCategory(connection, name).Id;
-                    connection.Execute($"""
-                        INSERT INTO StokpileItems (Id, Name, Quantity, Unit, CategoryId, ExpirationDate, Notes, DateAdded)
-                        SELECT Id, Name, Quantity, Unit, ?, ExpirationDate, Notes, {legacyDateAdded}
-                        FROM LegacyStokpileItems WHERE COALESCE(Category, '') = ?
-                        """, id, legacyName);
-                }
-            }
-
-            if (itemColumns.Count > 0)
-            {
-                // Roll back if any legacy item could not be associated with a category.
-                if (connection.ExecuteScalar<long>("SELECT COUNT(*) FROM StokpileItems") !=
-                    connection.ExecuteScalar<long>("SELECT COUNT(*) FROM LegacyStokpileItems"))
-                {
-                    throw new InvalidOperationException("Some inventory items could not be migrated.");
+                    connection.Execute("DROP TABLE LegacyStokpileItems");
                 }
 
-                connection.Execute("DROP TABLE LegacyStokpileItems");
+                connection.Execute("PRAGMA user_version = 1");
             }
 
-            if (categoryColumns.Count > 0)
-                connection.Execute("DROP TABLE LegacyCategories");
-
-            connection.Execute("CREATE INDEX IX_StokpileItems_CategoryId ON StokpileItems(CategoryId)");
+            foreach (var name in DefaultCategories)
+                GetOrCreateCategory(connection, name);
         }
 
-        private static string GetCategoryKey(string name) => name.Trim().ToUpperInvariant();
+        private static void MigrateCategories(SQLiteConnection connection)
+        {
+            var columns = connection.GetTableInfo("Categories");
+            bool hasName = columns.Any(column => column.Name == "Name");
+            bool hasNameKey = columns.Any(column => column.Name == "NameKey");
+            bool hasCategoryType = columns.Any(column => column.Name == "CategoryType");
+
+            // Migrate the old CategoryType column to Name.
+            if (!hasName)
+            {
+                if (!hasCategoryType)
+                    throw new InvalidOperationException(
+                        "Categories table has neither Name nor CategoryType.");
+
+                connection.Execute("ALTER TABLE Categories ADD COLUMN Name TEXT");
+
+                connection.Execute("""
+                        UPDATE Categories
+                        SET Name = CategoryType
+                        WHERE Name IS NULL OR TRIM(Name) = ''
+                        """);
+            }
+
+            // Add and populate the normalized category name.
+            if (!hasNameKey)
+            {
+                connection.Execute(
+                    "ALTER TABLE Categories ADD COLUMN NameKey TEXT");
+            }
+
+            connection.Execute("""
+                    UPDATE Categories
+                    SET NameKey = UPPER(TRIM(Name))
+                    WHERE NameKey IS NULL OR TRIM(NameKey) = ''
+                    """);
+
+            connection.Execute("""
+                    CREATE UNIQUE INDEX IF NOT EXISTS IX_Categories_NameKey
+                    ON Categories(NameKey)
+                    """);
+        }
 
         private static CategoryTable GetOrCreateCategory(SQLiteConnection connection, string name)
         {
-            var key = GetCategoryKey(name);
+            var key = name.ToUpperInvariant();
             connection.Execute("INSERT OR IGNORE INTO Categories (Name, NameKey) VALUES (?, ?)", name, key);
             return connection.FindWithQuery<CategoryTable>(
                 "SELECT Id, Name FROM Categories WHERE NameKey = ?", key);
@@ -237,8 +215,15 @@ namespace StokedUp.Data
         {
             await InitializeAsync();
             await ResolveCategoryAsync(item);
-            if (await _database!.UpdateAsync(item) == 0)
-                throw new KeyNotFoundException($"Stokpile item {item.Id} no longer exists.");
+            await _database!.UpdateAsync(item);
+        }
+
+        public async Task<bool> StokpileItemExistsAsync(int id)
+        {
+            await InitializeAsync();
+            var count = await _database!.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM StokpileItems WHERE Id = ?", id);
+            return count > 0;
         }
 
         public async Task<List<string>> GetCategoriesAsync()
@@ -269,7 +254,7 @@ namespace StokedUp.Data
                 throw new InvalidOperationException("Select an existing category.");
 
             var categories = await _database!.QueryAsync<CategoryTable>(
-                "SELECT Id, Name FROM Categories WHERE NameKey = ?", GetCategoryKey(item.Category));
+                "SELECT Id, Name FROM Categories WHERE NameKey = ?", item.Category.Trim().ToUpperInvariant());
 
             var category = categories.SingleOrDefault()
                 ?? throw new InvalidOperationException("Select an existing category.");
