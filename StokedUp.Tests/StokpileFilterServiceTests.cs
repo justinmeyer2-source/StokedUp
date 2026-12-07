@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using StokedUp.Services;
 using Xunit;
 
@@ -22,19 +22,29 @@ public class StokpileFilterServiceTests
     }
 
     [Theory]
-    [InlineData("Chicken", "Chicken")]
-    [InlineData(" ILK ", null)]
-    [InlineData("Banana", null)]
-    [InlineData("dairy", null)]
-    public void FilterByName_MatchesOnlyItemNames(string searchText, string? expectedName)
+    [InlineData("Chicken", new[] { "Chicken" })]
+    [InlineData("a", new[] { "Apples", "Apple Juice" })]
+    [InlineData("A", new[] { "Apples", "Apple Juice" })]
+    [InlineData("juice", new[] { "Apple Juice" })]
+    [InlineData(" JUICE ", new[] { "Apple Juice" })]
+    [InlineData(" ILK ", new string[0])]
+    [InlineData("Banana", new string[0])]
+    [InlineData("dairy", new string[0])]
+    public void FilterByName_MatchesWordPrefixesIgnoringCase(string searchText, string[] expectedNames)
     {
-        var items = CreateTestItems();
-        var expected = items.Where(item => item.Name == expectedName);
+        var items = new List<TestItem>
+        {
+            new("Milk", "Dairy"),
+            new("Chicken", "Meat"),
+            new("Apples", "Fresh Produce"),
+            new("Apple Juice", "Drink")
+        };
+        var originalItems = items.ToArray();
 
         var result = StokpileFilterService.FilterByName(items, searchText, item => item.Name);
 
-        Assert.Equal(expected, result);
-        Assert.Equal(CreateTestItems(), items);
+        Assert.Equal(expectedNames, result.Select(item => item.Name));
+        Assert.Equal(originalItems, items);
     }
 
     [Theory]
@@ -174,7 +184,7 @@ public class StokpileFilterServiceTests
         Assert.NotSame(items, result);
     }
 
-    // STOK-220: Verify search command is not case sensitive, uses full words and starts of words to search 
+    // STOK-220: Verify search command is not case sensitive, uses full words and starts of words to search
 
     [Theory]
     [InlineData("Mil", "Milk")]          // prefix of first word

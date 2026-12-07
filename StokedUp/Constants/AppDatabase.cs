@@ -1,6 +1,6 @@
 ﻿namespace StokedUp.Constants
 {
-    public static class AppConstants
+    public static class AppDatabase
     {
         public const string DatabaseFilename = "stokedup.db3";
 
