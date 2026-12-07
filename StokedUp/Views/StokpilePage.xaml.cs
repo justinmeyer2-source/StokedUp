@@ -1,4 +1,4 @@
-using StokedUp.ViewModels;
+﻿using StokedUp.ViewModels;
 
 namespace StokedUp.Views;
 
@@ -6,7 +6,7 @@ public partial class StokpilePage : ContentPage
 {
     private readonly StokpilePageViewModel _viewModel;
     private readonly Thickness _headerPadding;
-    private readonly Thickness _filterBarPadding;
+    private readonly Thickness _categoryPadding;
 
     private StokpileItemViewModel? _activeMenuItem;
 
@@ -14,7 +14,7 @@ public partial class StokpilePage : ContentPage
     {
         InitializeComponent();
         _headerPadding = StokpileHeader.Padding;
-        _filterBarPadding = FilterBar.Padding;
+        _categoryPadding = CategoryStrip.Padding;
 
         NavigationPage.SetHasNavigationBar(this, false);
 
@@ -38,7 +38,7 @@ public partial class StokpilePage : ContentPage
         FloatingAddButton.IsVisible = !useCompactLayout;
         HeaderLogo.IsVisible = !useCompactLayout;
         StokpileHeader.Padding = useCompactLayout ? new Thickness(12, 2) : _headerPadding;
-        FilterBar.Padding = useCompactLayout ? new Thickness(12, 2) : _filterBarPadding;
+        CategoryStrip.Padding = useCompactLayout ? new Thickness(12, 2) : _categoryPadding;
     }
 
     protected override async void OnAppearing()
@@ -141,12 +141,6 @@ public partial class StokpilePage : ContentPage
         ActionMenuBackdrop.IsVisible = false;
         ItemActionMenu.TranslationX = 0;
         ItemActionMenu.TranslationY = 0;
-    }
-
-    private void OnCategoryBorderTapped(object? sender, TappedEventArgs e)
-    {
-        if (CategoryPicker.IsEnabled && !CategoryPicker.IsFocused)
-            CategoryPicker.Focus();
     }
 
     //Make sure sort button is clickable in all areas of border

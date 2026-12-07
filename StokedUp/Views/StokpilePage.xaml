@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:StokedUp.Controls"
+             xmlns:models="clr-namespace:StokedUp.Models"
              xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
              x:DataType="viewmodels:StokpilePageViewModel"
              x:Class="StokedUp.Views.StokpilePage"
@@ -81,82 +82,105 @@
                  Color="Black"
                  HorizontalOptions="Fill"/>
 
-        <Grid x:Name="FilterBar"
-              Grid.Row="2"
-              ColumnDefinitions="Auto,*"
-              ColumnSpacing="8"
-              Padding="{OnIdiom Phone='12,10', Tablet='16,12'}">
-            <Border x:Name="SortBorder"
-            StrokeShape="RoundRectangle 6"
-            Stroke="#CCCCCC"
-            StrokeThickness="1"
-            BackgroundColor="Transparent"
-            Padding="14,6"
-            VerticalOptions="Center">
-                <Border.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnSortBorderTapped"/>
-                </Border.GestureRecognizers>
-                <Grid HeightRequest="16"
-                      WidthRequest="42"
-                      MinimumHeightRequest="0"
-                      MinimumWidthRequest="0"
-                      VerticalOptions="Center">
+        <!--CATEGORY FILTERS-->
+        <ScrollView x:Name="CategoryStrip" Grid.Row="2"
+            Orientation="Horizontal"
+            HorizontalScrollBarVisibility="Never"
+            Padding="{OnIdiom Phone='12,10', Tablet='16,12'}"
+            VerticalOptions="Start">
 
-                    <Label Text="Sort By"
-                       TextColor="Black"
-                       Opacity="100"
-                       FontSize="13"
-                       LineBreakMode="NoWrap"
-                       VerticalOptions="Center"
-                       HorizontalOptions="Center"
-                       InputTransparent="True"/>
+            <HorizontalStackLayout Spacing="8">
+                <Border x:Name="SortBorder"
+                StrokeShape="RoundRectangle 6"
+                Stroke="#CCCCCC"
+                StrokeThickness="1"
+                BackgroundColor="Transparent"
+                Padding="14,6"
+                VerticalOptions="Center">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnSortBorderTapped"/>
+                    </Border.GestureRecognizers>
+                    <Grid HeightRequest="16"
+                          WidthRequest="42"
+                          MinimumHeightRequest="0"
+                          MinimumWidthRequest="0"
+                          VerticalOptions="Center">
 
-                    <Picker x:Name="SortPicker"
-                            Title="Sort By:"
-                            ItemsSource="{Binding SortOptions}"
-                            SelectedItem="{Binding SelectedSortOption}"
-                            BackgroundColor="Transparent"
-                            FontSize="13"
-                            HorizontalOptions="Fill"
-                            VerticalOptions="Fill"
-                            MinimumHeightRequest="0"
-                            MinimumWidthRequest="0"/>
-                </Grid>
-            </Border>
-
-            <Border Grid.Column="1"
-                    StrokeShape="RoundRectangle 6"
-                    Stroke="#CCCCCC"
-                    StrokeThickness="1"
-                    Padding="8,0"
-                    VerticalOptions="Center">
-                <Border.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnCategoryBorderTapped"/>
-                </Border.GestureRecognizers>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                    <Picker x:Name="CategoryPicker"
-                            Title="Category"
-                            ItemsSource="{Binding Categories}"
-                            SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
-                            SemanticProperties.Description="Filter by category"
-                            TextColor="Black"
-                            FontSize="13">
-                        <Picker.Triggers>
-                            <DataTrigger TargetType="Picker" Binding="{Binding IsBusy}" Value="True">
-                                <Setter Property="IsEnabled" Value="False"/>
-                            </DataTrigger>
-                        </Picker.Triggers>
-                    </Picker>
-                    <Label Grid.Column="1"
-                           Text="▼"
+                        <Label Text="Sort By"
                            TextColor="Black"
-                           FontSize="12"
+                           Opacity="100"
+                           FontSize="13"
+                           LineBreakMode="NoWrap"
                            VerticalOptions="Center"
-                           InputTransparent="True"
-                           AutomationProperties.IsInAccessibleTree="False"/>
-                </Grid>
-            </Border>
-        </Grid>
+                           HorizontalOptions="Center"
+                           InputTransparent="True"/>
+
+                        <Picker x:Name="SortPicker"
+                                Title="Sort By:"
+                                ItemsSource="{Binding SortOptions}"
+                                SelectedItem="{Binding SelectedSortOption}"
+                                BackgroundColor="Transparent"
+                                FontSize="13"
+                                HorizontalOptions="Fill"
+                                VerticalOptions="Fill"
+                                MinimumHeightRequest="0"
+                                MinimumWidthRequest="0"/>
+                    </Grid>
+                </Border>
+
+                <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Categories}"
+                           Spacing="8">
+
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:CategoryFilter">
+                            <Border Padding="14,6"
+                    StrokeShape="RoundRectangle 6"
+                    StrokeThickness="1"
+                    VerticalOptions="Center">
+
+                                <!---Styling for Selected States-->
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border"
+                                 Binding="{Binding IsSelected}"
+                                 Value="True">
+                                        <Setter Property="BackgroundColor" Value="LightGray"/>
+                                        <Setter Property="Stroke" Value="Black"/>
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border"
+                                 Binding="{Binding IsSelected}"
+                                 Value="False">
+                                        <Setter Property="BackgroundColor"
+                                Value="Transparent" />
+                                        <Setter Property="Stroke" Value="Black"/>
+                                    </DataTrigger>
+                                </Border.Triggers>
+
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                  Path=BindingContext.ToggleCategoryCommand}"
+                                  CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+
+                                <Label Text="{Binding Name}"
+                       FontSize="13"
+                       VerticalOptions="Center"
+                       HorizontalOptions="Center">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label"
+                                     Binding="{Binding IsSelected}"
+                                     Value="True">
+                                            <Setter Property="TextColor" Value="Black" />
+                                            <Setter Property="FontAttributes" Value="Bold"/>
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </HorizontalStackLayout>
+            </HorizontalStackLayout>
+        </ScrollView>
 
 
         <Grid Grid.Row="3"
