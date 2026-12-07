@@ -88,6 +88,11 @@ public class StokpileItemService : IStokpileItemService
                 "Unit can only contain letters, spaces, periods, commas, and slashes.",
                 StokpileValidationField.Unit);
 
+        if (trimmedUnit.Length > 15)
+            return StokpileValidationResult.Fail(
+                "Unit cannot exceed 15 characters.",
+                StokpileValidationField.Unit);
+
         if (string.IsNullOrWhiteSpace(input.Category) ||
             !input.AllowedCategories.Contains(input.Category))
         {
