@@ -13,6 +13,7 @@ public class StokpileSortServiceTests
     private class TestItem
     {
         public string Name { get; set; } = string.Empty;
+        public DateTime DateAdded { get; set; }
         public DateTime ExpirationDate { get; set; }
     }
 
@@ -186,6 +187,70 @@ public class StokpileSortServiceTests
         Assert.Equal(
             new[] { "Apples", "Bread", "Milk" },
             result.Select(item => item.Name));
+    }
+
+    // STOK-236: Test recently added sorting.
+
+    [Fact]
+    public void SortByRecentlyAdded_ReturnsNewestFirst()
+    {
+        var items = new List<TestItem>
+    {
+        new() { Name = "Milk", DateAdded = new DateTime(2026, 12, 1) },
+        new() { Name = "Bread", DateAdded = new DateTime(2026, 12, 5) },
+        new() { Name = "Apples", DateAdded = new DateTime(2026, 12, 3) }
+    };
+
+        var result = StokpileSortService.SortByRecentlyAdded(
+            items, item => item.DateAdded);
+
+        Assert.Equal(
+            new[] { "Bread", "Apples", "Milk" },
+            result.Select(item => item.Name));
+    }
+
+    [Fact]
+    public void SortByRecentlyAdded_IdenticalDates_RetainsAllItems()
+    {
+        var sameDate = new DateTime(2026, 12, 4);
+        var items = new List<TestItem>
+    {
+        new() { Name = "Milk", DateAdded = sameDate },
+        new() { Name = "Bread", DateAdded = sameDate },
+        new() { Name = "Apples", DateAdded = sameDate }
+    };
+
+        var result = StokpileSortService.SortByRecentlyAdded(
+            items, item => item.DateAdded);
+
+        Assert.Equal(3, result.Count);
+        Assert.Contains(result, i => i.Name == "Milk");
+        Assert.Contains(result, i => i.Name == "Bread");
+        Assert.Contains(result, i => i.Name == "Apples");
+    }
+
+    [Fact]
+    public void SortByRecentlyAdded_EmptyList_ReturnsEmptyList()
+    {
+        var result = StokpileSortService.SortByRecentlyAdded(
+            new List<TestItem>(), item => item.DateAdded);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public void SortByRecentlyAdded_DoesNotModifyOriginalCollection()
+    {
+        var items = new List<TestItem>
+    {
+        new() { Name = "Milk", DateAdded = new DateTime(2026, 12, 1) },
+        new() { Name = "Bread", DateAdded = new DateTime(2026, 12, 5) }
+    };
+        var originalOrder = items.ToArray();
+
+        StokpileSortService.SortByRecentlyAdded(items, item => item.DateAdded);
+
+        Assert.Equal(originalOrder, items);
     }
 
     [Fact]

@@ -218,6 +218,14 @@ namespace StokedUp.Data
             await _database!.UpdateAsync(item);
         }
 
+        public async Task<bool> StokpileItemExistsAsync(int id)
+        {
+            await InitializeAsync();
+            var count = await _database!.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM StokpileItems WHERE Id = ?", id);
+            return count > 0;
+        }
+
         public async Task<List<string>> GetCategoriesAsync()
         {
             await InitializeAsync();

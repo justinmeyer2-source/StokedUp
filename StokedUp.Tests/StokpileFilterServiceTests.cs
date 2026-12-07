@@ -1,6 +1,4 @@
-﻿
-
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using StokedUp.Services;
 using Xunit;
 
@@ -25,7 +23,7 @@ public class StokpileFilterServiceTests
 
     [Theory]
     [InlineData("Chicken", "Chicken")]
-    [InlineData(" ILK ", "Milk")]
+    [InlineData(" ILK ", null)]
     [InlineData("Banana", null)]
     [InlineData("dairy", null)]
     public void FilterByName_MatchesOnlyItemNames(string searchText, string? expectedName)
@@ -174,6 +172,49 @@ public class StokpileFilterServiceTests
         Assert.Equal(originalItems, items);
         Assert.Equal(2, result.Count);
         Assert.NotSame(items, result);
+    }
+
+    // STOK-220: Verify search command is not case sensitive, uses full words and starts of words to search 
+
+    [Theory]
+    [InlineData("Mil", "Milk")]          // prefix of first word
+    [InlineData("chi", "Chicken")]       // case-insensitive prefix
+    [InlineData("app", "Apple")]
+    [InlineData("Cheese", "Cheese")]     // full word
+    public void FilterByName_PrefixMatch_IsCaseInsensitive(string search, string expectedName)
+    {
+        var items = CreateTestItems();
+        var result = StokpileFilterService.FilterByName(items, search, i => i.Name);
+
+        Assert.Single(result);
+        Assert.Equal(expectedName, result[0].Name);
+    }
+
+    // STOK-220: Verify search command does not search using only middles or ends of words
+
+    [Fact]
+    public void FilterByName_DoesNotMatchMiddleOfWord()
+    {
+        var items = CreateTestItems();
+        var result = StokpileFilterService.FilterByName(items, "icken", i => i.Name);
+
+        Assert.Empty(result); // StartsWith only, not contains
+    }
+
+    // STOK-220: Verify search command matches any word in multi-word item name
+    [Fact]
+    public void FilterByName_MultiWordName_MatchesAnyWordPrefix()
+    {
+        var items = new List<TestItem>
+    {
+        new("Tomato Juice", "Drink"),
+        new("Apple", "Fresh Produce")
+    };
+
+        var result = StokpileFilterService.FilterByName(items, "Jui", i => i.Name);
+
+        Assert.Single(result);
+        Assert.Equal("Tomato Juice", result[0].Name);
     }
 
 
