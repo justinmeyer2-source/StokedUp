@@ -1,9 +1,10 @@
 using Android.App;
 using Android.Content.PM;
+using Android.Views;
 
 namespace StokedUp.Platforms.Android;
 
-[Activity(Theme = "@style/Maui.MainTheme.NoActionBar", MainLauncher = true, Exported = true,
+[Activity(Theme = "@style/Maui.MainTheme.NoActionBar", MainLauncher = true, Exported = true, WindowSoftInputMode = SoftInput.AdjustResize,
     ConfigurationChanges =
         ConfigChanges.ScreenSize |
         ConfigChanges.Orientation |

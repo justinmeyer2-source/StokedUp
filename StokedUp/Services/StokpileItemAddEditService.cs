@@ -126,15 +126,10 @@ public class StokpileItemService : IStokpileItemService
         StokpileItemInput input,
         double parsedQuantity)
     {
-        // Fail fast if the row is already gone
-        if (!await _database.StokpileItemExistsAsync(existingItem.Id))
-        {
-            throw new KeyNotFoundException(
-                $"Stokpile item with Id {existingItem.Id} was not found.");
-        }
 
         var updatedItem = CreateItem(input, parsedQuantity);
         updatedItem.Id = existingItem.Id;
+
         await _database.UpdateStokpileItemAsync(updatedItem);
 
         existingItem.Name = updatedItem.Name;

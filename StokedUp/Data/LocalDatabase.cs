@@ -214,16 +214,18 @@ namespace StokedUp.Data
         public async Task UpdateStokpileItemAsync(StokpileItemTable item)
         {
             await InitializeAsync();
-            await ResolveCategoryAsync(item);
-            await _database!.UpdateAsync(item);
-        }
 
-        public async Task<bool> StokpileItemExistsAsync(int id)
-        {
-            await InitializeAsync();
-            var count = await _database!.ExecuteScalarAsync<int>(
-                "SELECT COUNT(*) FROM StokpileItems WHERE Id = ?", id);
-            return count > 0;
+            var existingItem = await _database!.FindAsync<StokpileItemTable>(item.Id);
+
+            if (existingItem == null)
+                throw new KeyNotFoundException($"Stokpile item {item.Id} no longer exists.");
+
+            item.DateAdded = existingItem.DateAdded;
+
+            await ResolveCategoryAsync(item);
+
+            if (await _database.UpdateAsync(item) == 0)
+                throw new KeyNotFoundException($"Stokpile item {item.Id} could not be updated.");
         }
 
         public async Task<List<string>> GetCategoriesAsync()
