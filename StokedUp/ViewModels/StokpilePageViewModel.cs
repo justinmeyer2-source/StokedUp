@@ -1,4 +1,4 @@
-using StokedUp.Data;
+﻿using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
 using System.Collections.ObjectModel;
@@ -14,24 +14,15 @@ public class StokpilePageViewModel : MainPagesViewModel
     // STOK-227, STOK-228, STOK-235:Retain all Stokpile items before filtering and sorting.
     private readonly List<StokpileItemViewModel> _allStokpileItems = [];
 
-    private static readonly CategoryFilter AllCategories = new("All Categories", null);
-    private CategoryFilter _selectedCategory = AllCategories;
+    // STOK-226: Store the currently selected category.
+    private string? _selectedCategory;
     private string _selectedSortOption = "Recently Added";
 
     //grocery items displayed in Stokpile
     public ObservableCollection<StokpileItemViewModel> StokpileItems { get; } = [];
 
-    public ObservableCollection<CategoryFilter> Categories { get; } = [AllCategories];
-
-    public CategoryFilter SelectedCategory
-    {
-        get => _selectedCategory;
-        set
-        {
-            if (value != null && SetProperty(ref _selectedCategory, value))
-                ApplyFilterAndSort();
-        }
-    }
+    //// STOK-225: Store predefined categories for filtering.
+    public ObservableCollection<CategoryFilter> Categories { get; } = [];
 
     //show message in empty space if Stokpile is empty
     public bool IsStokpileEmpty => StokpileItems.Count == 0;
@@ -62,7 +53,7 @@ public class StokpilePageViewModel : MainPagesViewModel
             if (_allStokpileItems.Count == 0)
                 return "Your Stokpile is empty!";
 
-            if (SelectedCategory.CategoryName != null)
+            if (_selectedCategory != null)
                 return "No items found in this category.";
 
             return "No items found.";
@@ -105,6 +96,9 @@ public class StokpilePageViewModel : MainPagesViewModel
     }
 
 
+    // STOK-226: Handle category selection from the UI.
+    public ICommand ToggleCategoryCommand { get; }
+
     // STOK-188: Handle adding Stokpile item from the UI
     public ICommand AddStokpileItemCommand { get; }
 
@@ -129,6 +123,8 @@ public class StokpilePageViewModel : MainPagesViewModel
         AddStokpileItemCommand = new Command(async () => await OpenAddStokpileItemPageAsync(),
                                 () => !IsBusy);
 
+        ToggleCategoryCommand = new Command<CategoryFilter>(ToggleCategory, category => !IsBusy && category != null);
+
         EditStokpileItemCommand = new Command<StokpileItemViewModel>(async item => await OpenEditStokpileItemPageAsync(item),
                                     item => !IsBusy && item != null);
 
@@ -147,6 +143,7 @@ public class StokpilePageViewModel : MainPagesViewModel
         if (AddStokpileItemCommand is Command addCmd) addCmd.ChangeCanExecute();
         if (EditStokpileItemCommand is Command editCmd) editCmd.ChangeCanExecute();
         if (DeleteStokpileItemCommand is Command deleteCmd) deleteCmd.ChangeCanExecute();
+        if (ToggleCategoryCommand is Command toggleCmd) toggleCmd.ChangeCanExecute();
         if (SearchCommand is Command searchCmd) searchCmd.ChangeCanExecute();
         if (NavigateCommand is Command navCmd) navCmd.ChangeCanExecute();
     }
@@ -179,24 +176,52 @@ public class StokpilePageViewModel : MainPagesViewModel
         LoadErrorMessage = ErrorMessage;
     }
 
+    // STOK-225: Load available categories from database.
     private void LoadCategories(IEnumerable<string> categories)
     {
-        var categoryNames = categories.ToHashSet(StringComparer.Ordinal);
+        var categoryNames = categories.ToList();
 
-        if (SelectedCategory.CategoryName is string selectedName && !categoryNames.Contains(selectedName))
-            SetProperty(ref _selectedCategory, AllCategories, nameof(SelectedCategory));
-
-        for (int i = Categories.Count - 1; i >= 1; i--)
+        //remove categories that no longer exist in database
+        for (int i = Categories.Count - 1; i >= 0; i--)
         {
             if (!categoryNames.Contains(Categories[i].Name))
                 Categories.RemoveAt(i);
         }
 
-        foreach (var category in categories)
+        //add categories that are not already displayed
+        foreach (var category in categoryNames)
         {
-            if (!Categories.Any(existing => existing.CategoryName == category))
-                Categories.Add(new CategoryFilter(category, category));
+            if (!Categories.Any(existing => existing.Name == category))
+            {
+                Categories.Add(new CategoryFilter
+                {
+                    Name = category,
+                    IsSelected = category == _selectedCategory
+                });
+            }
         }
+    }
+
+    // STOK-226: Identify and update the selected category.
+    private void ToggleCategory(CategoryFilter? category)
+    {
+        if (category == null || IsBusy)
+            return;
+
+        // STOK-228: Clear the selection when tapped again.
+        _selectedCategory = category.IsSelected
+                ? null
+                : category.Name;
+
+        // Update the visual selection of every category.
+        foreach (CategoryFilter availableCategory in Categories)
+        {
+            availableCategory.IsSelected =
+                availableCategory.Name == _selectedCategory;
+        }
+
+        // STOK-227, STOK-228: Refresh items after changing the category.
+        ApplyFilterAndSort();
     }
 
     private void ApplyFilterAndSort()
@@ -204,7 +229,7 @@ public class StokpilePageViewModel : MainPagesViewModel
         // STOK-227, STOK-228: Filter items by the selected category.
         var filteredItems = StokpileFilterService.FilterByCategory(
             _allStokpileItems,
-            SelectedCategory.CategoryName,
+            _selectedCategory,
             item => item.Item.Category);
 
         filteredItems = StokpileFilterService.FilterByName(
