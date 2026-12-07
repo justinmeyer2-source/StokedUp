@@ -16,7 +16,6 @@ namespace StokedUp.Models
 
         public string Unit { get; set; } = string.Empty;
 
-
         public int CategoryId { get; set; }
 
         [Ignore]
@@ -26,6 +25,7 @@ namespace StokedUp.Models
 
         public string Notes { get; set; } = string.Empty;
 
+        [NotNull]
         public DateTime DateAdded { get; set; } = DateTime.Now;
     }
 }

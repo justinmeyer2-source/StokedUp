@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -36,6 +36,7 @@
 	<Compile Include="../StokedUp/Models/CategoryTable.cs" Link="Models/CategoryTable.cs" />
 	
 	<Compile Include="../StokedUp/Data/LocalDatabase.cs" Link="Data/LocalDatabase.cs" />
+    <Compile Include="../StokedUp/Constants/AppKeySettings.cs" Link="Constants/AppKeySettings.cs" />
 	
 	<Compile Include="../StokedUp/Services/StokpileItemAddEditService.cs" Link="Services/StokpileItemAddEditService.cs" />
 </ItemGroup>
