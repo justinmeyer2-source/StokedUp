@@ -23,9 +23,9 @@
                FontAttributes="Bold"
                HorizontalOptions="Center"
                VerticalOptions="Center"
-               LineBreakMode="NoWrap"
-               MaxLines="1"
-               Margin="30,0,0,0"/>
+               LineBreakMode="WordWrap"
+               MaxLines="2"
+               Margin="{Binding TitleMargin, Source={x:Reference Root}}"/>
 
         <!-- Top right content (page-specific) -->
         <ContentView Grid.Column="2"

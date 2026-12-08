@@ -10,15 +10,30 @@
 
     <Grid RowDefinitions="Auto,*,Auto">
 
-        <Label Grid.Row="0"
-               Text="Settings"
-               FontSize="26"
-               FontAttributes="Bold"
-               TextColor="Black"
-               Margin="20,16"/>
+        <!--HEADER-->
+        <controls:AppHeader x:Name="SettingsHeader"
+                            Grid.Row="0"
+                            Title="Settings"
+                            TitleMargin="0,0,60,0">
+            <controls:AppHeader.TrailingContent>
+                <HorizontalStackLayout Spacing="8"
+                    VerticalOptions="Center">
 
+                    <!--Trailing content (unique) goes here-->
+                    
+                </HorizontalStackLayout>
+            </controls:AppHeader.TrailingContent>
+        </controls:AppHeader>
+
+        
+        <!--Separator here-->
+
+
+        <!-- Page content -->
         <ContentView Grid.Row="1"/>
 
+
+        <!--BOTTOM NAV BAR-->
         <controls:NavigationBar
             Grid.Row="2"
             SelectedTab="Settings"

@@ -8,6 +8,16 @@ public partial class AppHeader : ContentView
     public static readonly BindableProperty TopRightContentProperty =
         BindableProperty.Create(nameof(TrailingContent), typeof(View), typeof(AppHeader));
 
+    // default
+    public static readonly BindableProperty TitleMarginProperty =
+    BindableProperty.Create(nameof(TitleMargin), typeof(Thickness), typeof(AppHeader), new Thickness(0, 0, 0, 0)); 
+
+    public Thickness TitleMargin
+    {
+        get => (Thickness)GetValue(TitleMarginProperty);
+        set => SetValue(TitleMarginProperty, value);
+    }
+
     public string Title
     {
         get => (string)GetValue(TitleProperty);

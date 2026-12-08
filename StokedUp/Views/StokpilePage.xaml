@@ -21,7 +21,8 @@
         <!--HEADER-->
         <controls:AppHeader x:Name="StokpileHeader"
                     Grid.Row="0"
-                    Title="Stokpile">
+                    Title="Stokpile"
+                    TitleMargin="30,0,0,0">
             <controls:AppHeader.TrailingContent>
                 <HorizontalStackLayout Spacing="8"
                                VerticalOptions="Center">
