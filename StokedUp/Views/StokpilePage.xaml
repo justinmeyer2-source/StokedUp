@@ -19,35 +19,14 @@
           Margin="0">
 
         <!--HEADER-->
-        <Grid x:Name="StokpileHeader" Grid.Row="0"
-              Padding="{OnIdiom Phone='12,6,12,8', Tablet='20,10,20,12'}"
-              Margin="0"
-              ColumnDefinitions="Auto,*,Auto,Auto"
-              ColumnSpacing="{OnIdiom Phone=8, Tablet=16}"
-              VerticalOptions="Start">
+        <controls:AppHeader x:Name="StokpileHeader"
+                    Grid.Row="0"
+                    Title="Stokpile">
+            <controls:AppHeader.TrailingContent>
+                <HorizontalStackLayout Spacing="8"
+                               VerticalOptions="Center">
 
-            <!--Logo-->
-            <Image x:Name="HeaderLogo" Source="stoked_up_logo.png"
-                   HeightRequest="{OnIdiom Phone=70, Tablet=96}"
-                   WidthRequest="{OnIdiom Phone=70, Tablet=96}"
-                   Aspect="AspectFit"
-                   VerticalOptions="Center"
-                   HorizontalOptions="Start"/>
-
-            <!--Page Title-->
-            <Label Grid.Column="1"
-                   Text="Stokpile"
-                   FontSize="{OnIdiom Phone=26, Tablet=34}"
-                   FontAttributes="Bold"
-                   HorizontalOptions="Center"
-                   VerticalOptions="Center"
-                   Margin="30,0,0,0"
-                   LineBreakMode="NoWrap"
-                   MaxLines="1"/>
-
-            <!--Search bar-->
-            <SearchBar Grid.Column="2"
-                       x:Name="SearchBar"
+                    <SearchBar x:Name="SearchBar"
                        Placeholder="Search..."
                        WidthRequest="140"
                        MinimumWidthRequest="{OnIdiom Phone=100, Tablet=160}"
@@ -60,8 +39,7 @@
                        SearchCommand="{Binding SearchCommand}"
                        Text="{Binding SearchText, Mode=TwoWay}"/>
 
-            <Button x:Name="HeaderAddButton"
-                    Grid.Column="3"
+                    <Button x:Name="HeaderAddButton"
                     Text="&#xFF0B;"
                     TextColor="Black"
                     BackgroundColor="White"
@@ -74,7 +52,9 @@
                     SemanticProperties.Description="Add Stokpile item"
                     IsVisible="False"
                     Command="{Binding AddStokpileItemCommand}"/>
-        </Grid>
+                </HorizontalStackLayout>
+            </controls:AppHeader.TrailingContent>
+        </controls:AppHeader>
 
         <!--Separator-->
         <BoxView Grid.Row="1"

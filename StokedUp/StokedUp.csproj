@@ -69,6 +69,9 @@
     <MauiXaml Update="Controls\NavigationBar.xaml">
       <Generator>MSBuild:Compile</Generator>
     </MauiXaml>
+    <MauiXaml Update="Controls\PageHeader.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </MauiXaml>
     <MauiXaml Update="Views\AddEditStokpileItemPage.xaml">
       <Generator>MSBuild:Compile</Generator>
     </MauiXaml>
