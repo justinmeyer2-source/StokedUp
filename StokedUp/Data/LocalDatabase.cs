@@ -141,6 +141,7 @@ namespace StokedUp.Data
                        Quantity REAL NOT NULL,
                        Unit TEXT,
                        CategoryId INTEGER NOT NULL REFERENCES Categories(Id) ON DELETE RESTRICT,
+                       Notes TEXT,
                        IsChecked INTEGER NOT NULL DEFAULT 0
                    )
                    """);
@@ -258,8 +259,8 @@ namespace StokedUp.Data
                 foreach (var (oldId, newId) in categoryIds)
                 {
                     connection.Execute("""
-                        INSERT INTO ShoppingListItems (Id, Name, Quantity, Unit, CategoryId, IsChecked)
-                        SELECT Id, Name, Quantity, Unit, ?, IsChecked
+                        INSERT INTO ShoppingListItems (Id, Name, Quantity, Unit, CategoryId, Notes, IsChecked)
+                        SELECT Id, Name, Quantity, Unit, ?, Notes, IsChecked
                         FROM LegacyShoppingListItems WHERE CategoryId = ?
                         """, newId, oldId);
                 }
