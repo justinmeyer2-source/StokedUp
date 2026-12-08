@@ -221,6 +221,12 @@
                     <LinearItemsLayout Orientation="Vertical" ItemSpacing="10"/>
                 </CollectionView.ItemsLayout>
 
+                <CollectionView.Footer>
+                    <BoxView HeightRequest="{OnIdiom Phone=35, Tablet=55}"
+                             Color="Transparent"
+                             InputTransparent="True"/>
+                </CollectionView.Footer>
+
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="viewmodels:StokpileItemViewModel">
                         <Border Stroke="Black"
