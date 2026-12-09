@@ -83,7 +83,7 @@ namespace StokedUp.Data
                 connection.Execute("PRAGMA user_version = 4");
             }
 
-            if(schemaVersion < 5)
+            if (schemaVersion < 5)
             {
                 var columns = connection.GetTableInfo("ShoppingListItems");
 
