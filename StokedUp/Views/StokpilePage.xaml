@@ -202,6 +202,7 @@
                     <LinearItemsLayout Orientation="Vertical" ItemSpacing="10"/>
                 </CollectionView.ItemsLayout>
 
+                <!--Extra space at bottom of list-->
                 <CollectionView.Footer>
                     <BoxView HeightRequest="{OnIdiom Phone=35, Tablet=55}"
                              Color="Transparent"
