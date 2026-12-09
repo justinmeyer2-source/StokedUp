@@ -20,6 +20,7 @@ namespace StokedUp.Models
 
         [Ignore]
         public string Category { get; set; } = string.Empty;
+        public string Notes { get; set; } = string.Empty;
 
         public bool IsChecked { get; set; }
     }

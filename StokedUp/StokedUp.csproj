@@ -39,6 +39,9 @@
     <Compile Update="Views\AddEditStokpileItemPage.xaml.cs">
       <DependentUpon>AddEditStokpileItemPage.xaml</DependentUpon>
     </Compile>
+    <Compile Update="Views\AddEditShoppingListItemPage.xaml.cs">
+      <DependentUpon>AddEditShoppingListItemPage.xaml</DependentUpon>
+    </Compile>
     <Compile Update="Views\SettingsPage.xaml.cs">
       <DependentUpon>SettingsPage.xaml</DependentUpon>
     </Compile>
@@ -76,6 +79,9 @@
       <Generator>MSBuild:Compile</Generator>
     </MauiXaml>
     <MauiXaml Update="Views\ExpirationAlertsPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </MauiXaml>
+    <MauiXaml Update="Views\AddEditShoppingListItemPage.xaml">
       <Generator>MSBuild:Compile</Generator>
     </MauiXaml>
     <MauiXaml Update="Views\SettingsPage.xaml">
