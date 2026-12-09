@@ -83,6 +83,22 @@ namespace StokedUp.Data
                 connection.Execute("PRAGMA user_version = 4");
             }
 
+            if(schemaVersion < 5)
+            {
+                var columns = connection.GetTableInfo("ShoppingListItems");
+
+                if (columns.Count > 0 &&
+                    !columns.Any(column => column.Name == "Notes"))
+                {
+                    connection.Execute("""
+                        ALTER TABLE ShoppingListItems
+                        ADD COLUMN Notes TEXT
+                        """);
+                }
+
+                connection.Execute("PRAGMA user_version = 5");
+            }
+
             foreach (var name in DefaultCategories)
                 GetOrCreateCategory(connection, name);
         }
@@ -155,6 +171,13 @@ namespace StokedUp.Data
                 ? "COALESCE(DateAdded, 0)"
                 : "0";
             var categoryColumns = connection.GetTableInfo("Categories");
+            var shoppingListColumns = connection.GetTableInfo("ShoppingListItems");
+
+            // Check whether the legacy Shopping List table contains Notes.
+            var legacyShoppingListNotes = shoppingListColumns.Any(
+                column => column.Name == "Notes")
+                    ? "COALESCE(Notes, '')"
+                    : "''";
 
             // The additional-tables branch could create this table before stamping a schema version.
             bool hasShoppingList = connection.GetTableInfo("ShoppingListItems").Count > 0;
@@ -256,11 +279,12 @@ namespace StokedUp.Data
             if (hasShoppingList)
             {
                 CreateShoppingList(connection);
+
                 foreach (var (oldId, newId) in categoryIds)
                 {
-                    connection.Execute("""
+                    connection.Execute($"""
                         INSERT INTO ShoppingListItems (Id, Name, Quantity, Unit, CategoryId, Notes, IsChecked)
-                        SELECT Id, Name, Quantity, Unit, ?, Notes, IsChecked
+                        SELECT Id, Name, Quantity, Unit, ?, {legacyShoppingListNotes}, IsChecked
                         FROM LegacyShoppingListItems WHERE CategoryId = ?
                         """, newId, oldId);
                 }
