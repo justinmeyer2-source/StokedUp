@@ -34,7 +34,7 @@ public class AddEditShoppingListItemViewModel : BaseViewModel
 
         AddCategoryCommand = new Command(async () => await AddCategoryAsync(), () => !IsBusy);
         SaveCommand = new Command(async () => await SaveAsync(), () => !IsBusy);
-        // BackToCancelCommand = new Command(async () => await CancelAsync(), () => !IsBusy);
+        BackToCancelCommand = new Command(async () => await CancelAsync(), () => !IsBusy);
     }
 
     protected override void OnIsBusyChanged()
@@ -263,8 +263,8 @@ public class AddEditShoppingListItemViewModel : BaseViewModel
             }
 
             ClearForm();
-            //await _navigationService.PopAddEditShoppingListItemPageAsync(this);
-            //!!!NEED PopAddEditShoppingListItemPageAsync METHOD IN INAVIGATIONSERVICE
+
+            await _navigationService.PopAddEditShoppingListItemPageAsync(this);
         },
         isAdding
             ? "Unable to add Shopping List item."
@@ -282,7 +282,8 @@ public class AddEditShoppingListItemViewModel : BaseViewModel
         ClearValidationErrors();
     }
 
-    /* private Task CancelAsync() => ExecuteBusyAsync(
+    private Task CancelAsync() => ExecuteBusyAsync(
         () => _navigationService.PopAddEditShoppingListItemPageAsync(this),
-        "Unable to close the item form."); */   //!!!NEED PopAddEditShoppingListItemPageAsync METHOD IN INAVIGATIONSERVICE
+
+        "Unable to close the item form.");
 }

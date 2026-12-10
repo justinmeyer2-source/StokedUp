@@ -9,8 +9,10 @@ namespace StokedUp.Services
     {
         Task NavigateToAsync(string pageName);
         Task PushAsync(Page page);
-        Task PushAddEditStokpileItemPageAsync(StokpileItemTable? itemToEdit = null);
+        Task PushAddEditStokpileItemPageAsync(StokpileItemTable? stokpileItemToEdit = null);
         Task PopAddEditStokpileItemPageAsync(AddEditStokpileItemPageViewModel viewModel);
+        Task PushAddEditShoppingListItemPageAsync(ShoppingListItemTable? shoppingListItemToEdit = null);
+        Task PopAddEditShoppingListItemPageAsync(AddEditShoppingListItemViewModel viewModel);
     }
 
     public class NavigationService(IServiceProvider serviceProvider) : INavigationService
@@ -86,6 +88,27 @@ namespace StokedUp.Services
         {
             var navigationPage = CurrentNavigationPage;
             if (navigationPage?.CurrentPage is AddEditStokpileItemPage page &&
+                ReferenceEquals(page.BindingContext, viewModel) &&
+                navigationPage.Navigation.NavigationStack.Count > 1)
+            {
+                await navigationPage.PopAsync();
+            }
+        }
+
+        public async Task PushAddEditShoppingListItemPageAsync(ShoppingListItemTable? shoppingListItemToEdit = null)
+        {
+
+            var page = _serviceProvider.GetRequiredService<AddEditShoppingListItemPage>();
+
+            await page.InitializeAsync(shoppingListItemToEdit);
+
+            await PushAsync(page);
+        }
+
+        public async Task PopAddEditShoppingListItemPageAsync(AddEditShoppingListItemViewModel viewModel)
+        {
+            var navigationPage = CurrentNavigationPage;
+            if (navigationPage?.CurrentPage is AddEditShoppingListItemPage page &&
                 ReferenceEquals(page.BindingContext, viewModel) &&
                 navigationPage.Navigation.NavigationStack.Count > 1)
             {
