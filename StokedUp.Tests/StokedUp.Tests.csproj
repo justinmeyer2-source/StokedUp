@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.1.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+	<PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+<!-- Independent testing -->
+<ItemGroup>
+    <Compile Include="../StokedUp/Services/StokpileFilterService.cs" Link="Services/StokpileFilterService.cs" />
+
+    <Compile Include="../StokedUp/Services/StokpileSortService.cs" Link="Services/StokpileSortService.cs" />
+	
+	<Compile Include="../StokedUp/Models/StokpileItemTable.cs" Link="Models/StokpileItemTable.cs" />
+
+	<Compile Include="../StokedUp/Models/CategoryTable.cs" Link="Models/CategoryTable.cs" />
+	
+	<Compile Include="../StokedUp/Data/LocalDatabase.cs" Link="Data/LocalDatabase.cs" />
+    <Compile Include="../StokedUp/Constants/AppKeySettings.cs" Link="Constants/AppKeySettings.cs" />
+	
+	<Compile Include="../StokedUp/Services/StokpileItemAddEditService.cs" Link="Services/StokpileItemAddEditService.cs" />
+</ItemGroup>
+
+</Project>

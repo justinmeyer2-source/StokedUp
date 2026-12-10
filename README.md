@@ -1,16 +1,42 @@
 # StokedUp
 
-A minimal C# .NET MAUI app for Android. The Android application ID is
-`com.example.stokedup`. Replace it with your own identifier before publishing.
+StokedUp is an Android inventory app built with C#, .NET MAUI, XAML, and SQLite. Use the Stokpile screen to add and track items, search by name, filter by category, and sort by name or expiration date.
 
-1. Install Visual Studio with the .NET Multi-platform App UI development
-   workload and .NET 10 Android tooling.
-2. Open `StokedUp.sln` and let Visual Studio restore NuGet dependencies.
-3. Select an Android emulator or connected Android device and press F5.
-4. Tap **Check local database**. The expected result is **SQLite is ready.**
+## Prerequisites
 
-The check runs a query against `stokedup.db3` in the app's private data
-directory. `Data/LocalDatabase.cs` is the starting point for adding tables.
+- Install the .NET SDK version pinned in [global.json](global.json), currently `11.0.100`.
+- Install Visual Studio with the **.NET Multi-platform App UI development** workload, including the Android SDK, JDK, and emulator tools.
+- Set up an Android emulator or connect an Android device with USB debugging enabled. StokedUp supports Android 7.0 (API 24) and later.
 
-The home screen layout is in `MainPage.xaml`. Its SQLite button handler is
-in `MainPage.xaml.cs`. The app displays **Hello, World!** on launch.
+From the repository root, install the pinned .NET workload set and restore the solution's NuGet packages.
+
+```powershell
+dotnet workload restore StokedUp/StokedUp.csproj
+dotnet restore StokedUp.sln
+```
+
+## Run on Android
+
+1. Open `StokedUp.sln` in Visual Studio and select **StokedUp** as the startup project.
+2. Select your emulator or connected Android device and press **F5**.
+3. The app opens on **Stokpile**. Tap **+**, enter an item name, select a category, and tap **Save**. Restart the app to confirm that the item persists.
+
+To build and install a Debug APK from the command line, start an emulator or connect a device first. Then run the command below and open **StokedUp** on the device.
+
+```powershell
+dotnet build StokedUp/StokedUp.csproj -p:EmbedAssembliesIntoApk=true -t:Install
+```
+
+## Run tests
+
+```powershell
+dotnet test StokedUp.Tests/StokedUp.Tests.csproj
+```
+
+The tests run on your development machine and cover inventory validation, SQLite persistence and migrations, filtering, and sorting.
+
+## Local data
+
+SQLite stores inventory and categories in `stokedup.db3` in the app's private data directory. [LocalDatabase.cs](StokedUp/Data/LocalDatabase.cs) manages schema upgrades and data access.
+
+The Android application ID is currently `com.example.stokedup`. Choose a permanent ID before the first public release.

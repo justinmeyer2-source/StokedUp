@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:StokedUp.Controls"
+             xmlns:models="clr-namespace:StokedUp.Models"
+             xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
+             x:Class="StokedUp.Views.AddEditStokpileItemPage"
+             x:DataType="viewmodels:AddEditStokpileItemPageViewModel"
+             Title="Stokpile Item"
+             BackgroundColor="White"
+             NavigationPage.HasNavigationBar="False">
+
+    <Grid RowDefinitions="Auto,*,Auto"
+          Padding="0"
+          RowSpacing="0">
+
+        <!--HEADER-->
+        <Grid Grid.Row="0"
+              Padding="{OnIdiom Phone='12,8', Tablet='20,12'}"
+              ColumnDefinitions="Auto,*,Auto"
+              ColumnSpacing="{OnIdiom Phone=8, Tablet=16}"
+              VerticalOptions="Center">
+
+            <!--Back buttons (arrow)-->
+            <Border Stroke="Transparent"
+                    Padding="{OnIdiom Phone='6,4', Tablet='14,8'}"
+                    VerticalOptions="Center">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding BackToCancelCommand}"/>
+                </Border.GestureRecognizers>
+                <Label Text="←"
+                       FontSize="{OnIdiom Phone=28, Tablet=36}"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center"/>
+            </Border>
+
+            <!--Page Title-->
+            <Label Grid.Column="1"
+                   Text="{Binding PageTitle}"
+                   FontSize="{OnIdiom Phone=22, Tablet=30}"
+                   FontAttributes="Bold"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center"
+                   LineBreakMode="NoWrap"
+                   MaxLines="1"/>
+
+            <!--Save button-->
+            <Border Grid.Column="2"
+                    Stroke="Transparent"
+                    BackgroundColor="Transparent"
+                    Padding="{OnIdiom Phone='8,4', Tablet='16,8'}"
+                    VerticalOptions="Center">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding SaveCommand}"/>
+                </Border.GestureRecognizers>
+                <Label Text="Save"
+                       FontSize="{OnIdiom Phone=20, Tablet=28}"
+                       FontAttributes="Bold"
+                       TextColor="#247531"
+                       VerticalOptions="Center"/>
+            </Border>
+        </Grid>
+
+        <!--Separator-->
+        <BoxView Grid.Row="1"
+                 HeightRequest="1.5"
+                 Color="Black"
+                 VerticalOptions="End"
+                 HorizontalOptions="Fill"/>
+
+        <!--ADD/EDIT FORM-->
+        <ScrollView Grid.Row="1"
+                    Padding="{OnIdiom Phone='20,16', Tablet='28,24'}">
+            <VerticalStackLayout Spacing="22">
+
+                <!-- Item Name -->
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Item Name"
+                           FontSize="{OnIdiom Phone=16, Tablet=18}"
+                           FontAttributes="Bold"/>
+                    <Border Stroke="Black"
+                            StrokeThickness="1.5"
+                            StrokeShape="RoundRectangle 4"
+                            Padding="{OnIdiom Phone='12,10', Tablet='16,12'}"
+                            BackgroundColor="White">
+                        <Entry Text="{Binding StokpileItemName}"
+                               Placeholder="e.g. Tomato Juice"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
+                               BackgroundColor="Transparent"/>
+                    </Border>
+
+                    <Label Text="{Binding NameError}"
+                           TextColor="Red"
+                           FontSize="14"
+                           LineBreakMode="WordWrap">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label"
+                                         Binding="{Binding NameError}"
+                                         Value="">
+                                <Setter Property="IsVisible"
+                                        Value="False"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+                </VerticalStackLayout>
+
+                <!--Quantity + Unit-->
+                <Grid ColumnDefinitions="*,16,*"
+                      ColumnSpacing="0">
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Quantity"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
+                               FontAttributes="Bold"/>
+                        <Border Stroke="Black"
+                                StrokeThickness="1.5"
+                                StrokeShape="RoundRectangle 4"
+                                Padding="{OnIdiom Phone='12,10', Tablet='16,12'}"
+                                BackgroundColor="White">
+                            <Entry Text="{Binding Quantity}"
+                                   Placeholder="1"
+                                   Keyboard="Numeric"
+                                   FontSize="{OnIdiom Phone=16, Tablet=18}"
+                                   BackgroundColor="Transparent"/>
+                        </Border>
+
+                        <Label Text="{Binding QuantityError}"
+                               TextColor="Red"
+                               FontSize="14"
+                               LineBreakMode="WordWrap">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label"
+                                             Binding="{Binding QuantityError}"
+                                             Value="">
+                                    <Setter Property="IsVisible"
+                                            Value="False"/>
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Grid.Column="2"
+                                         Spacing="6">
+                        <Label Text="Unit"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
+                               FontAttributes="Bold"/>
+                        <Border Stroke="Black"
+                                StrokeThickness="1.5"
+                                StrokeShape="RoundRectangle 4"
+                                Padding="{OnIdiom Phone='12,10', Tablet='16,12'}"
+                                BackgroundColor="White">
+                            <Entry Text="{Binding Unit}"
+                                   Placeholder="bag, lbs, etc."
+                                   FontSize="{OnIdiom Phone=16, Tablet=18}"
+                                   BackgroundColor="Transparent"/>
+                        </Border>
+                        <Label Text="{Binding UnitError}"
+                               TextColor="Red"
+                               FontSize="14"
+                               LineBreakMode="WordWrap">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label"
+                                             Binding="{Binding UnitError}"
+                                             Value="">
+                                    <Setter Property="IsVisible"
+                                            Value="False"/>
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                    </VerticalStackLayout>
+                </Grid>
+
+                <!--Category-->
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Category"
+                           FontSize="{OnIdiom Phone=16, Tablet=18}"
+                           FontAttributes="Bold"/>
+                    <Border Stroke="Black"
+                            StrokeThickness="1.5"
+                            StrokeShape="RoundRectangle 4"
+                            Padding="8,4"
+                            BackgroundColor="White">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnCategoryBorderTapped"/>
+                        </Border.GestureRecognizers>
+                        <Grid>
+                            <Picker x:Name="CategoryPicker"
+                                    ItemsSource="{Binding CategoryOptions}"
+                                    SelectedItem="{Binding Category}"
+                                    Title="Select a category"
+                                    FontSize="{OnIdiom Phone=16, Tablet=18}"
+                                    TextColor="Black"/>
+                            <Label Text="▼"
+                                   TextColor="Black"
+                                   FontSize="12"
+                                   Margin="0,0,8,0"
+                                   HorizontalOptions="End"
+                                   VerticalOptions="Center"
+                                   InputTransparent="True"
+                                   AutomationProperties.IsInAccessibleTree="False"/>
+                        </Grid>
+                    </Border>
+
+                    <Label Text="{Binding CategoryError}"
+                           TextColor="Red"
+                           FontSize="14"
+                           LineBreakMode="WordWrap">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label"
+                                         Binding="{Binding CategoryError}"
+                                         Value="">
+                                <Setter Property="IsVisible"
+                                        Value="False"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+
+                    <Button Text="+ Add New Category"
+                            HorizontalOptions="Start"
+                            Command="{Binding AddCategoryCommand}"/>
+                </VerticalStackLayout>
+
+                <!--Expiration date-->
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Expiration Date"
+                           FontSize="{OnIdiom Phone=16, Tablet=18}"
+                           FontAttributes="Bold"/>
+                    <Border Stroke="Black"
+                            StrokeThickness="1.5"
+                            StrokeShape="RoundRectangle 4"
+                            Padding="8,4"
+                            BackgroundColor="White">
+                        <DatePicker Date="{Binding ExpirationDate}"
+                                    FontSize="{OnIdiom Phone=16, Tablet=18}"
+                                    TextColor="Black"
+                                    Format="MMM dd, yyyy"/>
+                    </Border>
+
+                    <Label Text="{Binding ExpirationDateError}"
+                           TextColor="Red"
+                           FontSize="14"
+                           LineBreakMode="WordWrap">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label"
+                                         Binding="{Binding ExpirationDateError}"
+                                         Value="">
+                                <Setter Property="IsVisible"
+                                        Value="False"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+
+                </VerticalStackLayout>
+
+                <!--Notes-->
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Notes"
+                           FontSize="{OnIdiom Phone=16, Tablet=18}"
+                           FontAttributes="Bold"/>
+                    <Border Stroke="Black"
+                            StrokeThickness="1.5"
+                            StrokeShape="RoundRectangle 4"
+                            Padding="12,10"
+                            BackgroundColor="White"
+                            HeightRequest="120">
+                        <Editor Text="{Binding Notes}"
+                                Placeholder="Optional"
+                                FontSize="{OnIdiom Phone=16, Tablet=18}"
+                                AutoSize="TextChanges"
+                                BackgroundColor="Transparent"
+                                VerticalOptions="Fill"/>
+                    </Border>
+
+                    <Label Text="{Binding NotesError}"
+                           TextColor="Red"
+                           FontSize="14"
+                           LineBreakMode="WordWrap">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label"
+                                         Binding="{Binding NotesError}"
+                                         Value="">
+                                <Setter Property="IsVisible"
+                                        Value="False"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+
+                </VerticalStackLayout>
+
+                <Label Text="{Binding ErrorMessage}"
+                       TextColor="Red"
+                       FontSize="14"
+                       LineBreakMode="WordWrap"/>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

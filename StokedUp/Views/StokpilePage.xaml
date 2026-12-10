@@ -1,0 +1,421 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:StokedUp.Controls"
+             xmlns:models="clr-namespace:StokedUp.Models"
+             xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
+             x:DataType="viewmodels:StokpilePageViewModel"
+             x:Class="StokedUp.Views.StokpilePage"
+             Title="Stokpile"
+             BackgroundColor="White"
+             NavigationPage.HasNavigationBar="False">
+
+
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto"
+          Padding="0"
+          RowSpacing="0"
+          VerticalOptions="Fill"
+          HorizontalOptions="Fill"
+          Margin="0">
+
+        <!--HEADER-->
+        <Grid x:Name="StokpileHeader" Grid.Row="0"
+              Padding="{OnIdiom Phone='12,6,12,8', Tablet='20,10,20,12'}"
+              Margin="0"
+              ColumnDefinitions="Auto,*,Auto,Auto"
+              ColumnSpacing="{OnIdiom Phone=8, Tablet=16}"
+              VerticalOptions="Start">
+
+            <!--Logo-->
+            <Image x:Name="HeaderLogo" Source="stoked_up_logo.png"
+                   HeightRequest="{OnIdiom Phone=70, Tablet=96}"
+                   WidthRequest="{OnIdiom Phone=70, Tablet=96}"
+                   Aspect="AspectFit"
+                   VerticalOptions="Center"
+                   HorizontalOptions="Start"/>
+
+            <!--Page Title-->
+            <Label Grid.Column="1"
+                   Text="Stokpile"
+                   FontSize="{OnIdiom Phone=26, Tablet=34}"
+                   FontAttributes="Bold"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center"
+                   Margin="30,0,0,0"
+                   LineBreakMode="NoWrap"
+                   MaxLines="1"/>
+
+            <!--Search bar-->
+            <SearchBar Grid.Column="2"
+                       x:Name="SearchBar"
+                       Placeholder="Search..."
+                       WidthRequest="140"
+                       MinimumWidthRequest="{OnIdiom Phone=100, Tablet=160}"
+                       MaximumWidthRequest="{OnIdiom Phone=180, Tablet=280}"
+                       HeightRequest="{OnIdiom Phone=40, Tablet=46}"
+                       FontSize="{OnIdiom Phone=14, Tablet=16}"
+                       BackgroundColor="Transparent"
+                       HorizontalOptions="End"
+                       VerticalOptions="Center"
+                       SearchCommand="{Binding SearchCommand}"
+                       Text="{Binding SearchText, Mode=TwoWay}"/>
+
+            <Button x:Name="HeaderAddButton"
+                    Grid.Column="3"
+                    Text="&#xFF0B;"
+                    TextColor="Black"
+                    BackgroundColor="White"
+                    BorderColor="Black"
+                    BorderWidth="1.5"
+                    WidthRequest="48"
+                    HeightRequest="48"
+                    Padding="0"
+                    VerticalOptions="Center"
+                    SemanticProperties.Description="Add Stokpile item"
+                    IsVisible="False"
+                    Command="{Binding AddStokpileItemCommand}"/>
+        </Grid>
+
+        <!--Separator-->
+        <BoxView Grid.Row="1"
+                 HeightRequest="1.5"
+                 Color="Black"
+                 HorizontalOptions="Fill"/>
+
+        <!--CATEGORY FILTERS-->
+        <ScrollView x:Name="CategoryStrip" Grid.Row="2"
+            Orientation="Horizontal"
+            HorizontalScrollBarVisibility="Never"
+            Padding="{OnIdiom Phone='12,10', Tablet='16,12'}"
+            VerticalOptions="Start">
+
+            <HorizontalStackLayout Spacing="8">
+                <Border x:Name="SortBorder"
+                StrokeShape="RoundRectangle 6"
+                Stroke="#CCCCCC"
+                StrokeThickness="1"
+                BackgroundColor="Transparent"
+                Padding="14,6"
+                VerticalOptions="Center">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnSortBorderTapped"/>
+                    </Border.GestureRecognizers>
+                    <Grid HeightRequest="16"
+                          WidthRequest="42"
+                          MinimumHeightRequest="0"
+                          MinimumWidthRequest="0"
+                          VerticalOptions="Center">
+
+                        <Label Text="Sort By"
+                           TextColor="Black"
+                           Opacity="100"
+                           FontSize="13"
+                           LineBreakMode="NoWrap"
+                           VerticalOptions="Center"
+                           HorizontalOptions="Center"
+                           InputTransparent="True"/>
+
+                        <Picker x:Name="SortPicker"
+                                Title="Sort By:"
+                                ItemsSource="{Binding SortOptions}"
+                                SelectedItem="{Binding SelectedSortOption}"
+                                BackgroundColor="Transparent"
+                                FontSize="13"
+                                HorizontalOptions="Fill"
+                                VerticalOptions="Fill"
+                                MinimumHeightRequest="0"
+                                MinimumWidthRequest="0"/>
+                    </Grid>
+                </Border>
+
+                <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Categories}"
+                           Spacing="8">
+
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:CategoryFilter">
+                            <Border Padding="14,6"
+                    StrokeShape="RoundRectangle 6"
+                    StrokeThickness="1"
+                    VerticalOptions="Center">
+
+                                <!---Styling for Selected States-->
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border"
+                                 Binding="{Binding IsSelected}"
+                                 Value="True">
+                                        <Setter Property="BackgroundColor" Value="LightGray"/>
+                                        <Setter Property="Stroke" Value="Black"/>
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border"
+                                 Binding="{Binding IsSelected}"
+                                 Value="False">
+                                        <Setter Property="BackgroundColor"
+                                Value="Transparent" />
+                                        <Setter Property="Stroke" Value="Black"/>
+                                    </DataTrigger>
+                                </Border.Triggers>
+
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                  Path=BindingContext.ToggleCategoryCommand}"
+                                  CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+
+                                <Label Text="{Binding Name}"
+                       FontSize="13"
+                       VerticalOptions="Center"
+                       HorizontalOptions="Center">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label"
+                                     Binding="{Binding IsSelected}"
+                                     Value="True">
+                                            <Setter Property="TextColor" Value="Black" />
+                                            <Setter Property="FontAttributes" Value="Bold"/>
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </HorizontalStackLayout>
+            </HorizontalStackLayout>
+        </ScrollView>
+
+
+        <Grid Grid.Row="3"
+              IsVisible="{Binding HasLoadError}"
+              Padding="12,4"
+              ColumnDefinitions="*,Auto"
+              ColumnSpacing="12">
+            <Label Text="{Binding LoadErrorMessage}"
+                   TextColor="#A12622"
+                   VerticalOptions="Center"
+                   SemanticProperties.HeadingLevel="Level2"/>
+            <Button Grid.Column="1"
+                    Text="Retry"
+                    Command="{Binding RetryLoadCommand}"/>
+        </Grid>
+
+        <Grid Grid.Row="4"
+              VerticalOptions="Fill"
+              HorizontalOptions="Fill">
+
+            <!--Message when Stokpile is empty or items not found due to sort/filter-->
+            <Label Text= "{Binding EmptyMessage}"
+                   IsVisible="{Binding ShowEmptyMessage}"
+                   FontSize="18"
+                   FontAttributes="Bold"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center"
+                   TextColor="Gray"/>
+
+            <!--STOKPILE LIST-->
+            <CollectionView
+                        x:Name="StokpileItems"
+                        Margin="{OnIdiom Phone='12,4,12,8', Tablet='16,6,16,12'}"
+                        SelectionMode="None"
+                        VerticalOptions="Fill"
+                        ItemsSource="{Binding StokpileItems}">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10"/>
+                </CollectionView.ItemsLayout>
+
+                <CollectionView.Footer>
+                    <BoxView HeightRequest="{OnIdiom Phone=35, Tablet=55}"
+                             Color="Transparent"
+                             InputTransparent="True"/>
+                </CollectionView.Footer>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="viewmodels:StokpileItemViewModel">
+                        <Border Stroke="Black"
+                                StrokeThickness="1.5"
+                                BackgroundColor="White"
+                                Padding="14,8,14,6"
+                                StrokeShape="RoundRectangle 6"
+                                Margin="0,0,0,2">
+
+                            <VerticalStackLayout Spacing="2">
+
+                                <!-- Top section: Name / Category / Expiration + Quantity -->
+                                <Grid ColumnDefinitions="*,Auto"
+                                      ColumnSpacing="10">
+
+                                    <!-- LEFT -->
+                                    <VerticalStackLayout Spacing="1"
+                                         VerticalOptions="Start">
+                                        <Label Text="{Binding Item.Name}"
+                                                FontSize="{OnIdiom Phone=18, Tablet=20}"
+                                                FontAttributes="Bold"
+                                                LineBreakMode="WordWrap"/>
+                                        <Label Text="{Binding Item.Category}"
+                                               FontSize="14"
+                                               TextColor="#444"/>
+                                        <Label Text="{Binding Item.ExpirationDate, StringFormat='Expires: {0:MMM dd, yyyy}'}"
+                                               FontSize="13"
+                                               TextColor="#666"/>
+                                    </VerticalStackLayout>
+
+                                    <!--RIGHT-->
+                                    <Grid Grid.Column="1"
+                                          VerticalOptions="Fill"
+                                          RowDefinitions="Auto,*">
+                                        
+                                        <!-- Quantity (top right) -->
+                                        <HorizontalStackLayout Spacing="4"
+                                               HorizontalOptions="End"
+                                               VerticalOptions="Start">
+                                            <Label Text="{Binding Item.Quantity}"
+                                                   FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                   VerticalOptions="Center"/>
+                                            <Label Text="{Binding Item.Unit}"
+                                                   FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                   VerticalOptions="Center"/>
+                                        </HorizontalStackLayout>
+
+                                        <!-- Arrow + Ellipsis (with cascading action menu) (bottom of right column) -->
+                                        <HorizontalStackLayout Grid.Row="1"
+                                               Spacing="2"
+                                               HorizontalOptions="End"
+                                               VerticalOptions="End">
+
+                                            <HorizontalStackLayout Padding="4,2"
+                                                   VerticalOptions="Center"
+                                                   IsVisible="{Binding HasNotes}">
+                                                <HorizontalStackLayout.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding ToggleNotesCommand}"/>
+                                                </HorizontalStackLayout.GestureRecognizers>
+
+                                                <Label Text="▼"
+                                                       FontSize="{OnIdiom Phone=12, Tablet=14}"
+                                                       VerticalOptions="Center">
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label"
+                                                     Binding="{Binding IsNotesExpanded}"
+                                                     Value="True">
+                                                            <Setter Property="Text" Value="▲"/>
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                </Label>
+                                            </HorizontalStackLayout>
+
+                                            <Border BackgroundColor="Transparent"
+                                                    Padding="6,4"
+                                                    MinimumWidthRequest="36"
+                                                    MinimumHeightRequest="36"
+                                                    VerticalOptions="Center"
+                                                    SemanticProperties.Description="Item actions">
+                                                <Border.GestureRecognizers>
+                                                    <TapGestureRecognizer Tapped="OnItemActionsTapped"
+                                                        NumberOfTapsRequired="1"/>
+                                                </Border.GestureRecognizers>
+                                                <Label Text="&#x2022;&#x2022;&#x2022;"
+                                                       TextColor="Black"
+                                                       FontSize="{OnIdiom Phone=17, Tablet=19}"
+                                                       FontAttributes="Bold"
+                                                       HorizontalOptions="Center"
+                                                       VerticalOptions="Center"
+                                                       InputTransparent="True"/>
+                                            </Border>
+                                        </HorizontalStackLayout>
+                                    </Grid>
+                                </Grid>
+
+                                <!-- Expandable Notes -->
+                                <Border IsVisible="{Binding IsNotesExpanded}"
+                                        Stroke="Transparent"
+                                        BackgroundColor="#F8F8F8"
+                                        Padding="10,6"
+                                        StrokeShape="RoundRectangle 4"
+                                        Margin="0,4,0,0">
+                                    <Label Text="{Binding Item.Notes, TargetNullValue='No notes'}"
+                                           FontSize="13"
+                                           TextColor="#333"
+                                           LineBreakMode="WordWrap"/>
+                                </Border>
+
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <Grid x:Name="ActionMenuBackdrop"
+                  IsVisible="False"
+                  BackgroundColor="Transparent"
+                  ZIndex="20">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnActionMenuBackdropTapped"/>
+                </Grid.GestureRecognizers>
+            </Grid>
+
+            <!--Cascading Edit/Delete menu hovering over list items-->
+            <Border x:Name="ItemActionMenu"
+                    IsVisible="False"
+                    HorizontalOptions="Start"
+                    VerticalOptions="Start"
+                    BackgroundColor="White"
+                    Stroke="Black"
+                    StrokeThickness="1.5"
+                    StrokeShape="RoundRectangle 8"
+                    Padding="4"
+                    WidthRequest="136"
+                    ZIndex="30">
+                <Border.Shadow>
+                    <Shadow Brush="Black"
+                            Offset="0,4"
+                            Radius="8"
+                            Opacity="0.25"/>
+                </Border.Shadow>
+                <VerticalStackLayout Spacing="2">
+                    <Button Text="Edit"
+                            TextColor="Black"
+                            BackgroundColor="Transparent"
+                            HorizontalOptions="Fill"
+                            Padding="12,8"
+                            FontSize="{OnIdiom Phone=14, Tablet=16}"
+                            Clicked="OnEditMenuItemClicked"/>
+                    <BoxView HeightRequest="1"
+                             Color="#E0E0E0"
+                             HorizontalOptions="Fill"/>
+                    <Button Text="Delete"
+                            TextColor="#B00020"
+                            BackgroundColor="Transparent"
+                            HorizontalOptions="Fill"
+                            Padding="12,8"
+                            FontSize="{OnIdiom Phone=14, Tablet=16}"
+                            Clicked="OnDeleteMenuItemClicked"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <!--Floating Add Stokpile Item button-->
+            <Border x:Name="FloatingAddButton" HorizontalOptions="End"
+                    VerticalOptions="End"
+                    Margin="{OnIdiom Phone='0,0,16,16', Tablet='0,0,24,20'}"
+                    Stroke="Black"
+                    StrokeThickness="2"
+                    BackgroundColor="White"
+                    StrokeShape="RoundRectangle 30"
+                    WidthRequest="{OnIdiom Phone=56, Tablet=68}"
+                    HeightRequest="{OnIdiom Phone=56, Tablet=68}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding AddStokpileItemCommand}"/>
+                </Border.GestureRecognizers>
+                <Label Text="＋"
+                       FontSize="{OnIdiom Phone=28, Tablet=34}"
+                       FontAttributes="Bold"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center"
+                       InputTransparent="True"/>
+            </Border>
+        </Grid>
+
+        <!--BOTTOM NAV BAR-->
+        <controls:NavigationBar Grid.Row="5"
+                       SelectedTab="Stokpile"
+                       NavigateCommand="{Binding NavigateCommand}"
+                       VerticalOptions="End"
+                       HorizontalOptions="Fill"/>
+    </Grid>
+</ContentPage>
