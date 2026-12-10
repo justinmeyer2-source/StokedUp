@@ -128,29 +128,41 @@
                             <VerticalStackLayout Spacing="2">
 
                                 <!-- Top section: Name / Category / Quantity -->
-                                <Grid ColumnDefinitions="*,Auto"
-                                      ColumnSpacing="10">
+                                <Grid ColumnDefinitions="Auto,*,Auto"
+                                        ColumnSpacing="10">
 
-                                    <CheckBox Grid.RowSpan="2"
-                                          VerticalOptions="Center"
-                                          Color="Black"/>
+                                        <Border Grid.Column="0"
+                                                BackgroundColor="Transparent"
+                                                VerticalOptions="Start"
+                                                Padding="0"
+                                                Margin="0,2,0,0">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:ShoppingListViewModel}},
+                                                                        Path=ToggleCheckedCommand}"
+                                                                CommandParameter="{Binding .}"/>
+                                        </Border.GestureRecognizers>
+                                    <CheckBox IsChecked="{Binding Item.IsChecked, Mode=OneWay}"
+                                                Color="Black"
+                                                InputTransparent="True"/>
+                                        </Border>
 
                                     <!-- LEFT -->
-                                    <VerticalStackLayout Spacing="1"
-                                                VerticalOptions="Start">
-                                        <Label Text="{Binding Item.Name}"
-                                               FontSize="{OnIdiom Phone=18, Tablet=20}"
-                                               FontAttributes="Bold"
-                                               LineBreakMode="WordWrap"/>
-                                        <Label Text="{Binding Item.Category}"
-                                               FontSize="14"
-                                               TextColor="#444"/>
-                                    </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1"
+                                                    Spacing="1"
+                                                    VerticalOptions="Start">
+                                             <Label Text="{Binding Item.Name}"
+                                                     FontSize="{OnIdiom Phone=18, Tablet=20}"
+                                                    FontAttributes="Bold"
+                                                    LineBreakMode="WordWrap"/>
+                                            <Label Text="{Binding Item.Category}"
+                                                    FontSize="14"
+                                                    TextColor="#444"/>
+                                </VerticalStackLayout>
 
-                                    <!--RIGHT-->
-                                    <Grid Grid.Column="1"
-                                          VerticalOptions="Fill"
-                                          RowDefinitions="Auto,*">
+                                <!--RIGHT-->
+                                <Grid Grid.Column="2"
+                                    VerticalOptions="Fill"
+                                    RowDefinitions="Auto,*">
 
                                         <!-- Quantity (top right) -->
                                         <HorizontalStackLayout Spacing="4"
