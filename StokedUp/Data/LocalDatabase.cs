@@ -397,21 +397,33 @@ namespace StokedUp.Data
             return _database!.Table<CategoryTable>().OrderBy(category => category.Id).ToListAsync();
         }
 
-        private async Task ResolveCategoryAsync(StokpileItemTable item)
+        private async Task<(int Id, string Name)> ResolveCategoryAsync(string? categoryName)
         {
-            if (string.IsNullOrWhiteSpace(item.Category))
+            if (string.IsNullOrWhiteSpace(categoryName))
                 throw new InvalidOperationException("Select an existing category.");
 
             var categories = await _database!.QueryAsync<CategoryTable>(
-                "SELECT Id, Name FROM Categories WHERE NameKey = ?", GetCategoryKey(item.Category));
+                "SELECT Id, Name FROM Categories WHERE NameKey = ?", GetCategoryKey(categoryName));
 
             var category = categories.SingleOrDefault()
                 ?? throw new InvalidOperationException("Select an existing category.");
 
-            item.CategoryId = category.Id;
-            item.Category = category.Name;
+            return (category.Id, category.Name);
         }
 
+        private async Task ResolveCategoryAsync(StokpileItemTable item)
+        {
+            var (id, name) = await ResolveCategoryAsync(item.Category);
+            item.CategoryId = id;
+            item.Category = name;
+        }
+
+        private async Task ResolveCategoryAsync(ShoppingListItemTable item)
+        {
+            var (id, name) = await ResolveCategoryAsync(item.Category);
+            item.CategoryId = id;
+            item.Category = name;
+        }
         //STOK-406: Retrieve all grocery items from Shopping List
         public async Task<List<ShoppingListItemTable>> GetShoppingListItemsAsync()
         {
@@ -452,9 +464,9 @@ namespace StokedUp.Data
 
             var updatedRows = await _database!.ExecuteAsync("""
                 UPDATE ShoppingListItems
-                SET Name = ?, Quantity = ?, Unit = ?, CategoryId = ?, Notes = ?
+                SET Name = ?, Quantity = ?, Unit = ?, CategoryId = ?, Notes = ?, IsChecked = ?
                 WHERE Id = ?
-                """, item.Name, item.Quantity, item.Unit, item.CategoryId, item.Notes, item.Id);
+                """, item.Name, item.Quantity, item.Unit, item.CategoryId, item.Notes, item.IsChecked, item.Id);
             if (updatedRows == 0)
                 throw new KeyNotFoundException($"Shopping List item {item.Id} no longer exists.");
         }

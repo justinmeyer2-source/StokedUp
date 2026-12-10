@@ -27,4 +27,9 @@ public class ShoppingListItemViewModel : BaseViewModel
             IsNotesExpanded = !IsNotesExpanded;
         });
     }
+
+    public void NotifyIsCheckedChanged()
+    {
+        OnPropertyChanged(nameof(Item));
+    }
 }
