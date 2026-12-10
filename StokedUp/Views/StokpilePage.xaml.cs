@@ -36,7 +36,6 @@ public partial class StokpilePage : ContentPage
 
         HeaderAddButton.IsVisible = useCompactLayout;
         FloatingAddButton.IsVisible = !useCompactLayout;
-        HeaderLogo.IsVisible = !useCompactLayout;
         StokpileHeader.Padding = useCompactLayout ? new Thickness(12, 2) : _headerPadding;
         CategoryStrip.Padding = useCompactLayout ? new Thickness(12, 2) : _categoryPadding;
     }

@@ -83,7 +83,7 @@ namespace StokedUp.Data
                 connection.Execute("PRAGMA user_version = 4");
             }
 
-            if(schemaVersion < 5)
+            if (schemaVersion < 5)
             {
                 var columns = connection.GetTableInfo("ShoppingListItems");
 
@@ -410,6 +410,53 @@ namespace StokedUp.Data
 
             item.CategoryId = category.Id;
             item.Category = category.Name;
+        }
+
+        //STOK-406: Retrieve all grocery items from Shopping List
+        public async Task<List<ShoppingListItemTable>> GetShoppingListItemsAsync()
+        {
+            await InitializeAsync();
+
+            var items = await _database!.Table<ShoppingListItemTable>().ToListAsync();
+            var categories = await ReadCategoriesAsync();
+
+            var namesById = categories.ToDictionary(category => category.Id, category => category.Name);
+
+            foreach (var item in items)
+                item.Category = namesById[item.CategoryId];
+
+            return items;
+        }
+
+        // STOK-243: Add Grocery Items to ShoppingList
+        public async Task AddShoppingListItemAsync(ShoppingListItemTable item)
+        {
+            await InitializeAsync();
+            await ResolveCategoryAsync(item);
+            await _database!.InsertAsync(item);
+        }
+
+        // STOK-256: Delete Grocery Items from Shopping List
+        public async Task DeleteShoppingListItemAsync(int id)
+        {
+            await InitializeAsync();
+            await _database!.DeleteAsync<ShoppingListItemTable>(id);
+        }
+
+
+        //STOK-251: Update Existing Shopping List Item
+        public async Task UpdateShoppingListItemAsync(ShoppingListItemTable item)
+        {
+            await InitializeAsync();
+            await ResolveCategoryAsync(item);
+
+            var updatedRows = await _database!.ExecuteAsync("""
+                UPDATE ShoppingListItems
+                SET Name = ?, Quantity = ?, Unit = ?, CategoryId = ?, Notes = ?
+                WHERE Id = ?
+                """, item.Name, item.Quantity, item.Unit, item.CategoryId, item.Notes, item.Id);
+            if (updatedRows == 0)
+                throw new KeyNotFoundException($"Shopping List item {item.Id} no longer exists.");
         }
     }
 }
