@@ -48,7 +48,7 @@ public class CategoryMigrationTests
 
             using var inspector = new SQLiteConnection(path);
             inspector.Execute("PRAGMA foreign_keys = ON");
-            Assert.Equal(4, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(5, inspector.ExecuteScalar<int>("PRAGMA user_version"));
             Assert.DoesNotContain(inspector.GetTableInfo("StokpileItems"), column => column.Name == "Category");
             Assert.Throws<SQLiteException>(() =>
                 inspector.Execute("DELETE FROM Categories WHERE Id = ?", items[0].CategoryId));
@@ -165,7 +165,7 @@ public class CategoryMigrationTests
             Assert.Equal(hasDateAdded ? new[] { 7, 9 } : new[] { 9, 7 }, recentlyAdded.Select(item => item.Id));
 
             using var inspector = new SQLiteConnection(path);
-            Assert.Equal(4, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(5, inspector.ExecuteScalar<int>("PRAGMA user_version"));
             Assert.DoesNotContain(inspector.GetTableInfo("Categories"), column => column.Name == "CategoryType");
             Assert.Equal(0, inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM pragma_foreign_key_check"));
         }
@@ -236,7 +236,7 @@ public class CategoryMigrationTests
             await database.GetCategoriesAsync();
 
             using var inspector = new SQLiteConnection(path);
-            Assert.Equal(4, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(5, inspector.ExecuteScalar<int>("PRAGMA user_version"));
             Assert.Equal(0, inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM Notifications"));
             Assert.Equal(startingVersion == 0 ? 1 : 0,
                 inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM ShoppingListItems"));

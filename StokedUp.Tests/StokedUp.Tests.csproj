@@ -34,6 +34,8 @@
 	<Compile Include="../StokedUp/Models/StokpileItemTable.cs" Link="Models/StokpileItemTable.cs" />
 
 	<Compile Include="../StokedUp/Models/CategoryTable.cs" Link="Models/CategoryTable.cs" />
+
+  <Compile Include="../StokedUp/Models/ShoppingListItemTable.cs" Link="Models/ShoppingListItemTable.cs" />
 	
 	<Compile Include="../StokedUp/Data/LocalDatabase.cs" Link="Data/LocalDatabase.cs" />
     <Compile Include="../StokedUp/Constants/AppKeySettings.cs" Link="Constants/AppKeySettings.cs" />
