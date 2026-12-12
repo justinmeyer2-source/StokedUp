@@ -397,19 +397,32 @@ namespace StokedUp.Data
             return _database!.Table<CategoryTable>().OrderBy(category => category.Id).ToListAsync();
         }
 
-        private async Task ResolveCategoryAsync(StokpileItemTable item)
+        private async Task<(int Id, string Name)> ResolveCategoryAsync(string? categoryName)
         {
-            if (string.IsNullOrWhiteSpace(item.Category))
+            if (string.IsNullOrWhiteSpace(categoryName))
                 throw new InvalidOperationException("Select an existing category.");
 
             var categories = await _database!.QueryAsync<CategoryTable>(
-                "SELECT Id, Name FROM Categories WHERE NameKey = ?", GetCategoryKey(item.Category));
+                "SELECT Id, Name FROM Categories WHERE NameKey = ?", GetCategoryKey(categoryName));
 
             var category = categories.SingleOrDefault()
                 ?? throw new InvalidOperationException("Select an existing category.");
 
-            item.CategoryId = category.Id;
-            item.Category = category.Name;
+            return (category.Id, category.Name);
+        }
+
+        private async Task ResolveCategoryAsync(StokpileItemTable item)
+        {
+            var (id, name) = await ResolveCategoryAsync(item.Category);
+            item.CategoryId = id;
+            item.Category = name;
+        }
+
+        private async Task ResolveCategoryAsync(ShoppingListItemTable item)
+        {
+            var (id, name) = await ResolveCategoryAsync(item.Category);
+            item.CategoryId = id;
+            item.Category = name;
         }
 
         //STOK-406: Retrieve all grocery items from Shopping List
