@@ -156,7 +156,7 @@
                                                     LineBreakMode="WordWrap">
                                             <Label.Triggers>
                                                 <DataTrigger TargetType="Label"
-                                                            Binding="{Binding Item.IsChecked}"
+                                                            Binding="{Binding IsChecked}"
                                                             Value="True">
                                                     <Setter Property="TextDecorations" Value="Strikethrough" />
                                                 </DataTrigger>
