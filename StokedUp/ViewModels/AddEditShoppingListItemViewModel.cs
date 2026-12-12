@@ -253,6 +253,28 @@ public class AddEditShoppingListItemViewModel : BaseViewModel
         {
             if (isAdding)
             {
+                // STOK-269, STOK-270, STOK-271: Check for matching Stokpile items.
+                var matchingItems = await _itemService
+                    .FindMatchingStokpileItemsAsync(input.Name);
+
+                if (matchingItems.Count > 0)
+                {
+                    // STOK-272, STOK-273, STOK-274: Display duplicate warning.
+                    bool confirm = await _dialogs.ConfirmAsync(
+                        "Duplicate Grocery Item",
+                        $"You may already have {matchingItems[0].Name} in your Stokpile. " +
+                        "Would you like to continue adding this item to your Shopping List?",
+                        "Continue",
+                        "Cancel");
+
+                    // STOK-276: Cancel adding the item if the user declines.
+                    if (!confirm)
+                    {
+                        return;
+                    }
+                }
+
+                // STOK-275: Continue adding the item.
                 await _itemService.AddShoppingListItemAsync(input, validation.ParsedQuantity);
                 await _dialogs.AlertAsync("Success", "Item added to Shopping List!");
             }
@@ -270,6 +292,7 @@ public class AddEditShoppingListItemViewModel : BaseViewModel
             ? "Unable to add Shopping List item."
             : "Unable to update Shopping List item.");
     }
+
     private void ClearForm()
     {
         ShoppingListItemName = string.Empty;
