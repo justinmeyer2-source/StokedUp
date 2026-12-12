@@ -158,7 +158,8 @@
                                                 <DataTrigger TargetType="Label"
                                                             Binding="{Binding IsChecked}"
                                                             Value="True">
-                                                    <Setter Property="TextDecorations" Value="Strikethrough" />
+                                                    <Setter Property="TextDecorations" Value="Strikethrough"/>
+                                                    <Setter Property="TextColor" Value="IndianRed"/>
                                                 </DataTrigger>
                                             </Label.Triggers>
                                         </Label>
