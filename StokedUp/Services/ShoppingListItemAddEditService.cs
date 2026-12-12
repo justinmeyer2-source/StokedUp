@@ -40,6 +40,10 @@ public sealed record ShoppingListValidationResult(
 public interface IShoppingListItemService
 {
     ShoppingListValidationResult Validate(ShoppingListItemInput input);
+
+    // STOK-270 and STOK-271: Retrieve matching Stokpile items.
+    Task<List<StokpileItemTable>> FindMatchingStokpileItemsAsync(string name);
+
     Task<ShoppingListItemTable> AddShoppingListItemAsync(ShoppingListItemInput input, double parsedQuantity);
     Task<ShoppingListItemTable> UpdateShoppingListItemAsync(ShoppingListItemTable existingItem, ShoppingListItemInput input, double parsedQuantity);
 }
@@ -104,6 +108,12 @@ public class ShoppingListItemService : IShoppingListItemService
                 ShoppingListValidationField.Notes);
 
         return ShoppingListValidationResult.Success(quantity);
+    }
+
+    // STOK-270 and STOK-271: Check for matching grocery items in Stokpile.
+    public async Task<List<StokpileItemTable>> FindMatchingStokpileItemsAsync(string name)
+    {
+        return await _database.FindMatchingStokpileItemsAsync(name);
     }
 
     public async Task<ShoppingListItemTable> AddShoppingListItemAsync(ShoppingListItemInput input, double parsedQuantity)
