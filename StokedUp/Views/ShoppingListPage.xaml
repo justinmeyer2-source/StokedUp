@@ -141,7 +141,7 @@
                                                                         Path=ToggleCheckedCommand}"
                                                                 CommandParameter="{Binding .}"/>
                                         </Border.GestureRecognizers>
-                                    <CheckBox IsChecked="{Binding Item.IsChecked, Mode=OneWay}"
+                                    <CheckBox IsChecked="{Binding IsChecked, Mode=OneWay}"
                                                 Color="Black"
                                                 InputTransparent="True"/>
                                         </Border>
@@ -150,11 +150,19 @@
                                 <VerticalStackLayout Grid.Column="1"
                                                     Spacing="1"
                                                     VerticalOptions="Start">
-                                             <Label Text="{Binding Item.Name}"
+                                        <Label Text="{Binding Item.Name}"
                                                      FontSize="{OnIdiom Phone=18, Tablet=20}"
                                                     FontAttributes="Bold"
-                                                    LineBreakMode="WordWrap"/>
-                                            <Label Text="{Binding Item.Category}"
+                                                    LineBreakMode="WordWrap">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label"
+                                                            Binding="{Binding Item.IsChecked}"
+                                                            Value="True">
+                                                    <Setter Property="TextDecorations" Value="Strikethrough" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                        <Label Text="{Binding Item.Category}"
                                                     FontSize="14"
                                                     TextColor="#444"/>
                                 </VerticalStackLayout>

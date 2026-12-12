@@ -185,7 +185,7 @@ public class ShoppingListViewModel : MainPagesViewModel
 
         await ExecuteBusyAsync(async () =>
         {
-            itemViewModel.Item.IsChecked = !itemViewModel.Item.IsChecked;
+            itemViewModel.IsChecked = !itemViewModel.IsChecked;
 
             //LocalDatabase needs UpdateShoppingListItemAsync method!!!
             //await _database.UpdateShoppingListItemAsync(itemViewModel.Item);
