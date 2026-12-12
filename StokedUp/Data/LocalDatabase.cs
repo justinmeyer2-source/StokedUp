@@ -424,7 +424,6 @@ namespace StokedUp.Data
             item.CategoryId = id;
             item.Category = name;
         }
-
         //STOK-406: Retrieve all grocery items from Shopping List
         public async Task<List<ShoppingListItemTable>> GetShoppingListItemsAsync()
         {

@@ -58,6 +58,20 @@ public partial class ShoppingListPage : ContentPage
         HideActionMenu();
     }
 
+    private void OnItemCheckBoxChanged(object? sender, CheckedChangedEventArgs e)
+    {
+        if (sender is not CheckBox checkBox ||
+            checkBox.BindingContext is not ShoppingListItemViewModel itemViewModel)
+            return;
+
+        // Avoid re-triggering when LoadItemsAsync populates IsChecked initially
+        if (itemViewModel.Item.IsChecked == e.Value)
+            return;
+
+        if (_viewModel.ToggleCheckedCommand.CanExecute(itemViewModel))
+            _viewModel.ToggleCheckedCommand.Execute(itemViewModel);
+    }
+
     // ===== Action Menu (Edit / Delete) =====
 
     private async void OnItemActionsTapped(object? sender, TappedEventArgs e)
