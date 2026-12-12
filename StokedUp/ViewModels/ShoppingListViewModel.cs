@@ -210,7 +210,7 @@ public class ShoppingListViewModel : MainPagesViewModel
             bool confirm = await _dialogs.ConfirmAsync(
                 "Transfer All",
                 $"Transfer {checkedItems.Count} item(s) to your Stokpile? Keep in mind that " +
-                            $"default expirations will be set for each item based on the category you selected" +
+                            $"default expirations will be set for each item based on the category you selected, " +
                             $"and you will have to change them manually in the Stokpile.",
                 "Transfer",
                 "Cancel");
