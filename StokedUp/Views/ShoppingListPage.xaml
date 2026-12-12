@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:StokedUp.Controls"
              xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
-             x:DataType="viewmodels:ShoppingListViewModel"
+             x:DataType="viewmodels:ShoppingListPageViewModel"
              x:Class="StokedUp.Views.ShoppingListPage"
              Title="Shopping List"
              BackgroundColor="White"
@@ -98,7 +98,7 @@
                    VerticalOptions="Center"
                    TextColor="Gray"/>
 
-            <!--STOKPILE LIST-->
+            <!--SHOPPING LIST-->
             <CollectionView
                 x:Name="ShoppingListItems"
                 Margin="{OnIdiom Phone='12,4,12,8', Tablet='16,6,16,12'}"
@@ -137,7 +137,7 @@
                                                 Padding="0"
                                                 Margin="0,2,0,0">
                                         <Border.GestureRecognizers>
-                                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:ShoppingListViewModel}},
+                                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:ShoppingListPageViewModel}},
                                                                         Path=ToggleCheckedCommand}"
                                                                 CommandParameter="{Binding .}"/>
                                         </Border.GestureRecognizers>

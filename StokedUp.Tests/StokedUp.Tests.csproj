@@ -32,6 +32,8 @@
     <Compile Include="../StokedUp/Services/StokpileSortService.cs" Link="Services/StokpileSortService.cs" />
 	
 	<Compile Include="../StokedUp/Models/StokpileItemTable.cs" Link="Models/StokpileItemTable.cs" />
+	
+	<Compile Include="../StokedUp/Models/ShoppingListItemTable.cs" Link="Models/ShoppingListItemTable.cs" />
 
 	<Compile Include="../StokedUp/Models/CategoryTable.cs" Link="Models/CategoryTable.cs" />
 	

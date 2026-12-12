@@ -109,7 +109,7 @@ public class ShoppingListItemService : IShoppingListItemService
     public async Task<ShoppingListItemTable> AddShoppingListItemAsync(ShoppingListItemInput input, double parsedQuantity)
     {
         var newItem = CreateItem(input, parsedQuantity);
-        //await _database.AddShoppingListItemAsync(newItem); !!!NEED METHOD IN LOCALDATABASE
+        await _database.AddShoppingListItemAsync(newItem);
         return newItem;
     }
 
@@ -120,7 +120,7 @@ public class ShoppingListItemService : IShoppingListItemService
     {
         var updatedItem = CreateItem(input, parsedQuantity);
         updatedItem.Id = existingItem.Id;
-        //await _database.UpdateShoppingListItemAsync(updatedItem); !!!NEED METHOD IN LOCALDATABASE
+        await _database.UpdateShoppingListItemAsync(updatedItem);
 
         existingItem.Name = updatedItem.Name;
         existingItem.Quantity = updatedItem.Quantity;
