@@ -6,7 +6,7 @@ using System.Windows.Input;
 
 namespace StokedUp.ViewModels;
 
-public class ShoppingListViewModel : MainPagesViewModel
+public class ShoppingListPageViewModel : MainPagesViewModel
 {
     private readonly LocalDatabase _database;
     private readonly IDialogService _dialogs;
