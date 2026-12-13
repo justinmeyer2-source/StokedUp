@@ -11,7 +11,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
     private readonly LocalDatabase _database;
     private readonly IDialogService _dialogs;
 
-    //grocery items displayed in Shopping List
+    // Shopping List items displayed in UI
     public ObservableCollection<ShoppingListItemViewModel> ShoppingListItems { get; } = [];
 
     public bool IsShoppingListEmpty => ShoppingListItems.Count == 0;
@@ -38,19 +38,19 @@ public class ShoppingListPageViewModel : MainPagesViewModel
     public string EmptyMessage => "Your Shopping List is empty!";
     
 
-    // STOK-243: Handle adding Shipping List item from the UI
+    // STOK-243: Handle adding Shopping List item from the UI
     public ICommand AddShoppingListItemCommand { get; }
 
-    // STOK-251: Handle editing Shipping List item from the UI
+    // STOK-251: Handle editing Shopping List item from the UI
     public ICommand EditShoppingListItemCommand { get; }
 
-    // STOK-256: Handle deleting Shipping List item from the UI
+    // STOK-256: Handle deleting Shopping List item from the UI
     public ICommand DeleteShoppingListItemCommand { get; }
 
-    // STOK-260: Handle checking whether a Shipping List item is checked off
+    // STOK-260: Handle checking whether a Shopping List item is checked off
     public ICommand ToggleCheckedCommand { get; }
 
-    // STOK-378: Handle transferring all checked off Shipping List items to the Stokpile
+    // STOK-378: Handle transferring all checked off Shopping List items to the Stokpile
     public ICommand TransferAllCommand { get; }
 
     public ICommand RetryLoadCommand { get; }
@@ -101,16 +101,13 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
         await ExecuteBusyAsync(async () =>
         {
-
-
-            //LocalDatabase needs DeleteShoppingListItemAsync method!!!
-            //var items = await _database.GetShoppingListItemsAsync();
+            var items = await _database.GetShoppingListItemsAsync();
 
             ShoppingListItems.Clear();
 
-            //foreach (var item in items)
+            foreach (var item in items)
             {
-               // ShoppingListItems.Add(new ShoppingListItemViewModel(item));
+                ShoppingListItems.Add(new ShoppingListItemViewModel(item));
             }
 
             IfShoppingListChanged();
@@ -130,8 +127,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
     {
         await ExecuteBusyAsync(async () =>
         {
-            //INavigationService needs PushAddEditShoppingListItemPageAsync method!!!
-            //await NavigationService.PushAddEditShoppingListItemPageAsync();
+            await NavigationService.PushAddEditShoppingListItemPageAsync();
         },
         "Unable to open Add Shopping List Item page."); //null value means item being added
     }
@@ -143,8 +139,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
         await ExecuteBusyAsync(async () =>
         {
-            //INavigationService needs PushAddEditShoppingListItemPageAsync method!!!
-            //await NavigationService.PushAddEditShoppingListItemPageAsync(itemViewModel.Item);
+            await NavigationService.PushAddEditShoppingListItemPageAsync(itemViewModel.Item);
         },
         "Unable to open Edit Shopping List Item page."); //existing value means item has data and is being edited
     }
@@ -167,8 +162,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
             if (!confirm)
                 return;
 
-            //LocalDatabase needs DeleteShoppingListItemAsync method!!!
-            //await _database.DeleteShoppingListItemAsync(item.Id);
+            await _database.DeleteShoppingListItemAsync(item.Id);
 
             ShoppingListItems.Remove(itemViewModel);
             IfShoppingListChanged();
@@ -187,8 +181,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
         {
             itemViewModel.IsChecked = !itemViewModel.IsChecked;
 
-            //LocalDatabase needs UpdateShoppingListItemAsync method!!!
-            //await _database.UpdateShoppingListItemAsync(itemViewModel.Item);
+            await _database.UpdateShoppingListItemAsync(itemViewModel.Item);
         },
         "Unable to update item.");
     }
@@ -209,9 +202,9 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
             bool confirm = await _dialogs.ConfirmAsync(
                 "Transfer All",
-                $"Transfer {checkedItems.Count} item(s) to your Stokpile? Keep in mind that " +
-                            $"default expirations will be set for each item based on the category you selected, " +
-                            $"and you will have to change them manually in the Stokpile.",
+                $"Transfer {checkedItems.Count} item(s) to your Stokpile?\n\n" +
+                 "Default expiration dates will be assigned based on each item's category. " +
+                 "You can manually change these dates in your Stokpile.",
                 "Transfer",
                 "Cancel");
 

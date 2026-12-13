@@ -99,6 +99,12 @@ namespace StokedUp.Data
                 connection.Execute("PRAGMA user_version = 5");
             }
 
+            if (schemaVersion < 6)
+            {
+                MigrateShoppingList(connection);
+                connection.Execute("PRAGMA user_version = 6");
+            }
+
             foreach (var name in DefaultCategories)
                 GetOrCreateCategory(connection, name);
         }
@@ -176,7 +182,7 @@ namespace StokedUp.Data
             // Check whether the legacy Shopping List table contains Notes.
             var legacyShoppingListNotes = shoppingListColumns.Any(
                 column => column.Name == "Notes")
-                    ? "COALESCE(Notes, '')"
+                    ? "COALESCE (Notes, '')"
                     : "''";
 
             // The additional-tables branch could create this table before stamping a schema version.
@@ -305,6 +311,39 @@ namespace StokedUp.Data
             connection.Execute("CREATE INDEX IX_StokpileItems_CategoryId ON StokpileItems(CategoryId)");
         }
 
+        private static void MigrateShoppingList(SQLiteConnection connection)
+        {
+            connection.Execute("""
+                CREATE TABLE ShoppingListItems_New (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Name TEXT NOT NULL,
+                    Quantity REAL NOT NULL,
+                    Unit TEXT,
+                    CategoryId INTEGER NOT NULL REFERENCES Categories(Id) ON DELETE RESTRICT,
+                    Notes TEXT,
+                    IsChecked INTEGER NOT NULL DEFAULT 0
+                )
+                """);
+
+            connection.Execute("""
+                INSERT INTO ShoppingListItems_New
+                SELECT Id, Name, Quantity, Unit, CategoryId, COALESCE(Notes, ''), IsChecked
+                FROM ShoppingListItems
+                """);
+
+            connection.Execute("DROP TABLE ShoppingListItems");
+
+            connection.Execute("""
+                ALTER TABLE ShoppingListItems_New
+                RENAME TO ShoppingListItems
+                """);
+
+            connection.Execute("""
+                CREATE INDEX IF NOT EXISTS IX_ShoppingListItems_CategoryId
+                ON ShoppingListItems(CategoryId)
+                """);
+        }
+
         private static string GetCategoryKey(string name) => name.Trim().ToUpperInvariant();
 
         private static CategoryTable GetOrCreateCategory(SQLiteConnection connection, string name)
@@ -424,6 +463,7 @@ namespace StokedUp.Data
             item.CategoryId = id;
             item.Category = name;
         }
+
         //STOK-406: Retrieve all grocery items from Shopping List
         public async Task<List<ShoppingListItemTable>> GetShoppingListItemsAsync()
         {
@@ -467,6 +507,7 @@ namespace StokedUp.Data
                 SET Name = ?, Quantity = ?, Unit = ?, CategoryId = ?, Notes = ?, IsChecked = ?
                 WHERE Id = ?
                 """, item.Name, item.Quantity, item.Unit, item.CategoryId, item.Notes, item.IsChecked, item.Id);
+
             if (updatedRows == 0)
                 throw new KeyNotFoundException($"Shopping List item {item.Id} no longer exists.");
         }

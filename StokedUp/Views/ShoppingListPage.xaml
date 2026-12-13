@@ -98,7 +98,6 @@
                    VerticalOptions="Center"
                    TextColor="Gray"/>
 
-            <!--STOKPILE LIST-->
             <CollectionView
                 x:Name="ShoppingListItems"
                 Margin="{OnIdiom Phone='12,4,12,8', Tablet='16,6,16,12'}"
@@ -137,7 +136,7 @@
                                                 Padding="0"
                                                 Margin="0,2,0,0">
                                         <Border.GestureRecognizers>
-                                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:ShoppingListViewModel}},
+                                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:ShoppingListPageViewModel}},
                                                                         Path=ToggleCheckedCommand}"
                                                                 CommandParameter="{Binding .}"/>
                                         </Border.GestureRecognizers>
@@ -168,7 +167,7 @@
                                                     TextColor="#444"/>
                                 </VerticalStackLayout>
 
-                                <!--RIGHT-->
+                                    <!--RIGHT-->
                                 <Grid Grid.Column="2"
                                     VerticalOptions="Fill"
                                     RowDefinitions="Auto,*">

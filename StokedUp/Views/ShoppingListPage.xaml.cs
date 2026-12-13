@@ -9,7 +9,7 @@ public partial class ShoppingListPage : ContentPage
 
     private ShoppingListItemViewModel? _activeMenuItem;
 
-    public ShoppingListPage(ShoppingListViewModel viewModel)
+    public ShoppingListPage(ShoppingListPageViewModel viewModel)
     {
         InitializeComponent();
 
@@ -56,6 +56,20 @@ public partial class ShoppingListPage : ContentPage
     {
         base.OnDisappearing();
         HideActionMenu();
+    }
+
+    private void OnItemCheckBoxChanged(object? sender, CheckedChangedEventArgs e)
+    {
+        if (sender is not CheckBox checkBox ||
+           checkBox.BindingContext is not ShoppingListItemViewModel itemViewModel)
+            return;
+
+        // Avoid re-triggering when LoadItemsAsync populates IsChecked initially
+        if (itemViewModel.Item.IsChecked == e.Value)
+            return;
+
+        if (_viewModel.ToggleCheckedCommand.CanExecute(itemViewModel))
+            _viewModel.ToggleCheckedCommand.Execute(itemViewModel);
     }
 
     // ===== Action Menu (Edit / Delete) =====

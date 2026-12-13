@@ -48,7 +48,7 @@ public class CategoryMigrationTests
 
             using var inspector = new SQLiteConnection(path);
             inspector.Execute("PRAGMA foreign_keys = ON");
-            Assert.Equal(4, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(6, inspector.ExecuteScalar<int>("PRAGMA user_version"));
             Assert.DoesNotContain(inspector.GetTableInfo("StokpileItems"), column => column.Name == "Category");
             Assert.Throws<SQLiteException>(() =>
                 inspector.Execute("DELETE FROM Categories WHERE Id = ?", items[0].CategoryId));
@@ -165,7 +165,7 @@ public class CategoryMigrationTests
             Assert.Equal(hasDateAdded ? new[] { 7, 9 } : new[] { 9, 7 }, recentlyAdded.Select(item => item.Id));
 
             using var inspector = new SQLiteConnection(path);
-            Assert.Equal(4, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(6, inspector.ExecuteScalar<int>("PRAGMA user_version"));
             Assert.DoesNotContain(inspector.GetTableInfo("Categories"), column => column.Name == "CategoryType");
             Assert.Equal(0, inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM pragma_foreign_key_check"));
         }
@@ -178,8 +178,12 @@ public class CategoryMigrationTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData(3)]
     [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
     public async Task PageTablesAreAvailableAfterInitialization(int? startingVersion)
     {
         var path = Path.Combine(Path.GetTempPath(), $"stokedup-{Guid.NewGuid():N}.db3");
@@ -211,8 +215,8 @@ public class CategoryMigrationTests
                 else
                 {
                     previous.Execute("""
-                        INSERT INTO ShoppingListItems (Id, Name, Quantity, CategoryId, IsChecked)
-                        SELECT 17, 'Eggs', 2, Id, 1 FROM Categories WHERE NameKey = 'DAIRY'
+                        INSERT INTO ShoppingListItems (Id, Name, Quantity, CategoryId, Notes, IsChecked)
+                        SELECT 17, 'Eggs', 2, Id, '', 1 FROM Categories WHERE NameKey = 'DAIRY'
                         """);
                     previous.Execute("UPDATE AppSettings SET SettingValue = 'false' WHERE SettingKey = ?",
                         AppSettingKeys.ExpirationAlertsEnabled);
@@ -236,29 +240,73 @@ public class CategoryMigrationTests
             await database.GetCategoriesAsync();
 
             using var inspector = new SQLiteConnection(path);
-            Assert.Equal(4, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(6, inspector.ExecuteScalar<int>("PRAGMA user_version"));
             Assert.Equal(0, inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM Notifications"));
-            Assert.Equal(startingVersion == 0 ? 1 : 0,
+            int expectedShoppingListCount =
+                startingVersion is null or 3 ? 0 : 1;
+
+            Assert.Equal(expectedShoppingListCount,
                 inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM ShoppingListItems"));
-            if (startingVersion == 0)
+
+            if (expectedShoppingListCount == 1)
             {
                 Assert.Equal(1, inspector.ExecuteScalar<int>("""
-                    SELECT COUNT(*) FROM ShoppingListItems AS item
-                    JOIN Categories AS category ON category.Id = item.CategoryId
-                    WHERE item.Id = 17 AND item.IsChecked = 1 AND category.Name = 'Dairy'
-                    """));
+                        SELECT COUNT(*)
+                        FROM ShoppingListItems AS item
+                        JOIN Categories AS category
+                            ON category.Id = item.CategoryId
+                        WHERE item.Id = 17
+                        AND item.Name = 'Eggs'
+                        AND item.IsChecked = 1
+                        AND category.Name = 'Dairy'
+                        """));
+
+                Assert.Equal("Eggs", inspector.ExecuteScalar<string>(
+                        "SELECT Name FROM ShoppingListItems WHERE Id = 17"));
+
+                Assert.Equal(1, inspector.ExecuteScalar<int>(
+                        "SELECT IsChecked FROM ShoppingListItems WHERE Id = 17"));
+
+                Assert.Equal("", inspector.ExecuteScalar<string>(
+                        "SELECT Notes FROM ShoppingListItems WHERE Id = 17"));
             }
 
+            // Verify the Shopping List category index exists.
             Assert.Equal(1, inspector.ExecuteScalar<int>("""
-                SELECT COUNT(*) FROM sqlite_master
-                WHERE type = 'index' AND name = 'IX_ShoppingListItems_CategoryId'
-                """));
+                    SELECT COUNT(*)
+                    FROM sqlite_master
+                    WHERE type = 'index'
+                    AND name = 'IX_ShoppingListItems_CategoryId'
+                    """));
+
+            // Verify default application settings exist.
             Assert.Equal(2, inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM AppSettings"));
-            Assert.Equal(startingVersion == 0 ? "false" : "true", inspector.ExecuteScalar<string>(
-                "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?", AppSettingKeys.ExpirationAlertsEnabled));
+
+            string expectedExpirationSetting =
+                startingVersion.HasValue && startingVersion != 3
+                    ? "false"
+                    : "true";
+
+            Assert.Equal(expectedExpirationSetting, inspector.ExecuteScalar<string>(
+                    "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",
+                    AppSettingKeys.ExpirationAlertsEnabled));
+
             Assert.Equal("5", inspector.ExecuteScalar<string>(
-                "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?", AppSettingKeys.ExpirationAlertDaysBefore));
-            Assert.Equal(0, inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM pragma_foreign_key_check"));
+                    "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",
+                    AppSettingKeys.ExpirationAlertDaysBefore));
+
+            // Verify the Shopping List foreign key references Categories.
+            Assert.Equal(1, inspector.ExecuteScalar<int>("""
+                    SELECT COUNT(*)
+                    FROM pragma_foreign_key_list('ShoppingListItems')
+                    WHERE "table" = 'Categories'
+                    AND "from" = 'CategoryId'
+                    AND "to" = 'Id'
+                    """));
+
+            // Verify there are no foreign key violations.
+            Assert.Equal(0, inspector.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM pragma_foreign_key_check"));
         }
         finally
         {
