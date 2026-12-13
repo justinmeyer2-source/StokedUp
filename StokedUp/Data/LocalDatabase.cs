@@ -403,7 +403,7 @@ namespace StokedUp.Data
             // DateAdded is assigned when an item is inserted.
             var updatedRows = await _database!.ExecuteAsync("""
                 UPDATE StokpileItems
-                SET Name = ?, Quantity = ?, Unit = ?, CategoryId = ?, ExpirationDate = ?, Notes = ?
+                SET Name = ?, Quantity = ?, Unit = ?, CategoryId = ?, ExpirationDate = ?, Notes = ?,
                 WHERE Id = ?
                 """, item.Name, item.Quantity, item.Unit, item.CategoryId, item.ExpirationDate.Ticks, item.Notes, item.Id);
             if (updatedRows == 0)
