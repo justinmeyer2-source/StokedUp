@@ -4,12 +4,12 @@ namespace StokedUp.Views;
 
 public partial class ShoppingListPage : ContentPage
 {
-    private readonly ShoppingListViewModel _viewModel;
+    private readonly ShoppingListPageViewModel _viewModel;
     private readonly Thickness _headerPadding;
 
     private ShoppingListItemViewModel? _activeMenuItem;
 
-    public ShoppingListPage(ShoppingListViewModel viewModel)
+    public ShoppingListPage(ShoppingListPageViewModel viewModel)
     {
         InitializeComponent();
 
@@ -61,7 +61,7 @@ public partial class ShoppingListPage : ContentPage
     private void OnItemCheckBoxChanged(object? sender, CheckedChangedEventArgs e)
     {
         if (sender is not CheckBox checkBox ||
-            checkBox.BindingContext is not ShoppingListItemViewModel itemViewModel)
+           checkBox.BindingContext is not ShoppingListItemViewModel itemViewModel)
             return;
 
         // Avoid re-triggering when LoadItemsAsync populates IsChecked initially
