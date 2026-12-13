@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:StokedUp.Controls"
              xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
-             x:DataType="viewmodels:ShoppingListViewModel"
+             x:DataType="viewmodels:ShoppingListPageViewModel"
              x:Class="StokedUp.Views.ShoppingListPage"
              Title="Shopping List"
              BackgroundColor="White"
