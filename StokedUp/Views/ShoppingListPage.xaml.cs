@@ -4,7 +4,7 @@ namespace StokedUp.Views;
 
 public partial class ShoppingListPage : ContentPage
 {
-    private readonly ShoppingListViewModel _viewModel;
+    private readonly ShoppingListPageViewModel _viewModel;
     private readonly Thickness _headerPadding;
 
     private ShoppingListItemViewModel? _activeMenuItem;
