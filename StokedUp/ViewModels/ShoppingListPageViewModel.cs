@@ -211,6 +211,9 @@ public class ShoppingListPageViewModel : MainPagesViewModel
             if (!confirm)
                 return;
 
+            // TO DO: Implement actual transfer logic in LocalDatabase
+            // (create Stokpile items + delete from Shopping List)
+
             await _dialogs.AlertAsync("Transferred", "Selected items were moved to your Stokpile.");
             await LoadItemsAsync();
         },
