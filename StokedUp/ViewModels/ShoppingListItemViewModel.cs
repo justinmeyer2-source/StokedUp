@@ -28,8 +28,16 @@ public class ShoppingListItemViewModel : BaseViewModel
         });
     }
 
-    public void NotifyIsCheckedChanged()
+    public bool IsChecked
     {
-        OnPropertyChanged(nameof(Item));
+        get => Item.IsChecked;
+        set
+        {
+            if (Item.IsChecked == value)
+                return;
+
+            Item.IsChecked = value;
+            OnPropertyChanged();
+        }
     }
 }

@@ -179,7 +179,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
         await ExecuteBusyAsync(async () =>
         {
-            itemViewModel.Item.IsChecked = !itemViewModel.Item.IsChecked;
+            itemViewModel.IsChecked = !itemViewModel.IsChecked;
 
             await _database.UpdateShoppingListItemAsync(itemViewModel.Item);
         },
@@ -202,7 +202,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
             bool confirm = await _dialogs.ConfirmAsync(
                 "Transfer All",
-                $"Transfer {checkedItems.Count} item(s) to your Stokpile? " +
+                $"Transfer {checkedItems.Count} item(s) to your Stokpile?\n\n" +
                  "Default expiration dates will be assigned based on each item's category. " +
                  "You can manually change these dates in your Stokpile.",
                 "Transfer",

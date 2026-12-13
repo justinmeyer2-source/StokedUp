@@ -61,7 +61,7 @@ public partial class ShoppingListPage : ContentPage
     private void OnItemCheckBoxChanged(object? sender, CheckedChangedEventArgs e)
     {
         if (sender is not CheckBox checkBox ||
-            checkBox.BindingContext is not ShoppingListItemViewModel itemViewModel)
+           checkBox.BindingContext is not ShoppingListItemViewModel itemViewModel)
             return;
 
         // Avoid re-triggering when LoadItemsAsync populates IsChecked initially

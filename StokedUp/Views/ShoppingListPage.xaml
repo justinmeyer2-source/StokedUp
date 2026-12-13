@@ -98,7 +98,6 @@
                    VerticalOptions="Center"
                    TextColor="Gray"/>
 
-            <!--SHOPPING LIST-->
             <CollectionView
                 x:Name="ShoppingListItems"
                 Margin="{OnIdiom Phone='12,4,12,8', Tablet='16,6,16,12'}"
@@ -141,7 +140,7 @@
                                                                         Path=ToggleCheckedCommand}"
                                                                 CommandParameter="{Binding .}"/>
                                         </Border.GestureRecognizers>
-                                    <CheckBox IsChecked="{Binding Item.IsChecked, Mode=OneWay}"
+                                    <CheckBox IsChecked="{Binding IsChecked, Mode=OneWay}"
                                                 Color="Black"
                                                 InputTransparent="True"/>
                                         </Border>
@@ -151,15 +150,24 @@
                                                     Spacing="1"
                                                     VerticalOptions="Start">
                                              <Label Text="{Binding Item.Name}"
-                                                     FontSize="{OnIdiom Phone=18, Tablet=20}"
+                                                    FontSize="{OnIdiom Phone=18, Tablet=20}"
                                                     FontAttributes="Bold"
-                                                    LineBreakMode="WordWrap"/>
+                                                    LineBreakMode="WordWrap">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label"
+                                                                    Binding="{Binding IsChecked}"
+                                                                    Value="True">
+                                                        <Setter Property="TextDecorations" Value="Strikethrough"/>
+                                                        <Setter Property="TextColor" Value="IndianRed"/>
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                              </Label>
                                             <Label Text="{Binding Item.Category}"
-                                                    FontSize="14"
-                                                    TextColor="#444"/>
+                                                        FontSize="14"
+                                                        TextColor="#444"/>
                                 </VerticalStackLayout>
 
-                                <!--RIGHT-->
+                                    <!--RIGHT-->
                                 <Grid Grid.Column="2"
                                     VerticalOptions="Fill"
                                     RowDefinitions="Auto,*">
