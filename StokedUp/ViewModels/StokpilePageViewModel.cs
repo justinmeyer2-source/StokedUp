@@ -292,7 +292,8 @@ public class StokpilePageViewModel : MainPagesViewModel
         "Unable to open Edit Stokpile Item page."); //existing value means item has data and is being edited
     }
 
-    private async Task DeleteStokpileItemAsync(StokpileItemViewModel? itemViewModel)
+    private async Task DeleteStokpileItemAsync(
+        StokpileItemViewModel? itemViewModel)
     {
         if (itemViewModel == null)
             return;
@@ -300,6 +301,7 @@ public class StokpilePageViewModel : MainPagesViewModel
         await ExecuteBusyAsync(
             async () =>
             {
+                // STOK-326: Identify the Stokpile item selected for deletion.
                 StokpileItemTable item = itemViewModel.Item;
 
                 // Confirm deletion.
@@ -312,18 +314,54 @@ public class StokpilePageViewModel : MainPagesViewModel
                 if (!confirm)
                     return;
 
-                //delete from database
-                await _database.DeleteStokpileItemAsync(item.Id);
+                // STOK-327: Ask whether to move the item to the Shopping List.
+                bool moveToShoppingList = await _dialogs.ConfirmAsync(
+                    "Move to Shopping List?",
+                    $"Would you like to add {item.Name} to your Shopping List before removing it from your Stokpile?",
+                    "Yes",
+                    "No");
 
-                // STOK-227, STOK-228, STOK-235: Keep the complete collection synchronized after deleting an item.
+                bool itemTransferred = false;
+
+                if (moveToShoppingList)
+                {
+                    // STOK-328, STOK-329, STOK-331:
+                    // Transfer the item without creating duplicates.
+                    itemTransferred = await _database
+                        .MoveStokpileItemToShoppingListAsync(item.Id);
+                }
+                else
+                {
+                    // Delete without transferring.
+                    await _database.DeleteStokpileItemAsync(item.Id);
+                }
+
+                // STOK-227, STOK-228, STOK-235, STOK-332:
+                // Keep the complete collection synchronized.
                 _allStokpileItems.Remove(itemViewModel);
                 ApplyFilterAndSort();
 
-                await _dialogs.AlertAsync(
-                    "Deleted",
-                    "Grocery item removed from your Stokpile.");
+                if (moveToShoppingList && itemTransferred)
+                {
+                    await _dialogs.AlertAsync(
+                        "Transferred",
+                        $"{item.Name} was moved to your Shopping List.");
+                }
+                else if (moveToShoppingList)
+                {
+                    // STOK-331: Inform the user that the item already exists.
+                    await _dialogs.AlertAsync(
+                        "Item Already Exists",
+                        $"{item.Name} is already on your Shopping List. " +
+                        "The existing Shopping List item was kept, and the item was removed from your Stokpile.");
+                }
+                else
+                {
+                    await _dialogs.AlertAsync(
+                        "Deleted",
+                        "Grocery item removed from your Stokpile.");
+                }
             },
-            "Unable to delete grocery item.");
+            "Unable to delete or transfer grocery item.");
     }
-
 }
