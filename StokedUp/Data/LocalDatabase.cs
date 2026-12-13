@@ -415,6 +415,60 @@ namespace StokedUp.Data
             await _database!.DeleteAsync<StokpileItemTable>(id);
         }
 
+        // STOK-328, STOK-329, STOK-331:
+        // Transfer a Stokpile item to the Shopping List without creating duplicates.
+        public async Task<bool> MoveStokpileItemToShoppingListAsync(int id)
+        {
+            await InitializeAsync();
+
+            bool itemTransferred = false;
+
+            await _database!.RunInTransactionAsync(connection =>
+            {
+                // Retrieve the original Stokpile item.
+                var item = connection.Find<StokpileItemTable>(id)
+                    ?? throw new KeyNotFoundException(
+                        $"Stokpile item {id} no longer exists.");
+
+                // STOK-331: Check for an existing Shopping List item.
+                var matchingItems = connection.Query<ShoppingListItemTable>(
+                    """
+                    SELECT *
+                    FROM ShoppingListItems
+                    WHERE TRIM(Name) = ? COLLATE NOCASE
+                    """, item.Name.Trim());
+
+                if (matchingItems.Count == 0)
+                {
+                    // STOK-328: Preserve the grocery item's information.
+                    var shoppingListItem = new ShoppingListItemTable
+                    {
+                        Name = item.Name,
+                        Quantity = item.Quantity,
+                        Unit = item.Unit,
+                        CategoryId = item.CategoryId,
+                        Notes = item.Notes,
+                        IsChecked = false
+                    };
+
+                    // STOK-329: Save the item to the Shopping List.
+                    connection.Insert(shoppingListItem);
+
+                    itemTransferred = true;
+                }
+
+                // Remove the original item from Stokpile.
+                int deletedRows = connection.Delete<StokpileItemTable>(id);
+
+                if (deletedRows == 0)
+                {
+                    throw new KeyNotFoundException(
+                        $"Stokpile item {id} could not be deleted.");
+                }
+            });
+
+            return itemTransferred;
+        }
 
         //STOK-164: Update Existing Stokpile Item
         public async Task UpdateStokpileItemAsync(StokpileItemTable item)
