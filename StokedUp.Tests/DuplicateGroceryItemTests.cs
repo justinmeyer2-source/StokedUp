@@ -1,0 +1,224 @@
+
+using StokedUp.Data;
+using StokedUp.Models;
+using StokedUp.Services;
+
+namespace StokedUp.Tests;
+
+public class DuplicateGroceryItemTests : IAsyncLifetime
+{
+    private readonly string _tempDbPath;
+    private readonly LocalDatabase _database;
+    private readonly ShoppingListItemService _service;
+
+    public DuplicateGroceryItemTests()
+    {
+        _tempDbPath = Path.Combine(
+            Path.GetTempPath(),
+            $"stokedup_duplicate_test_{Guid.NewGuid():N}.db3");
+
+        _database = new LocalDatabase(_tempDbPath);
+        _service = new ShoppingListItemService(_database);
+    }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        await _database.CloseAsync();
+
+        if (File.Exists(_tempDbPath))
+        {
+            File.Delete(_tempDbPath);
+        }
+    }
+
+    private async Task<StokpileItemTable> AddStokpileItemAsync(
+        string name)
+    {
+        var item = new StokpileItemTable
+        {
+            Name = name,
+            Quantity = 1,
+            Unit = "count",
+            Category = "Dairy",
+            ExpirationDate = DateTime.Today.AddDays(7)
+        };
+
+        await _database.AddStokpileItemAsync(item);
+
+        return item;
+    }
+
+    // STOK-277: Verify that an exact grocery item name is detected.
+    [Fact]
+    public async Task FindMatchingStokpileItemsAsync_ExactName_ReturnsMatch()
+    {
+        // Arrange
+        var existing = await AddStokpileItemAsync("Milk");
+
+        // Act
+        var matches = await _database
+            .FindMatchingStokpileItemsAsync("Milk");
+
+        // Assert
+        var match = Assert.Single(matches);
+
+        Assert.Equal(existing.Id, match.Id);
+        Assert.Equal("Milk", match.Name);
+    }
+
+    // STOK-277: Verify that matching ignores capitalization.
+    [Theory]
+    [InlineData("MILK")]
+    [InlineData("milk")]
+    [InlineData("MiLk")]
+    public async Task FindMatchingStokpileItemsAsync_DifferentCase_ReturnsMatch(
+        string enteredName)
+    {
+        await AddStokpileItemAsync("Milk");
+
+        var matches = await _database
+            .FindMatchingStokpileItemsAsync(enteredName);
+
+        var match = Assert.Single(matches);
+
+        Assert.Equal("Milk", match.Name);
+    }
+
+    // STOK-277: Verify that surrounding spaces are ignored.
+    [Theory]
+    [InlineData(" Milk", "Milk")]
+    [InlineData("Milk ", "Milk")]
+    [InlineData("  Milk  ", "Milk")]
+    [InlineData("Milk", "  Milk  ")]
+    public async Task FindMatchingStokpileItemsAsync_SurroundingSpaces_ReturnsMatch(
+        string enteredName,
+        string storedName)
+    {
+        var existing = await AddStokpileItemAsync(storedName);
+
+        var matches = await _database
+            .FindMatchingStokpileItemsAsync(enteredName);
+
+        var match = Assert.Single(matches);
+
+        Assert.Equal(existing.Id, match.Id);
+    }
+
+    // STOK-277: Verify that unrelated grocery items are not detected.
+    [Fact]
+    public async Task FindMatchingStokpileItemsAsync_DifferentName_ReturnsEmpty()
+    {
+        await AddStokpileItemAsync("Milk");
+
+        var matches = await _database
+            .FindMatchingStokpileItemsAsync("Bread");
+
+        Assert.Empty(matches);
+    }
+
+    // STOK-277: Verify that duplicate detection requires exact names.
+    [Theory]
+    [InlineData("Almond Milk")]
+    [InlineData("Chocolate Milk")]
+    [InlineData("One gallon of milk")]
+    [InlineData("Milkshake")]
+    public async Task FindMatchingStokpileItemsAsync_PartialName_ReturnsEmpty(
+        string enteredName)
+    {
+        await AddStokpileItemAsync("Milk");
+
+        var matches = await _database
+            .FindMatchingStokpileItemsAsync(enteredName);
+
+        Assert.Empty(matches);
+    }
+
+    // STOK-277: Verify that invalid item names return no matches.
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("   ")]
+    public async Task FindMatchingStokpileItemsAsync_EmptyName_ReturnsEmpty(
+        string enteredName)
+    {
+        await AddStokpileItemAsync("Milk");
+
+        var matches = await _database
+            .FindMatchingStokpileItemsAsync(enteredName);
+
+        Assert.Empty(matches);
+    }
+
+    // STOK-277: Verify that all matching grocery items are returned.
+    [Fact]
+    public async Task FindMatchingStokpileItemsAsync_MultipleMatches_ReturnsAll()
+    {
+        var first = await AddStokpileItemAsync("Milk");
+        var second = await AddStokpileItemAsync("MILK");
+
+        await AddStokpileItemAsync("Eggs");
+
+        var matches = await _database
+            .FindMatchingStokpileItemsAsync("milk");
+
+        Assert.Equal(2, matches.Count);
+
+        Assert.Contains(matches, item => item.Id == first.Id);
+        Assert.Contains(matches, item => item.Id == second.Id);
+    }
+
+    // STOK-277: Verify that names containing apostrophes are handled.
+    [Fact]
+    public async Task FindMatchingStokpileItemsAsync_Apostrophe_ReturnsMatch()
+    {
+        var existing = await AddStokpileItemAsync("Cow's Milk");
+
+        var matches = await _database
+            .FindMatchingStokpileItemsAsync("Cow's Milk");
+
+        var match = Assert.Single(matches);
+
+        Assert.Equal(existing.Id, match.Id);
+        Assert.Equal("Cow's Milk", match.Name);
+    }
+
+    // STOK-277: Verify that an empty Stokpile returns no matches.
+    [Fact]
+    public async Task FindMatchingStokpileItemsAsync_EmptyStokpile_ReturnsEmpty()
+    {
+        var matches = await _database
+            .FindMatchingStokpileItemsAsync("Milk");
+
+        Assert.Empty(matches);
+    }
+
+    // STOK-277: Verify that the Shopping List service returns duplicates.
+    [Fact]
+    public async Task ShoppingListService_DuplicateExists_ReturnsMatch()
+    {
+        var existing = await AddStokpileItemAsync("Milk");
+
+        var matches = await _service
+            .FindMatchingStokpileItemsAsync("milk");
+
+        var match = Assert.Single(matches);
+
+        Assert.Equal(existing.Id, match.Id);
+        Assert.Equal("Milk", match.Name);
+    }
+
+    // STOK-277: Verify that the Shopping List service handles no matches.
+    [Fact]
+    public async Task ShoppingListService_NoDuplicate_ReturnsEmpty()
+    {
+        await AddStokpileItemAsync("Milk");
+
+        var matches = await _service
+            .FindMatchingStokpileItemsAsync("Bread");
+
+        Assert.Empty(matches);
+    }
+
+}

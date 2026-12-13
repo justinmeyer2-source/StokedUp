@@ -374,9 +374,30 @@ namespace StokedUp.Data
             var namesById = categories.ToDictionary(category => category.Id, category => category.Name);
 
             foreach (var item in items)
+            {
                 item.Category = namesById[item.CategoryId];
+            }
 
             return items;
+        }
+
+        // STOK-270: Query Stokpile for existing grocery items by name.
+        // STOK-271: Identify matching grocery items.
+        public async Task<List<StokpileItemTable>> FindMatchingStokpileItemsAsync(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return new List<StokpileItemTable>();
+            }
+
+            await InitializeAsync();
+
+            return await _database!.QueryAsync<StokpileItemTable>(
+                """
+                SELECT *
+                FROM StokpileItems
+                WHERE TRIM(Name) = ? COLLATE NOCASE
+                """, name.Trim());
         }
 
         // STOK-163: Add Grocery Items to Stokpile
