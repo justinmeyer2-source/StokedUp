@@ -182,7 +182,7 @@ namespace StokedUp.Data
             // Check whether the legacy Shopping List table contains Notes.
             var legacyShoppingListNotes = shoppingListColumns.Any(
                 column => column.Name == "Notes")
-                    ? "COALESCE(Notes, '')"
+                    ? "COALESCE (Notes, '')"
                     : "''";
 
             // The additional-tables branch could create this table before stamping a schema version.
@@ -327,7 +327,7 @@ namespace StokedUp.Data
 
             connection.Execute("""
                 INSERT INTO ShoppingListItems_New
-                SELECT Id, Name, Quantity, Unit, CategoryId, Notes, IsChecked
+                SELECT Id, Name, Quantity, Unit, CategoryId, COALESCE(Notes, ''), IsChecked
                 FROM ShoppingListItems
                 """);
 
