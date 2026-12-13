@@ -370,7 +370,7 @@ namespace StokedUp.Data
 
             var items = await _database!.Table<StokpileItemTable>().ToListAsync();
             var categories = await ReadCategoriesAsync();
-            
+
             var namesById = categories.ToDictionary(category => category.Id, category => category.Name);
 
             foreach (var item in items)
