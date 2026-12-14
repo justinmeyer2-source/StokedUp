@@ -116,6 +116,7 @@ public class ShoppingListItemService : IShoppingListItemService
         return await _database.FindMatchingStokpileItemsAsync(name);
     }
 
+    //STOK-172: Add Grocery Items to Shopping List
     public async Task<ShoppingListItemTable> AddShoppingListItemAsync(ShoppingListItemInput input, double parsedQuantity)
     {
         var newItem = CreateItem(input, parsedQuantity);
@@ -123,6 +124,7 @@ public class ShoppingListItemService : IShoppingListItemService
         return newItem;
     }
 
+    //STOK-173: Edit Grocery Items on Shopping List
     public async Task<ShoppingListItemTable> UpdateShoppingListItemAsync(
         ShoppingListItemTable existingItem,
         ShoppingListItemInput input,

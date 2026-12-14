@@ -144,6 +144,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
         "Unable to open Edit Shopping List Item page."); //existing value means item has data and is being edited
     }
 
+    // STOK-174: Delete Grocery Items from Shopping List
     private async Task DeleteItemAsync(ShoppingListItemViewModel? itemViewModel)
     {
         if (itemViewModel == null)

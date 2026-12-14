@@ -136,4 +136,76 @@ public class LocalDatabaseTests : IAsyncLifetime
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => _database.AddStokpileItemAsync(item));
     }
+
+    [Fact]
+    public async Task AddAndGetShoppingListItems_RoundTripsCorrectly()
+    {
+        var item = new ShoppingListItemTable
+        {
+            Name = "Non-Fat Yogurt",
+            Quantity = 1,
+            Unit = "tub",
+            Category = "Dairy",
+            Notes = "Plain",
+            IsChecked = false
+        };
+
+        await _database.AddShoppingListItemAsync(item);
+        Assert.True(item.Id > 0);
+
+        var loaded = await _database.GetShoppingListItemsAsync();
+        var saved = Assert.Single(loaded);
+
+        Assert.Equal(item.Id, saved.Id);
+        Assert.Equal("Non-Fat Yogurt", saved.Name);
+        Assert.Equal(1, saved.Quantity);
+        Assert.Equal("tub", saved.Unit);
+        Assert.Equal("Dairy", saved.Category);
+        Assert.Equal("Plain", saved.Notes);
+        Assert.False(saved.IsChecked);
+        Assert.True(saved.CategoryId > 0);
+    }
+
+    [Fact]
+    public async Task DeleteShoppingListItemAsync_RemovesOnlyTarget()
+    {
+        var a = new ShoppingListItemTable
+        {
+            Name = "Bread",
+            Quantity = 1,
+            Unit = "loaf",
+            Category = "Grain",
+        };
+        var b = new ShoppingListItemTable
+        {
+            Name = "Cheese",
+            Quantity = 12,
+            Unit = "oz",
+            Category = "Dairy",
+        };
+
+        await _database.AddShoppingListItemAsync(a);
+        await _database.AddShoppingListItemAsync(b);
+
+        await _database.DeleteShoppingListItemAsync(a.Id);
+
+        var remaining = await _database.GetShoppingListItemsAsync();
+        var only = Assert.Single(remaining);
+        Assert.Equal(b.Id, only.Id);
+        Assert.Equal("Cheese", only.Name);
+    }
+
+    [Fact]
+    public async Task AddShoppingListItemAsync_EmptyCategory_Throws()
+    {
+        var item = new ShoppingListItemTable
+        {
+            Name = "Mystery Item",
+            Quantity = 1,
+            Category = "   ",
+        };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _database.AddShoppingListItemAsync(item));
+    }
 }
