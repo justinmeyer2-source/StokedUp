@@ -247,41 +247,64 @@ public class AddEditShoppingListItemViewModel : BaseViewModel
 
             return;
         }
+
         bool isAdding = _shoppingListItemEdit == null;
+
+        // STOK-176: Detect when an existing item's name changes.
+        bool isNameChanged = !isAdding &&
+            !string.Equals(
+                _shoppingListItemEdit!.Name.Trim(),
+                input.Name.Trim(),
+                StringComparison.OrdinalIgnoreCase);
 
         await ExecuteBusyAsync(async () =>
         {
-            if (isAdding)
+            // STOK-176: Check for duplicates when adding or renaming an item.
+            if (isAdding || isNameChanged)
             {
-                // STOK-269, STOK-270, STOK-271: Check for matching Stokpile items.
+                // STOK-269, STOK-270, STOK-271:
+                // Check for matching Stokpile items.
                 var matchingItems = await _itemService
                     .FindMatchingStokpileItemsAsync(input.Name);
 
                 if (matchingItems.Count > 0)
                 {
-                    // STOK-272, STOK-273, STOK-274: Display duplicate warning.
+                    string action = isAdding ? "adding" : "updating";
+
+                    // STOK-272, STOK-273, STOK-274:
+                    // Display duplicate warning.
                     bool confirm = await _dialogs.ConfirmAsync(
                         "Duplicate Grocery Item",
                         $"You may already have {matchingItems[0].Name} in your Stokpile. " +
-                        "Would you like to continue adding this item to your Shopping List?",
+                        $"Would you like to continue {action} this item in your Shopping List?",
                         "Continue",
                         "Cancel");
 
-                    // STOK-276: Cancel adding the item if the user declines.
+                    // STOK-276: Cancel saving if the user declines.
                     if (!confirm)
                     {
                         return;
                     }
                 }
+            }
 
+            if (isAdding)
+            {
                 // STOK-275: Continue adding the item.
-                await _itemService.AddShoppingListItemAsync(input, validation.ParsedQuantity);
-                await _dialogs.AlertAsync("Success", "Item added to Shopping List!");
+                await _itemService.AddShoppingListItemAsync(
+                    input, validation.ParsedQuantity);
+
+                await _dialogs.AlertAsync(
+                    "Success", "Item added to Shopping List!");
             }
             else
             {
-                await _itemService.UpdateShoppingListItemAsync(_shoppingListItemEdit!, input, validation.ParsedQuantity);
-                await _dialogs.AlertAsync("Success", "Item updated!");
+                // Save changes to the existing item.
+                await _itemService.UpdateShoppingListItemAsync(
+                    _shoppingListItemEdit!, input, validation.ParsedQuantity);
+
+                await _dialogs.AlertAsync(
+                    "Success", "Item updated!");
             }
 
             ClearForm();
