@@ -33,6 +33,12 @@
                             Padding="10,0"
                             VerticalOptions="Center"
                             SemanticProperties.Description="Transfer all selected items to Stokpile">
+                        <Border.Shadow>
+                            <Shadow Brush="{DynamicResource ShadowBrush}"
+                                    Offset="0,2"
+                                    Radius="8"
+                                    Opacity="0.25"/>
+                        </Border.Shadow>
 
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding TransferAllCommand}"/>
@@ -317,6 +323,12 @@
                     StrokeShape="RoundRectangle 30"
                     WidthRequest="{OnIdiom Phone=56, Tablet=68}"
                     HeightRequest="{OnIdiom Phone=56, Tablet=68}">
+                <Border.Shadow>
+                    <Shadow Brush="{DynamicResource ShadowBrush}"
+                            Offset="0,4"
+                            Radius="8"
+                            Opacity="0.25"/>
+                </Border.Shadow>
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding AddShoppingListItemCommand}"/>
                 </Border.GestureRecognizers>

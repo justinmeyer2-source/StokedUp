@@ -224,6 +224,8 @@
 
                     <Button Text="+ Add New Category"
                             TextColor="{DynamicResource PrimaryText}"
+                            BorderColor="{DynamicResource TitleText}"
+                            BorderWidth="2"
                             BackgroundColor="{DynamicResource TextBackground}"
                             HorizontalOptions="Start"
                             Command="{Binding AddCategoryCommand}"/>

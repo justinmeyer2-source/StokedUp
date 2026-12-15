@@ -9,6 +9,7 @@
     <Color x:Key="SecondaryBackground">#e9f2e9</Color>
     <Color x:Key="NavBarBackground">#e8faed</Color>
     <Color x:Key="TextBackground">#97e89b</Color>
+    <Color x:Key="SortBackground">#d1ebd1</Color>
 
     <!-- Text -->
     <Color x:Key="TitleText">#319436</Color>
@@ -22,7 +23,7 @@
 
     <!-- Borders / Strokes -->
     <Color x:Key="BorderColor">Black</Color>
-    <Color x:Key="SubtleBorder">#C8E6C9</Color>
+    <Color x:Key="SubtleBorder">#2E7D32</Color>
     <Color x:Key="DividerColor">Black</Color>
 
     <!-- Interactive -->
