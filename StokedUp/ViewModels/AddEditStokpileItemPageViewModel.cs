@@ -267,10 +267,45 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
 
             return;
         }
-            bool isAdding = _stokpileItemEdit == null;
+
+        bool isAdding = _stokpileItemEdit == null;
+
+        // Detect when an existing item's name changes.
+        bool isNameChanged = !isAdding &&
+            !string.Equals(
+                _stokpileItemEdit!.Name.Trim(),
+                input.Name.Trim(),
+                StringComparison.OrdinalIgnoreCase);
 
         await ExecuteBusyAsync(async () =>
         {
+            if (isAdding || isNameChanged)
+            {
+                // Check for matching Stokpile items
+                var matchingItems = await _itemService
+                .FindMatchingStokpileItemsAsync(input.Name);
+
+                // Exclude the item currently being edited.
+                matchingItems = matchingItems
+                    .Where(item => item.Id != _stokpileItemEdit?.Id)
+                    .ToList();
+
+                if (matchingItems.Count > 0)
+                {
+                    string action = isAdding ? "adding" : "updating";
+
+                    bool confirm = await _dialogs.ConfirmAsync(
+                    "Duplicate Grocery Item",
+                    $"You may already have {matchingItems[0].Name} in your Stokpile. " +
+                    $"Would you like to continue {action} this item in your Shopping List?",
+                    "Continue",
+                    "Cancel");
+
+                    if (!confirm)
+                        return;
+                }
+            }
+
             if (isAdding)
             {
                 await _itemService.AddStokpileItemAsync(input, validation.ParsedQuantity);
@@ -289,6 +324,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
             ? "Unable to add Stokpile item."
             : "Unable to update Stokpile item.");
     }
+
     private void ClearForm()
     {
         StokpileItemName = string.Empty;
