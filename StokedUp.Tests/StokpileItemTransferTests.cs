@@ -72,6 +72,82 @@ public class StokpileItemTransferTests : IAsyncLifetime
         return item;
     }
 
+    [Fact]
+    public async Task MoveCheckedShoppingListItems_MovesOnlyCheckedItemsAndPreservesTheirDetails()
+    {
+        var milk = await AddShoppingListItemAsync("Milk");
+        var chicken = new ShoppingListItemTable
+        {
+            Name = "Chicken",
+            Quantity = 1.5,
+            Unit = "Pounds",
+            Category = "Meat",
+            Notes = "Boneless",
+            IsChecked = true
+        };
+        await _database.AddShoppingListItemAsync(chicken);
+        var uncheckedItem = new ShoppingListItemTable { Name = "Oats", Category = "Grain" };
+        await _database.AddShoppingListItemAsync(uncheckedItem);
+
+        var earliestTransferDate = DateTime.Today;
+        var transferredIds = await _database.MoveCheckedShoppingListItemsToStokpileAsync();
+        var latestTransferDate = DateTime.Today;
+
+        Assert.Equal(new[] { milk.Id, chicken.Id }, transferredIds.OrderBy(id => id).ToArray());
+        Assert.Equal(uncheckedItem.Id, Assert.Single(await _database.GetShoppingListItemsAsync()).Id);
+        Assert.Collection((await _database.GetStokpileItemsAsync()).OrderBy(item => item.Name),
+            item => AssertTransferredItem(chicken, item, 3, earliestTransferDate, latestTransferDate),
+            item => AssertTransferredItem(milk, item, 7, earliestTransferDate, latestTransferDate));
+
+        Assert.Empty(await _database.MoveCheckedShoppingListItemsToStokpileAsync());
+        Assert.Equal(2, (await _database.GetStokpileItemsAsync()).Count);
+    }
+
+    [Fact]
+    public async Task MoveCheckedShoppingListItems_WhenSecondInsertFails_RollsBackEntireTransfer()
+    {
+        var first = await AddShoppingListItemAsync("Milk");
+        var second = await AddShoppingListItemAsync("Cheese");
+
+        using (var connection = new SQLite.SQLiteConnection(_databasePath))
+        {
+            connection.Execute("""
+                CREATE TRIGGER FailSecondStokpileInsert
+                BEFORE INSERT ON StokpileItems
+                WHEN EXISTS (SELECT 1 FROM StokpileItems)
+                BEGIN
+                    SELECT RAISE(ABORT, 'Forced failure on second insert');
+                END
+                """);
+        }
+
+        var exception = await Assert.ThrowsAsync<SQLite.SQLiteException>(
+            () => _database.MoveCheckedShoppingListItemsToStokpileAsync());
+        Assert.Contains("Forced failure on second insert", exception.Message);
+
+        Assert.Empty(await _database.GetStokpileItemsAsync());
+        var remaining = (await _database.GetShoppingListItemsAsync()).OrderBy(item => item.Id).ToList();
+        Assert.Equal(new[] { first.Id, second.Id }, remaining.Select(item => item.Id).ToArray());
+        Assert.All(remaining, item => Assert.True(item.IsChecked));
+    }
+
+    private static void AssertTransferredItem(
+        ShoppingListItemTable source,
+        StokpileItemTable destination,
+        int expirationDays,
+        DateTime earliestTransferDate,
+        DateTime latestTransferDate)
+    {
+        Assert.Equal(source.Name, destination.Name);
+        Assert.Equal(source.Quantity, destination.Quantity);
+        Assert.Equal(source.Unit, destination.Unit);
+        Assert.Equal(source.CategoryId, destination.CategoryId);
+        Assert.Equal(source.Category, destination.Category);
+        Assert.Equal(source.Notes, destination.Notes);
+        Assert.InRange(destination.ExpirationDate,
+            earliestTransferDate.AddDays(expirationDays), latestTransferDate.AddDays(expirationDays));
+    }
+
     // STOK-330: Verify successful transfer.
     [Fact]
     public async Task MoveStokpileItem_ValidItem_TransfersSuccessfully()

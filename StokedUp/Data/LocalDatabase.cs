@@ -470,6 +470,62 @@ namespace StokedUp.Data
             return itemTransferred;
         }
 
+        public async Task<List<int>> MoveCheckedShoppingListItemsToStokpileAsync()
+        {
+            await InitializeAsync();
+
+            var transferredIds = new List<int>();
+
+            await _database!.RunInTransactionAsync(connection =>
+            {
+                var checkedItems = connection.Table<ShoppingListItemTable>()
+                    .Where(item => item.IsChecked)
+                    .ToList();
+
+                if (checkedItems.Count == 0)
+                    return;
+
+                var categoryKeys = connection.Table<CategoryTable>()
+                    .ToDictionary(category => category.Id, category => category.NameKey);
+                var today = DateTime.Today;
+
+                foreach (var item in checkedItems)
+                {
+                    var stokpileItem = new StokpileItemTable
+                    {
+                        Name = item.Name,
+                        Quantity = item.Quantity,
+                        Unit = item.Unit,
+                        CategoryId = item.CategoryId,
+                        Notes = item.Notes,
+                        ExpirationDate = today.AddDays(GetDefaultExpirationDays(categoryKeys[item.CategoryId]))
+                    };
+
+                    if (connection.Insert(stokpileItem) != 1 ||
+                        connection.Delete<ShoppingListItemTable>(item.Id) != 1)
+                    {
+                        throw new InvalidOperationException($"Shopping List item {item.Id} could not be moved.");
+                    }
+
+                    transferredIds.Add(item.Id);
+                }
+            });
+
+            return transferredIds;
+        }
+
+        private static int GetDefaultExpirationDays(string categoryKey) => categoryKey switch
+        {
+            "MEAT" => 3,
+            "FRESH PRODUCE" => 5,
+            "DAIRY" => 7,
+            "DRINK" or "SWEETS" => 30,
+            "FROZEN" or "NUT" or "CONDIMENT" => 90,
+            "GRAIN" or "OIL" => 180,
+            "CANNED" => 365,
+            _ => 14
+        };
+
         //STOK-164: Update Existing Stokpile Item
         public async Task UpdateStokpileItemAsync(StokpileItemTable item)
         {
