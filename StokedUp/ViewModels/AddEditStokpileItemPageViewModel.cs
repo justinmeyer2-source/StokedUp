@@ -324,6 +324,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
             ? "Unable to add Stokpile item."
             : "Unable to update Stokpile item.");
     }
+
     private void ClearForm()
     {
         StokpileItemName = string.Empty;
