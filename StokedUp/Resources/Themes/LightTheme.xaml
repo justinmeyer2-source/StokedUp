@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                    x:Class="StokedUp.Resources.Themes.LightTheme">
+
+    <!-- Backgrounds -->
+    <Color x:Key="PageBackground">White</Color>
+    <Color x:Key="CardBackground">White</Color>
+    <Color x:Key="SecondaryBackground">#F8F8F8</Color>
+    <Color x:Key="NavBarBackground">White</Color>
+
+    <!-- Text -->
+    <Color x:Key="TitleText">Black</Color>
+    <Color x:Key="PrimaryText">#444444</Color>
+    <Color x:Key="SecondaryText">#666666</Color>
+    <Color x:Key="AccentText">#247531</Color>
+    <Color x:Key="EmptyText">Gray</Color>
+    <!-- your green -->
+    <Color x:Key="ErrorText">#A12622</Color>
+    <Color x:Key="DestructiveText">#B00020</Color>
+
+    <!-- Borders / Strokes -->
+    <Color x:Key="BorderColor">Black</Color>
+    <Color x:Key="SubtleBorder">#CCCCCC</Color>
+    <Color x:Key="DividerColor">Black</Color>
+
+    <!-- Interactive -->
+    <Color x:Key="SelectedBackground">LightGray</Color>
+    <Color x:Key="ButtonBackground">White</Color>
+    <Color x:Key="FloatingButtonBackground">White</Color>
+
+    <!-- Misc -->
+    <Color x:Key="CheckBoxColor">Black</Color>
+    <Color x:Key="ShadowColor">Black</Color>
+
+</ResourceDictionary>

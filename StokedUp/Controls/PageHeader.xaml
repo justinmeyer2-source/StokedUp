@@ -1,5 +1,6 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:services="clr-namespace:StokedUp.Services"
              x:Class="StokedUp.Controls.AppHeader"
              x:Name="Root">
 
@@ -19,6 +20,7 @@
         <!-- Page Title -->
         <Label Grid.Column="1"
                Text="{Binding Title, Source={x:Reference Root}}"
+               TextColor="{DynamicResource TitleText}"
                FontSize="{OnIdiom Phone=26, Tablet=34}"
                FontAttributes="Bold"
                HorizontalOptions="Center"

@@ -20,9 +20,11 @@ public static class MauiProgram
                                                                   AppDatabase.Flags));
 
         //register UI services
+        builder.Services.AddSingleton<IThemeService, ThemeService>();
         builder.Services.AddSingleton<IDialogService, MauiDialogService>();
         builder.Services.AddSingleton<IStokpileItemService, StokpileItemService>();
         builder.Services.AddSingleton<IShoppingListItemService, ShoppingListItemService>();
+
 
         //register ViewModels
         builder.Services.AddSingleton<StokpilePageViewModel>();

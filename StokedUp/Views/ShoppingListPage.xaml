@@ -3,10 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:StokedUp.Controls"
              xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
+             xmlns:services="clr-namespace:StokedUp.Services"
              x:DataType="viewmodels:ShoppingListPageViewModel"
              x:Class="StokedUp.Views.ShoppingListPage"
              Title="Shopping List"
-             BackgroundColor="White"
+             BackgroundColor="{DynamicResource PageBackground}"
              NavigationPage.HasNavigationBar="False">
 
     <Grid RowDefinitions="Auto,Auto,*,Auto"
@@ -25,7 +26,7 @@
                         VerticalOptions="Center">
 
                     <Border x:Name="TransferAllButton"
-                            Stroke="Black"
+                            Stroke="{DynamicResource BorderColor}"
                             StrokeThickness="2"
                             BackgroundColor="LightGrey"
                             StrokeShape="RoundRectangle 30"
@@ -39,7 +40,7 @@
 
                         <Label Text="Transfer&#x0a;All"
                                FontSize="{OnIdiom Phone=13, Tablet=15}"
-                               TextColor="#247531"
+                               TextColor="{DynamicResource SecondaryText}"
                                FontAttributes="Bold"
                                HorizontalOptions="Center"
                                VerticalOptions="Center"
@@ -50,9 +51,9 @@
 
                     <Button x:Name="HeaderAddButton"
                             Text="&#xFF0B;"
-                            TextColor="Black"
-                            BackgroundColor="White"
-                            BorderColor="Black"
+                            TextColor="{DynamicResource SecondaryText}"
+                            BackgroundColor="{DynamicResource ButtonBackground}"
+                            BorderColor="{DynamicResource BorderColor}"
                             BorderWidth="1.5"
                             WidthRequest="48"
                             HeightRequest="48"
@@ -68,7 +69,7 @@
         <!-- Separator -->
         <BoxView Grid.Row="1"
                  HeightRequest="1.5"
-                 Color="Black"
+                 Color="{DynamicResource DividerColor}"
                  HorizontalOptions="Fill"/>
 
         <!--SHOPPING LIST-->
@@ -81,7 +82,7 @@
               ColumnDefinitions="*,Auto"
               ColumnSpacing="12">
                 <Label Text="{Binding LoadErrorMessage}"
-                   TextColor="#A12622"
+                   TextColor="{DynamicResource ErrorText}"
                    VerticalOptions="Center"
                    SemanticProperties.HeadingLevel="Level2"/>
                 <Button Grid.Column="1"
@@ -96,7 +97,7 @@
                    FontAttributes="Bold"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
-                   TextColor="Gray"/>
+                   TextColor="{DynamicResource EmptyText}"/>
 
             <CollectionView
                 x:Name="ShoppingListItems"
@@ -117,9 +118,9 @@
 
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="viewmodels:ShoppingListItemViewModel">
-                        <Border Stroke="Black"
+                        <Border Stroke="{DynamicResource BorderColor}"
                                 StrokeThickness="1.5"
-                                BackgroundColor="White"
+                                BackgroundColor="{DynamicResource CardBackground}"
                                 Padding="14,8,14,6"
                                 StrokeShape="RoundRectangle 6"
                                 Margin="0,0,0,2">
@@ -141,7 +142,7 @@
                                                                 CommandParameter="{Binding .}"/>
                                         </Border.GestureRecognizers>
                                     <CheckBox IsChecked="{Binding IsChecked, Mode=OneWay}"
-                                                Color="Black"
+                                                Color="{DynamicResource CheckBoxColor}"
                                                 InputTransparent="True"/>
                                         </Border>
 
@@ -150,6 +151,7 @@
                                                     Spacing="1"
                                                     VerticalOptions="Start">
                                         <Label Text="{Binding Item.Name}"
+                                               TextColor="{DynamicResource PrimaryText}"
                                                      FontSize="{OnIdiom Phone=18, Tablet=20}"
                                                     FontAttributes="Bold"
                                                     LineBreakMode="WordWrap">
@@ -158,13 +160,13 @@
                                                             Binding="{Binding IsChecked}"
                                                             Value="True">
                                                     <Setter Property="TextDecorations" Value="Strikethrough"/>
-                                                    <Setter Property="TextColor" Value="IndianRed"/>
+                                                    <Setter Property="TextColor" Value="{DynamicResource DestructiveText}"/>
                                                 </DataTrigger>
                                             </Label.Triggers>
                                         </Label>
                                         <Label Text="{Binding Item.Category}"
                                                     FontSize="14"
-                                                    TextColor="#444"/>
+                                                    TextColor="{DynamicResource SecondaryText}"/>
                                 </VerticalStackLayout>
 
                                     <!--RIGHT-->
@@ -177,9 +179,11 @@
                                                     HorizontalOptions="End"
                                                     VerticalOptions="Start">
                                             <Label Text="{Binding Item.Quantity}"
+                                                   TextColor="{DynamicResource SecondaryText}"
                                                    FontSize="{OnIdiom Phone=13, Tablet=15}"
                                                    VerticalOptions="Center"/>
                                             <Label Text="{Binding Item.Unit}"
+                                                   TextColor="{DynamicResource SecondaryText}"
                                                    FontSize="{OnIdiom Phone=13, Tablet=15}"
                                                    VerticalOptions="Center"/>
                                         </HorizontalStackLayout>
@@ -221,7 +225,7 @@
                                                             NumberOfTapsRequired="1"/>
                                                 </Border.GestureRecognizers>
                                                 <Label Text="&#x2022;&#x2022;&#x2022;"
-                                                       TextColor="Black"
+                                                       TextColor="{DynamicResource PrimaryText}"
                                                        FontSize="{OnIdiom Phone=17, Tablet=19}"
                                                        FontAttributes="Bold"
                                                        HorizontalOptions="Center"
@@ -235,13 +239,13 @@
                                 <!-- Expandable Notes -->
                                 <Border IsVisible="{Binding IsNotesExpanded}"
                                         Stroke="Transparent"
-                                        BackgroundColor="#F8F8F8"
+                                        BackgroundColor="{DynamicResource SecondaryBackground}"
                                         Padding="10,6"
                                         StrokeShape="RoundRectangle 4"
                                         Margin="0,4,0,0">
                                     <Label Text="{Binding Item.Notes, TargetNullValue='No notes'}"
                                            FontSize="13"
-                                           TextColor="#333"
+                                           TextColor="{DynamicResource SecondaryText}"
                                            LineBreakMode="WordWrap"/>
                                 </Border>
 
@@ -265,22 +269,22 @@
                     IsVisible="False"
                     HorizontalOptions="Start"
                     VerticalOptions="Start"
-                    BackgroundColor="White"
-                    Stroke="Black"
+                    BackgroundColor="{DynamicResource SecondaryBackground}"
+                    Stroke="{DynamicResource BorderColor}"
                     StrokeThickness="1.5"
                     StrokeShape="RoundRectangle 8"
                     Padding="4"
                     WidthRequest="136"
                     ZIndex="30">
                 <Border.Shadow>
-                    <Shadow Brush="Black"
+                    <Shadow Brush="{DynamicResource ShadowColor}"
                             Offset="0,4"
                             Radius="8"
                             Opacity="0.25"/>
                 </Border.Shadow>
                 <VerticalStackLayout Spacing="2">
                     <Button Text="Edit"
-                            TextColor="Black"
+                            TextColor="{DynamicResource PrimaryText}"
                             BackgroundColor="Transparent"
                             HorizontalOptions="Fill"
                             Padding="12,8"
@@ -290,7 +294,7 @@
                              Color="#E0E0E0"
                              HorizontalOptions="Fill"/>
                     <Button Text="Delete"
-                            TextColor="#B00020"
+                            TextColor="{DynamicResource DestructiveText}"
                             BackgroundColor="Transparent"
                             HorizontalOptions="Fill"
                             Padding="12,8"
@@ -303,9 +307,9 @@
             <Border x:Name="FloatingAddButton" HorizontalOptions="End"
                     VerticalOptions="End"
                     Margin="{OnIdiom Phone='0,0,16,16', Tablet='0,0,24,20'}"
-                    Stroke="Black"
+                    Stroke="{DynamicResource BorderColor}"
                     StrokeThickness="2"
-                    BackgroundColor="White"
+                    BackgroundColor="{DynamicResource FloatingButtonBackground}"
                     StrokeShape="RoundRectangle 30"
                     WidthRequest="{OnIdiom Phone=56, Tablet=68}"
                     HeightRequest="{OnIdiom Phone=56, Tablet=68}">
@@ -313,6 +317,7 @@
                     <TapGestureRecognizer Command="{Binding AddShoppingListItemCommand}"/>
                 </Border.GestureRecognizers>
                 <Label Text="＋"
+                       TextColor="{DynamicResource TitleText}"
                        FontSize="{OnIdiom Phone=28, Tablet=34}"
                        FontAttributes="Bold"
                        HorizontalOptions="Center"
