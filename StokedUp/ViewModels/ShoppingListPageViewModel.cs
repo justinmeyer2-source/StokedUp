@@ -1,4 +1,4 @@
-﻿using StokedUp.Data;
+using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
 using System.Collections.ObjectModel;
@@ -196,7 +196,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
             if (checkedItems.Count == 0)
             {
-                await _dialogs.AlertAsync("Nothing Selected", "Check the items you want to transfer first.");
+                await _dialogs.AlertAsync("Nothing Selected", "There are no checked-off items to transfer.");
                 return;
             }
 
@@ -211,12 +211,28 @@ public class ShoppingListPageViewModel : MainPagesViewModel
             if (!confirm)
                 return;
 
-            // TO DO: Implement actual transfer logic in LocalDatabase
-            // (create Stokpile items + delete from Shopping List)
+            var transferredIds = await _database.MoveCheckedShoppingListItemsToStokpileAsync();
+            if (transferredIds.Count == 0)
+            {
+                await _dialogs.AlertAsync("Nothing Selected", "There are no checked-off items to transfer.");
+                return;
+            }
 
-            await _dialogs.AlertAsync("Transferred", "Selected items were moved to your Stokpile.");
-            await LoadItemsAsync();
+            var transferredIdSet = transferredIds.ToHashSet();
+            foreach (var item in ShoppingListItems.Where(item => transferredIdSet.Contains(item.Item.Id)).ToList())
+            {
+                ShoppingListItems.Remove(item);
+            }
+
+            IfShoppingListChanged();
+
+            await _dialogs.AlertAsync(
+                "Transferred",
+                $"Moved {transferredIds.Count} item(s) to your Stokpile. To change the default expiration dates, edit the items in your Stokpile.");
         },
         "Unable to transfer items.");
+
+        if (!string.IsNullOrEmpty(ErrorMessage))
+            await _dialogs.AlertAsync("Transfer Failed", ErrorMessage);
     }
 }
