@@ -221,4 +221,30 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
         Assert.Empty(matches);
     }
 
+    [Fact]
+    public async Task AddStokpileItemAsync_DuplicateName_AllowsAddingItem()
+    {
+        await AddStokpileItemAsync("Milk");
+        var stokpileService = new StokpileItemService(_database);
+
+        var input = new StokpileItemInput(
+            Name: "Milk",
+            QuantityText: "2",
+            Unit: "gallon",
+            Category: "Dairy",
+            ExpirationDate: DateTime.Today.AddDays(10),
+            Notes: string.Empty,
+            AllowedCategories: await _database.GetCategoriesAsync());
+
+        var validation = stokpileService.Validate(input);
+
+        Assert.True(validation.IsValid);
+
+        await stokpileService.AddStokpileItemAsync(input, validation.ParsedQuantity);
+
+        var items = await _database.GetStokpileItemsAsync();
+
+        Assert.Equal(2, items.Count);
+        Assert.All(items, item => Assert.Equal("Milk", item.Name));
+    }
 }
