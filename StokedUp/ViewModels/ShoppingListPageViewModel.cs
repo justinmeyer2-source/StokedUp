@@ -229,7 +229,8 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
             await _dialogs.AlertAsync(
                 "Transferred",
-                $"Moved {transferredIds.Count} item(s) to your Stokpile. To change the default expiration dates, edit the items in your Stokpile.");
+                $"Moved {transferredIds.Count} item(s) to your Stokpile.\n\n" +
+                "To change the default expiration dates, edit the items in your Stokpile.");
         },
         "Unable to transfer items.");
 
