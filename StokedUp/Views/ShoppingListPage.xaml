@@ -126,7 +126,7 @@
 
                             <VerticalStackLayout Spacing="2">
 
-                                <!-- Top section: Name / Category / Quantity -->
+                                <!-- Top section: Checkbox/ Name / Category / Quantity -->
                                 <Grid ColumnDefinitions="Auto,*,Auto"
                                         ColumnSpacing="10">
 
