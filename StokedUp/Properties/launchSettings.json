@@ -3,7 +3,8 @@
     "StokedUp": {
       "commandName": "Project",
       "sqlDebugging": true,
-      "hotReloadEnabled": true
+      "hotReloadEnabled": true,
+      "remoteDebugEnabled": false
     }
   }
 }

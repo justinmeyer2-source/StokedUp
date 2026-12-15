@@ -1,8 +1,8 @@
 namespace StokedUp.Resources.Themes;
 
-public partial class LightThemexaml : ResourceDictionary
+public partial class DarkTheme : ResourceDictionary
 {
-	public LightThemexaml()
+	public DarkTheme()
 	{
 		InitializeComponent();
 	}

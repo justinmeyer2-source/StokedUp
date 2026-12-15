@@ -52,28 +52,34 @@ namespace StokedUp.Services
             var app = Application.Current;
             if (app?.Resources is null) return;
 
-            // Remove any previously merged theme dictionaries
-            var existing = app.Resources.MergedDictionaries
-                .Where(d => d.Source?.OriginalString?.Contains("Theme") == true)
+            // Remove old theme dictionaries
+            var toRemove = app.Resources.MergedDictionaries
+                .Where(d => d.Source?.OriginalString?.Contains("Theme", StringComparison.OrdinalIgnoreCase) == true)
                 .ToList();
 
-            foreach (var dict in existing)
-                app.Resources.MergedDictionaries.Remove(dict);
+            foreach (var d in toRemove)
+                app.Resources.MergedDictionaries.Remove(d);
 
-            //Load correct theme
-            ResourceDictionary themeDict = theme switch
+            // Load new theme
+            var themeDict = new ResourceDictionary
             {
-                AppThemeMode.Dark => new ResourceDictionary
-                {
-                    Source = new Uri("Resources/Themes/DarkTheme.xaml", UriKind.Relative)
-                },
-                _ => new ResourceDictionary
-                {
-                    Source = new Uri("Resources/Themes/LightTheme.xaml", UriKind.Relative)
-                }
+                Source = new Uri(
+                    theme == AppThemeMode.Dark
+                        ? "Resources/Themes/DarkTheme.xaml"
+                        : "Resources/Themes/LightTheme.xaml",
+                    UriKind.Relative)
             };
 
             app.Resources.MergedDictionaries.Add(themeDict);
+
+            // Force visual tree to re-evaluate DynamicResources
+            if (app.Windows.Count > 0 && app.Windows[0].Page is not null)
+            {
+                // This is a lightweight way to trigger a refresh
+                var currentPage = app.Windows[0].Page;
+                app.Windows[0].Page = null;
+                app.Windows[0].Page = currentPage;
+            }
         }
     }
 }

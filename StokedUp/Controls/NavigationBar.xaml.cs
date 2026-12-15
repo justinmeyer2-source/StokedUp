@@ -77,7 +77,21 @@ public partial class NavigationBar : ContentView
 
     private void SetButtonState(Border border, Label label, bool isSelected)
     {
-        border.BackgroundColor = isSelected ? Colors.LightGray : Colors.Transparent;
+        Color selectedBg = Colors.Transparent;
+        if (Application.Current?.Resources.TryGetValue("SelectedBackground", out var value) == true
+            && value is Color c)
+        {
+            selectedBg = c;
+        }
+
+        border.BackgroundColor = isSelected ? selectedBg : Colors.Transparent;
         label.FontAttributes = isSelected ? FontAttributes.Bold : FontAttributes.None;
+
+        // Optional: also tint the text
+        if (Application.Current?.Resources.TryGetValue(isSelected ? "PrimaryText" : "SecondaryText", out var textVal) == true
+            && textVal is Color textColor)
+        {
+            label.TextColor = textColor;
+        }
     }
 }

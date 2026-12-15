@@ -28,7 +28,7 @@
                     <Border x:Name="TransferAllButton"
                             Stroke="{DynamicResource BorderColor}"
                             StrokeThickness="2"
-                            BackgroundColor="LightGrey"
+                            BackgroundColor="{DynamicResource FloatingButtonBackground}"
                             StrokeShape="RoundRectangle 30"
                             Padding="10,0"
                             VerticalOptions="Center"
@@ -181,10 +181,12 @@
                                             <Label Text="{Binding Item.Quantity}"
                                                    TextColor="{DynamicResource SecondaryText}"
                                                    FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                   BackgroundColor="{DynamicResource TextBackground}"
                                                    VerticalOptions="Center"/>
                                             <Label Text="{Binding Item.Unit}"
                                                    TextColor="{DynamicResource SecondaryText}"
                                                    FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                   BackgroundColor="{DynamicResource TextBackground}"
                                                    VerticalOptions="Center"/>
                                         </HorizontalStackLayout>
 
@@ -291,7 +293,7 @@
                             FontSize="{OnIdiom Phone=14, Tablet=16}"
                             Clicked="OnEditMenuItemClicked"/>
                     <BoxView HeightRequest="1"
-                             Color="#E0E0E0"
+                             Color="{DynamicResource DividerColor}"
                              HorizontalOptions="Fill"/>
                     <Button Text="Delete"
                             TextColor="{DynamicResource DestructiveText}"
@@ -317,7 +319,7 @@
                     <TapGestureRecognizer Command="{Binding AddShoppingListItemCommand}"/>
                 </Border.GestureRecognizers>
                 <Label Text="＋"
-                       TextColor="{DynamicResource TitleText}"
+                       TextColor="Transparent"
                        FontSize="{OnIdiom Phone=28, Tablet=34}"
                        FontAttributes="Bold"
                        HorizontalOptions="Center"
