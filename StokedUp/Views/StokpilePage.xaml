@@ -30,11 +30,13 @@
 
                     <SearchBar x:Name="SearchBar"
                        Placeholder="Search..."
+                       PlaceholderColor="{DynamicResource PrimaryText}"
                        WidthRequest="140"
                        MinimumWidthRequest="{OnIdiom Phone=100, Tablet=160}"
                        MaximumWidthRequest="{OnIdiom Phone=180, Tablet=280}"
                        HeightRequest="{OnIdiom Phone=40, Tablet=46}"
                        FontSize="{OnIdiom Phone=14, Tablet=16}"
+                       TextColor="{DynamicResource PrimaryText}"
                        BackgroundColor="Transparent"
                        HorizontalOptions="End"
                        VerticalOptions="Center"
@@ -69,14 +71,15 @@
             Orientation="Horizontal"
             HorizontalScrollBarVisibility="Never"
             Padding="{OnIdiom Phone='12,10', Tablet='16,12'}"
-            VerticalOptions="Start">
+            VerticalOptions="Start"
+            BackgroundColor="{DynamicResource SecondaryBackground}">
 
             <HorizontalStackLayout Spacing="8">
                 <Border x:Name="SortBorder"
                 StrokeShape="RoundRectangle 6"
                 Stroke="{DynamicResource BorderColor}"
                 StrokeThickness="1"
-                BackgroundColor="Transparent"
+                BackgroundColor="{DynamicResource SecondaryBackground}"
                 Padding="14,6"
                 VerticalOptions="Center">
                     <Border.GestureRecognizers>
@@ -102,7 +105,6 @@
                                 TextColor="{DynamicResource PrimaryText}"
                                 ItemsSource="{Binding SortOptions}"
                                 SelectedItem="{Binding SelectedSortOption}"
-                                BackgroundColor="Transparent"
                                 FontSize="13"
                                 HorizontalOptions="Fill"
                                 VerticalOptions="Fill"
@@ -117,9 +119,9 @@
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="models:CategoryFilter">
                             <Border Padding="14,6"
-                    StrokeShape="RoundRectangle 6"
-                    StrokeThickness="1"
-                    VerticalOptions="Center">
+                                    StrokeShape="RoundRectangle 6"
+                                    StrokeThickness="1"
+                                    VerticalOptions="Center">
 
                                 <!---Styling for Selected States-->
                                 <Border.Triggers>
@@ -130,10 +132,10 @@
                                         <Setter Property="Stroke" Value="{DynamicResource BorderColor}"/>
                                     </DataTrigger>
                                     <DataTrigger TargetType="Border"
-                                 Binding="{Binding IsSelected}"
-                                 Value="False">
+                                                Binding="{Binding IsSelected}"
+                                                Value="False">
                                         <Setter Property="BackgroundColor"
-                                Value="Transparent" />
+                                Value="{DynamicResource SecondaryBackground}" />
                                         <Setter Property="Stroke" Value="{DynamicResource BorderColor}"/>
                                     </DataTrigger>
                                 </Border.Triggers>
@@ -146,9 +148,10 @@
                                 </Border.GestureRecognizers>
 
                                 <Label Text="{Binding Name}"
-                       FontSize="13"
-                       VerticalOptions="Center"
-                       HorizontalOptions="Center">
+                                        FontSize="13"
+                                       TextColor="{DynamicResource PrimaryText}"
+                                        VerticalOptions="Center"
+                                        HorizontalOptions="Center">
                                     <Label.Triggers>
                                         <DataTrigger TargetType="Label"
                                      Binding="{Binding IsSelected}"
@@ -254,12 +257,12 @@
                                             <Label Text="{Binding Item.Quantity}"
                                                    TextColor="{DynamicResource SecondaryText}"
                                                    FontSize="{OnIdiom Phone=13, Tablet=15}"
-                                                   BackgroundColor="{DynamicResource TextBackground}"
+                                                   BackgroundColor="Transparent"
                                                    VerticalOptions="Center"/>
                                             <Label Text="{Binding Item.Unit}"
                                                    TextColor="{DynamicResource SecondaryText}"
                                                    FontSize="{OnIdiom Phone=13, Tablet=15}"
-                                                   BackgroundColor="{DynamicResource TextBackground}"
+                                                   BackgroundColor="Transparent"
                                                    VerticalOptions="Center"/>
                                         </HorizontalStackLayout>
 
@@ -314,13 +317,13 @@
                                 <!-- Expandable Notes -->
                                 <Border IsVisible="{Binding IsNotesExpanded}"
                                         Stroke="Transparent"
-                                        BackgroundColor="{DynamicResource SecondaryBackground}"
+                                        BackgroundColor="{DynamicResource CardBackground}"
                                         Padding="10,6"
                                         StrokeShape="RoundRectangle 4"
                                         Margin="0,4,0,0">
                                     <Label Text="{Binding Item.Notes, TargetNullValue='No notes'}"
                                            FontSize="13"
-                                           TextColor="{DynamicResource SecondaryText}"
+                                           TextColor="{DynamicResource PrimaryText}"
                                            LineBreakMode="WordWrap"/>
                                 </Border>
 
@@ -352,7 +355,7 @@
                     WidthRequest="136"
                     ZIndex="30">
                 <Border.Shadow>
-                    <Shadow Brush="{DynamicResource ShadowColor}"
+                    <Shadow Brush="{DynamicResource ShadowBrush}"
                             Offset="0,4"
                             Radius="8"
                             Opacity="0.25"/>
@@ -379,10 +382,12 @@
             </Border>
 
             <!--Floating Add Stokpile Item button-->
-            <Border x:Name="FloatingAddButton" HorizontalOptions="End"
+            <Border x:Name="FloatingAddButton"
+                    IsVisible="True"
+                    HorizontalOptions="End"
                     VerticalOptions="End"
                     Margin="{OnIdiom Phone='0,0,16,16', Tablet='0,0,24,20'}"
-                    Stroke="{DynamicResource BorderColor}"
+                    Stroke="Transparent"
                     StrokeThickness="2"
                     BackgroundColor="{DynamicResource FloatingButtonBackground}"
                     StrokeShape="RoundRectangle 30"
@@ -392,7 +397,7 @@
                     <TapGestureRecognizer Command="{Binding AddStokpileItemCommand}"/>
                 </Border.GestureRecognizers>
                 <Label Text="＋"
-                       TextColor="Transparent"
+                       TextColor="{DynamicResource PageBackground}"
                        FontSize="{OnIdiom Phone=28, Tablet=34}"
                        FontAttributes="Bold"
                        HorizontalOptions="Center"

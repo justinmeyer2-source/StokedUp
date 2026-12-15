@@ -4,33 +4,33 @@
                     x:Class="StokedUp.Resources.Themes.DarkTheme">
 
     <!-- Backgrounds -->
-    <Color x:Key="PageBackground">White</Color>
-    <Color x:Key="CardBackground">White</Color>
-    <Color x:Key="SecondaryBackground">#F8F8F8</Color>
-    <Color x:Key="NavBarBackground">White</Color>
+    <Color x:Key="PageBackground">#121212</Color>
+    <Color x:Key="CardBackground">#1E1E1E</Color>
+    <Color x:Key="SecondaryBackground">#2A2A2A</Color>
+    <Color x:Key="NavBarBackground">#1A1A1A</Color>
+    <Color x:Key="TextBackground">#333333</Color>
 
     <!-- Text -->
-    <Color x:Key="TitleText">Black</Color>
-    <Color x:Key="PrimaryText">#444444</Color>
-    <Color x:Key="SecondaryText">#666666</Color>
-    <Color x:Key="AccentText">#247531</Color>
-    <Color x:Key="EmptyText">Gray</Color>
-    <!-- your green -->
-    <Color x:Key="ErrorText">#A12622</Color>
-    <Color x:Key="DestructiveText">#B00020</Color>
+    <Color x:Key="TitleText">#4CAF50</Color>
+    <Color x:Key="PrimaryText">#F5F5F5</Color>
+    <Color x:Key="SecondaryText">#CCCCCC</Color>
+    <Color x:Key="AccentText">#4CAF50</Color>
+    <Color x:Key="EmptyText">#888888</Color>
+    <Color x:Key="ErrorText">#EF5350</Color>
+    <Color x:Key="DestructiveText">#EF5350</Color>
 
     <!-- Borders / Strokes -->
-    <Color x:Key="BorderColor">Black</Color>
-    <Color x:Key="SubtleBorder">#CCCCCC</Color>
-    <Color x:Key="DividerColor">Black</Color>
+    <Color x:Key="BorderColor">#555555</Color>
+    <Color x:Key="SubtleBorder">#444444</Color>
+    <Color x:Key="DividerColor">#444444</Color>
 
     <!-- Interactive -->
-    <Color x:Key="SelectedBackground">LightGray</Color>
-    <Color x:Key="ButtonBackground">White</Color>
-    <Color x:Key="FloatingButtonBackground">White</Color>
+    <Color x:Key="SelectedBackground">#333333</Color>
+    <Color x:Key="ButtonBackground">#2A2A2A</Color>
+    <Color x:Key="FloatingButtonBackground">#2E7D32</Color>
 
     <!-- Misc -->
-    <Color x:Key="CheckBoxColor">Black</Color>
-    <Color x:Key="ShadowColor">Black</Color>
+    <Color x:Key="CheckBoxColor">#4CAF50</Color>
+    <SolidColorBrush x:Key="ShadowBrush" Color="{DynamicResource ShadowColor}"/>
 
 </ResourceDictionary>

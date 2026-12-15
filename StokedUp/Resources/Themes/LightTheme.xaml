@@ -4,19 +4,19 @@
                     x:Class="StokedUp.Resources.Themes.LightTheme">
 
     <!-- Backgrounds -->
-    <Color x:Key="PageBackground">#d3f0db</Color>
-    <Color x:Key="CardBackground">#e8faed</Color>
-    <Color x:Key="SecondaryBackground">#c4f2d1</Color>
-    <Color x:Key="NavBarBackground">#d3f0db</Color>
+    <Color x:Key="PageBackground">#e8faed</Color>
+    <Color x:Key="CardBackground">#fafffa</Color>
+    <Color x:Key="SecondaryBackground">#e9f2e9</Color>
+    <Color x:Key="NavBarBackground">#e8faed</Color>
     <Color x:Key="TextBackground">#97e89b</Color>
 
     <!-- Text -->
     <Color x:Key="TitleText">#319436</Color>
     <Color x:Key="PrimaryText">Black</Color>
-    <Color x:Key="SecondaryText">DimGrey</Color>
+    <Color x:Key="SecondaryText">#242924</Color>
     <Color x:Key="AccentText">#247531</Color>
     <Color x:Key="EmptyText">Gray</Color>
-    <!-- your green -->
+    <Color x:Key="NavText">#174d1a</Color>
     <Color x:Key="ErrorText">#A12622</Color>
     <Color x:Key="DestructiveText">#B00020</Color>
 
@@ -32,6 +32,6 @@
 
     <!-- Misc -->
     <Color x:Key="CheckBoxColor">#2E7D32</Color>
-    <Color x:Key="ShadowColor">Black</Color>
+    <SolidColorBrush x:Key="ShadowBrush" Color="Black"/>
 
 </ResourceDictionary>

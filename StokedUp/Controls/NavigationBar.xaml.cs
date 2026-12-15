@@ -35,6 +35,22 @@ public partial class NavigationBar : ContentView
         InitializeComponent();
 
         UpdateSelectedState(SelectedTab);
+        Loaded += OnNavigationBarLoaded;
+    }
+
+    private void OnNavigationBarLoaded(object? sender, EventArgs e)
+    {
+        UpdateSelectedState(SelectedTab ?? "Stokpile");
+    }
+
+    protected override void OnParentChanged()
+    {
+        base.OnParentChanged();
+
+        if (Parent != null)
+        {
+            UpdateSelectedState(SelectedTab ?? "Stokpile");
+        }
     }
 
     private static void OnSelectedTabChanged(BindableObject bindable, object oldValue, object newValue)
@@ -87,8 +103,8 @@ public partial class NavigationBar : ContentView
         border.BackgroundColor = isSelected ? selectedBg : Colors.Transparent;
         label.FontAttributes = isSelected ? FontAttributes.Bold : FontAttributes.None;
 
-        // Optional: also tint the text
-        if (Application.Current?.Resources.TryGetValue(isSelected ? "PrimaryText" : "SecondaryText", out var textVal) == true
+        string key = isSelected ? "PrimaryText" : "TitleText";
+        if (Application.Current?.Resources.TryGetValue(key, out var textVal) == true
             && textVal is Color textColor)
         {
             label.TextColor = textColor;

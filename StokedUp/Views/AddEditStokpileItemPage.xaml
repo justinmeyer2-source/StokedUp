@@ -39,6 +39,7 @@
             <!--Page Title-->
             <Label Grid.Column="1"
                    Text="{Binding PageTitle}"
+                   TextColor="{DynamicResource PrimaryText}"
                    FontSize="{OnIdiom Phone=22, Tablet=30}"
                    FontAttributes="Bold"
                    HorizontalOptions="Center"
@@ -222,7 +223,8 @@
                     </Label>
 
                     <Button Text="+ Add New Category"
-                            TextColor="{DynamicResource SecondaryText}"
+                            TextColor="{DynamicResource PrimaryText}"
+                            BackgroundColor="{DynamicResource TextBackground}"
                             HorizontalOptions="Start"
                             Command="{Binding AddCategoryCommand}"/>
                 </VerticalStackLayout>

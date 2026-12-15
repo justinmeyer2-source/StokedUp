@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using StokedUp.Resources.Themes;
 
 namespace StokedUp.Services
 {
@@ -13,7 +11,7 @@ namespace StokedUp.Services
     public interface IThemeService
     {
         AppThemeMode CurrentTheme { get; }
-        void SetTheme(AppThemeMode theme);
+        void SetTheme(AppThemeMode theme, bool force = false);
         void ToggleTheme();
     }
 
@@ -25,15 +23,14 @@ namespace StokedUp.Services
 
         public ThemeService()
         {
-            //Load saved preference (default = Light)
             var saved = Preferences.Default.Get(ThemePreferenceKey, nameof(AppThemeMode.Light));
             CurrentTheme = Enum.TryParse(saved, out AppThemeMode mode) ? mode : AppThemeMode.Light;
-            ApplyTheme(CurrentTheme);
         }
 
-        public void SetTheme(AppThemeMode theme)
+        public void SetTheme(AppThemeMode theme, bool force = false)
         {
-            if (CurrentTheme == theme) return;
+            if (!force && CurrentTheme == theme)
+                return;
 
             CurrentTheme = theme;
             Preferences.Default.Set(ThemePreferenceKey, theme.ToString());
@@ -49,37 +46,32 @@ namespace StokedUp.Services
 
         private static void ApplyTheme(AppThemeMode theme)
         {
-            var app = Application.Current;
-            if (app?.Resources is null) return;
-
-            // Remove old theme dictionaries
-            var toRemove = app.Resources.MergedDictionaries
-                .Where(d => d.Source?.OriginalString?.Contains("Theme", StringComparison.OrdinalIgnoreCase) == true)
-                .ToList();
-
-            foreach (var d in toRemove)
-                app.Resources.MergedDictionaries.Remove(d);
-
-            // Load new theme
-            var themeDict = new ResourceDictionary
+            void Apply()
             {
-                Source = new Uri(
-                    theme == AppThemeMode.Dark
-                        ? "Resources/Themes/DarkTheme.xaml"
-                        : "Resources/Themes/LightTheme.xaml",
-                    UriKind.Relative)
-            };
+                var app = Application.Current;
+                if (app?.Resources is null)
+                    return;
 
-            app.Resources.MergedDictionaries.Add(themeDict);
+                app.UserAppTheme = theme == AppThemeMode.Dark ? AppTheme.Dark : AppTheme.Light;
 
-            // Force visual tree to re-evaluate DynamicResources
-            if (app.Windows.Count > 0 && app.Windows[0].Page is not null)
-            {
-                // This is a lightweight way to trigger a refresh
-                var currentPage = app.Windows[0].Page;
-                app.Windows[0].Page = null;
-                app.Windows[0].Page = currentPage;
+                var existingThemes = app.Resources.MergedDictionaries
+                    .Where(d => d is LightTheme or DarkTheme)
+                    .ToList();
+
+                foreach (var old in existingThemes)
+                    app.Resources.MergedDictionaries.Remove(old);
+
+                ResourceDictionary themeDict = theme == AppThemeMode.Dark
+                    ? new DarkTheme()
+                    : new LightTheme();
+
+                app.Resources.MergedDictionaries.Add(themeDict);
             }
+
+            if (MainThread.IsMainThread)
+                Apply();
+            else
+                MainThread.BeginInvokeOnMainThread(Apply);
         }
     }
 }
