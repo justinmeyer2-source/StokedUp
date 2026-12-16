@@ -2,42 +2,258 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:StokedUp.Controls"
+             xmlns:models="clr-namespace:StokedUp.Models"
              xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
              x:Class="StokedUp.Views.SettingsPage"
-             x:DataType="viewmodels:MainPagesViewModel"
+             x:DataType="viewmodels:SettingsPageViewModel"
              Title="Settings"
+             BackgroundColor="White"
              NavigationPage.HasNavigationBar="False">
 
-    <Grid RowDefinitions="Auto,*,Auto">
+    <Grid>
 
-        <!--HEADER-->
-        <controls:AppHeader x:Name="SettingsHeader"
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+            <!--HEADER-->
+            <controls:AppHeader x:Name="SettingsHeader"
                             Grid.Row="0"
                             Title="Settings"
                             TitleMargin="0,0,60,0">
-            <controls:AppHeader.TrailingContent>
-                <HorizontalStackLayout Spacing="8"
-                    VerticalOptions="Center">
-
-                    <!--Trailing content (unique) goes here-->
-                    
-                </HorizontalStackLayout>
-            </controls:AppHeader.TrailingContent>
-        </controls:AppHeader>
-
-        
-        <!--Separator here-->
+                <controls:AppHeader.TrailingContent>
+                    <HorizontalStackLayout Spacing="8"
+                    VerticalOptions="Center"/>
+                </controls:AppHeader.TrailingContent>
+            </controls:AppHeader>
 
 
-        <!-- Page content -->
-        <ContentView Grid.Row="1"/>
+            <!--Separator here-->
+            <BoxView Grid.Row="1"
+                 HeightRequest="1.5"
+                 Color="Black"
+                 HorizontalOptions="Fill"/>
+
+            <!--Page content-->
+            <ScrollView Grid.Row="2" Padding="0,8">
+                <VerticalStackLayout Spacing="0">
+
+                    <!--Change expiration alert time preference-->
+                    <Grid Padding="20,16"
+                          ColumnDefinitions="*,Auto"
+                          ColumnSpacing="16">
+                        <Label Text="Change expiration&#x0a;alert time"
+                               TextColor="Black"
+                               FontSize="16"
+                               VerticalOptions="Center"
+                               LineBreakMode="WordWrap" />
+
+                        <Picker Grid.Column="1"
+                                Title="Select days"
+                                WidthRequest="120"
+                                HorizontalOptions="Center"
+                                HorizontalTextAlignment="Center"
+                                VerticalOptions="Fill"
+                                ItemsSource="{Binding ExpirationDaysDisplayOptions}"
+                                SelectedItem="{Binding ExpirationAlertDays}"
+                                FontSize="15" />
+                    </Grid>
+
+                    <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+
+                    <!--Change app theme-->
+                    <Grid Padding="20,16"
+                          ColumnDefinitions="*,Auto"
+                          ColumnSpacing="16">
+                        <Label Text="Screen Mode"
+                               TextColor="Black"
+                               FontSize="16"
+                               VerticalOptions="Center" />
+
+                        <Picker Grid.Column="1"
+                                Title="Select mode"
+                                TextColor="Black"
+                                WidthRequest="140"
+                                HorizontalOptions="Center"
+                                HorizontalTextAlignment="Center"
+                                VerticalOptions="Fill"
+                                ItemsSource="{Binding ThemeOptions}"
+                                SelectedItem="{Binding SelectedTheme}"
+                                FontSize="15" />
+                    </Grid>
+
+                    <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+
+                    <!--Manage Categories (tappable row to open popup)-->
+                    <Grid Padding="20,18"
+                          ColumnDefinitions="*,Auto"
+                          BackgroundColor="Transparent">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenCategoriesCommand}" />
+                        </Grid.GestureRecognizers>
+
+                        <Label Text="Manage Categories"
+                               TextColor="Black"
+                               FontSize="16"
+                               VerticalOptions="Center" />
+
+                        <Label Grid.Column="1"
+                               Text="›"
+                               FontSize="22"
+                               TextColor="Black"
+                               VerticalOptions="Center"
+                               HorizontalOptions="End" />
+                    </Grid>
+
+                    <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+
+                    <!--Toggle whether to send expiration notifications (only toggle for notifications outside app, alerts/items expired still appear in Expiration Alert page)-->
+                    <Grid Padding="20,16"
+                          ColumnDefinitions="*,Auto"
+                          ColumnSpacing="16">
+                        <Label Text="Send expiration&#x0a;notifications"
+                               FontSize="16"
+                               TextColor="Black"
+                               VerticalOptions="Center"
+                               LineBreakMode="WordWrap" />
+
+                        <Switch Grid.Column="1"
+                                IsToggled="{Binding ExpirationNotificationsEnabled}"
+                                OnColor="#007AFF"
+                                VerticalOptions="Center"
+                                HorizontalOptions="End" />
+                    </Grid>
+
+                    <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+
+                    <BoxView HeightRequest="{OnIdiom Phone=35, Tablet=55}"
+                             Color="Transparent"
+                             InputTransparent="True" />
+
+                    <Label Text="Manage Categories functioning ONLY!&#x0a;&#x0a;Rest of features&#x0a;COMING SOON!"
+                           FontSize="24"
+                           FontAttributes="Bold"
+                           HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center"
+                           VerticalOptions="Center"
+                           LineBreakMode="WordWrap"
+                           Padding="24,0"
+                           TextColor="Gray" /> 
+
+                </VerticalStackLayout>
+            </ScrollView>
 
 
-        <!--BOTTOM NAV BAR-->
-        <controls:NavigationBar
-            Grid.Row="2"
-            SelectedTab="Settings"
-            NavigateCommand="{Binding NavigateCommand}"/>
+            <!--BOTTOM NAV BAR-->
+            <controls:NavigationBar Grid.Row="3"
+                                    SelectedTab="Settings"
+                                    NavigateCommand="{Binding NavigateCommand}"/>
 
+
+            <!---Manage Categories Pop-Up Overlay-->
+            <Grid IsVisible="{Binding IsCategoriesPopupVisible}"
+              BackgroundColor="#80000000"
+              ZIndex="100">
+
+                <!-- Tap outside to close -->
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding CloseCategoriesCommand}" />
+                </Grid.GestureRecognizers>
+
+                <Border Margin="20"
+                    VerticalOptions="Center"
+                    MaximumHeightRequest="560"
+                    BackgroundColor="White"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="0"
+                    StrokeThickness="0">
+
+                    <!-- Stop the outer tap from closing when tapping inside -->
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer />
+                    </Border.GestureRecognizers>
+
+                    <Grid RowDefinitions="Auto,*,Auto" Padding="16">
+
+                        <!--Title and Add button-->
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+                            <Label Text="Manage Categories"
+                               FontAttributes="Bold"
+                               FontSize="18"
+                               VerticalOptions="Center" />
+                            <Button Grid.Column="1"
+                                Text="+"
+                                Command="{Binding AddCategoryCommand}"
+                                Padding="12,6"
+                                FontSize="14" />
+                        </Grid>
+
+                        <!--Category List-->
+                        <CollectionView Grid.Row="1"
+                                    ItemsSource="{Binding Categories}"
+                                    SelectionMode="None">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="models:CategoryTable">
+                                    <SwipeView>
+                                        <SwipeView.RightItems>
+                                            <SwipeItems>
+                                                <SwipeItem Text="Delete"
+                                                       BackgroundColor="IndianRed"
+                                                       Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:SettingsPageViewModel}},
+                                                                Path=DeleteCategoryCommand}"
+                                                       CommandParameter="{Binding .}" />
+                                            </SwipeItems>
+                                        </SwipeView.RightItems>
+
+                                        <Border Padding="12,10"
+                                            Margin="0,0,0,6"
+                                            StrokeThickness="1"
+                                            Stroke="Black"
+                                            StrokeShape="RoundRectangle 10"
+                                            BackgroundColor="White">
+                                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+
+                                                <!--Name (double-tap to edit)-->
+                                                <Label Text="{Binding Name}"
+                                                   FontAttributes="Bold"
+                                                   FontSize="15"
+                                                   VerticalOptions="Center">
+                                                    <Label.GestureRecognizers>
+                                                        <TapGestureRecognizer NumberOfTapsRequired="2"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:SettingsPageViewModel}},
+                                                                                    Path=EditCategoryNameCommand}"
+                                                                          CommandParameter="{Binding .}" />
+                                                    </Label.GestureRecognizers>
+                                                </Label>
+
+                                                <!--Change category default expiration date-->
+                                                <HorizontalStackLayout Grid.Row="1"
+                                                                   Spacing="6"
+                                                                   Margin="0,6,0,0">
+                                                    <Label Text="Default expiration date upon item creation:"
+                                                       FontSize="12"
+                                                       VerticalOptions="Center"
+                                                       TextColor="Black" />
+                                                    <Picker WidthRequest="70"
+                                                        FontSize="13"
+                                                        ItemsSource="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:SettingsPageViewModel}},
+                                                                        Path=ExpirationDaysDisplayOptions}"
+                                                        SelectedItem="{Binding SelectedExpirationDaysDisplay}"
+                                                        SelectedIndexChanged="OnCategoryDaysChanged" />
+                                                </HorizontalStackLayout>
+                                            </Grid>
+                                        </Border>
+                                    </SwipeView>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+
+                        <!--Close popup-->
+                        <Button Grid.Row="2"
+                            Text="Done"
+                            Command="{Binding CloseCategoriesCommand}"
+                            Margin="0,12,0,0" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
     </Grid>
 </ContentPage>
