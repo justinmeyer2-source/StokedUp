@@ -6,7 +6,7 @@ using System.Windows.Input;
 
 namespace StokedUp.ViewModels;
 
-public class AddEditShoppingListItemViewModel : BaseViewModel
+public class AddEditShoppingListItemPageViewModel : BaseViewModel
 {
     private readonly LocalDatabase _database;
     private readonly INavigationService _navigationService;
@@ -25,7 +25,7 @@ public class AddEditShoppingListItemViewModel : BaseViewModel
     public ICommand BackToCancelCommand { get; }
 
 
-    public AddEditShoppingListItemViewModel(LocalDatabase database, INavigationService navigationService, IShoppingListItemService shoppingListItemService, IDialogService dialogs)
+    public AddEditShoppingListItemPageViewModel(LocalDatabase database, INavigationService navigationService, IShoppingListItemService shoppingListItemService, IDialogService dialogs)
     {
         _database = database;
         _navigationService = navigationService;

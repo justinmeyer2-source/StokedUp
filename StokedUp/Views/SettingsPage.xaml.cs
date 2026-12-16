@@ -20,13 +20,14 @@ public partial class SettingsPage : ContentPage
         BindingContext = _viewModel;
     }
 
-    private async void OnCategoryDaysChanged(object? sender, EventArgs e)
+    private async void OnCategoryExpirationDateSelected(
+    object? sender,
+    DateChangedEventArgs e)
     {
-        if (sender is Picker picker &&
-            picker.BindingContext is CategoryTable category &&
-            _viewModel.SaveCategoryDaysCommand.CanExecute(category))
-        {
-            _viewModel.SaveCategoryDaysCommand.Execute(category);
-        }
+        if (sender is not DatePicker datePicker ||
+            datePicker.BindingContext is not CategoryTable category)
+            return;
+
+        await _viewModel.SaveCategoryExpirationAsync(category);
     }
 }

@@ -1,7 +1,7 @@
-using System;
 using SQLite;
 using StokedUp.Constants;
 using StokedUp.Models;
+using System;
 
 namespace StokedUp.Data
 {
@@ -105,8 +105,19 @@ namespace StokedUp.Data
                 connection.Execute("PRAGMA user_version = 6");
             }
 
-            foreach (var name in DefaultCategories)
-                GetOrCreateCategory(connection, name);
+            if (schemaVersion < 7)
+            {
+                MigrateDefaultCategoryExpirations(connection);
+                connection.Execute("PRAGMA user_version = 7");
+            }
+
+            /* Insert predefined categories only when the database is first created, which allows
+            them to be deleted in Manage Categories setting. */
+            if (schemaVersion == 0)
+            {
+                foreach (var name in DefaultCategories)
+                    GetOrCreateCategory(connection, name);
+            }
         }
 
         private static void AddPageTables(SQLiteConnection connection)
@@ -348,10 +359,30 @@ namespace StokedUp.Data
 
         private static CategoryTable GetOrCreateCategory(SQLiteConnection connection, string name)
         {
+            name = name.Trim();
             var key = GetCategoryKey(name);
-            connection.Execute("INSERT OR IGNORE INTO Categories (Name, NameKey) VALUES (?, ?)", name, key);
+
+            var columns = connection.GetTableInfo("Categories");
+
+            if (columns.Any(column => column.Name == "DefaultCategoryExpiration"))
+            {
+                var expirationDate = DateTime.Today.AddDays(
+                    GetInitialCategoryExpirations(key));
+
+                connection.Execute("""
+                    INSERT OR IGNORE INTO Categories (Name, NameKey, DefaultCategoryExpiration)
+                    VALUES (?, ?, ?)
+                    """, name, key, expirationDate.Ticks);
+            }
+            else
+            {
+                connection.Execute("""
+                    INSERT OR IGNORE INTO Categories (Name, NameKey) VALUES (?, ?)
+                    """, name, key);
+            }
+
             return connection.FindWithQuery<CategoryTable>(
-                "SELECT Id, Name FROM Categories WHERE NameKey = ?", key);
+                "SELECT * FROM Categories WHERE NameKey = ?", key);
         }
 
         internal async Task CloseAsync()
@@ -485,9 +516,8 @@ namespace StokedUp.Data
                 if (checkedItems.Count == 0)
                     return;
 
-                var categoryKeys = connection.Table<CategoryTable>()
-                    .ToDictionary(category => category.Id, category => category.NameKey);
-                var today = DateTime.Today;
+                var expirationDateByCategory = connection.Table<CategoryTable>()
+                    .ToDictionary(category => category.Id, category => category.DefaultCategoryExpiration);
 
                 foreach (var item in checkedItems)
                 {
@@ -498,7 +528,7 @@ namespace StokedUp.Data
                         Unit = item.Unit,
                         CategoryId = item.CategoryId,
                         Notes = item.Notes,
-                        ExpirationDate = today.AddDays(GetDefaultExpirationDays(categoryKeys[item.CategoryId]))
+                        ExpirationDate = expirationDateByCategory[item.CategoryId]
                     };
 
                     if (connection.Insert(stokpileItem) != 1 ||
@@ -514,7 +544,30 @@ namespace StokedUp.Data
             return transferredIds;
         }
 
-        private static int GetDefaultExpirationDays(string categoryKey) => categoryKey switch
+        private static void MigrateDefaultCategoryExpirations(SQLiteConnection connection)
+        {
+            connection.Execute("""
+                ALTER TABLE Categories
+                ADD COLUMN DefaultCategoryExpiration INTEGER NOT NULL DEFAULT 0
+                """);
+
+            var categories = connection.Query<CategoryTable>(
+                "SELECT Id, NameKey FROM Categories");
+
+            foreach (var category in categories)
+            {
+                var expirationDate = DateTime.Today.AddDays(GetInitialCategoryExpirations(category.NameKey));
+
+                connection.Execute("""
+                    UPDATE Categories
+                    SET DefaultCategoryExpiration = ?
+                    WHERE Id = ?
+                    """, expirationDate.Ticks, category.Id);
+            }
+        }
+
+
+        private static int GetInitialCategoryExpirations(string categoryKey) => categoryKey switch
         {
             "MEAT" => 3,
             "FRESH PRODUCE" => 5,
@@ -531,6 +584,7 @@ namespace StokedUp.Data
         {
             await InitializeAsync();
             await ResolveCategoryAsync(item);
+
             // DateAdded is assigned when an item is inserted.
             var updatedRows = await _database!.ExecuteAsync("""
                 UPDATE StokpileItems
@@ -548,18 +602,86 @@ namespace StokedUp.Data
             return categories.Select(category => category.Name).ToList();
         }
 
+        public async Task<List<CategoryTable>> GetCategoryRecordsAsync()
+        {
+            await InitializeAsync();
+            return await ReadCategoriesAsync();
+        }
+
         public async Task<string> AddCategoryAsync(string name)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
             await InitializeAsync();
 
-            CategoryTable? category = null;
+            name = name.Trim();
+            var nameKey = GetCategoryKey(name);
+
+            var expirationDate = DateTime.Today.AddDays(14);
+
+            await _database!.ExecuteAsync("""
+                INSERT OR IGNORE INTO Categories
+                    (Name, NameKey, DefaultCategoryExpiration)
+                VALUES (?, ?, ?)
+                """, name, nameKey, expirationDate.Ticks);
+
+            var categories = await _database.QueryAsync<CategoryTable>(
+                "SELECT * FROM Categories WHERE NameKey = ?", nameKey);
+
+            var category = categories.SingleOrDefault()
+                ?? throw new InvalidOperationException("Unable to add category.");
+
+            return category.Name;
+        }
+
+        public async Task UpdateCategoryAsync(CategoryTable category)
+        {
+            ArgumentNullException.ThrowIfNull(category);
+            ArgumentException.ThrowIfNullOrWhiteSpace(category.Name);
+
+            if (category.DefaultCategoryExpiration.Date < DateTime.Today)
+                throw new ArgumentOutOfRangeException(
+                    nameof(category),
+                    "Default category expiration cannot be in the past.");
+
+            await InitializeAsync();
+
+            var name = category.Name.Trim();
+            var nameKey = GetCategoryKey(name);
+
+            var updatedRows = await _database!.ExecuteAsync("""
+                UPDATE Categories
+                SET Name = ?, NameKey = ?, DefaultCategoryExpiration = ?
+                WHERE Id = ?
+                """, name, nameKey, category.DefaultCategoryExpiration.Ticks, category.Id);
+
+            if (updatedRows == 0)
+                throw new KeyNotFoundException($"Category {category.Id} no longer exists.");
+
+            category.Name = name;
+            category.NameKey = nameKey;
+        }
+
+        public async Task DeleteCategoryAsync(int id)
+        {
+            await InitializeAsync();
 
             await _database!.RunInTransactionAsync(connection =>
-                category = GetOrCreateCategory(connection, name.Trim()));
+            {
+                var stokpileCount = connection.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM StokpileItems WHERE CategoryId = ?", id);
 
-            return category!.Name;
+                var shoppingListCount = connection.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM ShoppingListItems WHERE CategoryId = ?", id);
+
+                if (stokpileCount > 0 || shoppingListCount > 0)
+                    return;
+
+                if (connection.Execute("DELETE FROM Categories WHERE Id = ?", id) == 0)
+                {
+                    throw new KeyNotFoundException($"Category {id} no longer exists.");
+                }
+            });
         }
 
         private Task<List<CategoryTable>> ReadCategoriesAsync()

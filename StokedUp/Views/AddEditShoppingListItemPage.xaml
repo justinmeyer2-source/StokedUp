@@ -5,7 +5,7 @@
              xmlns:models="clr-namespace:StokedUp.Models"
              xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
              x:Class="StokedUp.Views.AddEditShoppingListItemPage"
-             x:DataType="viewmodels:AddEditShoppingListItemViewModel"
+             x:DataType="viewmodels:AddEditShoppingListItemPageViewModel"
              Title="Stokpile Item"
              BackgroundColor="White"
              NavigationPage.HasNavigationBar="False">

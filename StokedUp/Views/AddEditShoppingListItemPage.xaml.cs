@@ -5,9 +5,9 @@ namespace StokedUp.Views;
 
 public partial class AddEditShoppingListItemPage : ContentPage
 {
-    private readonly AddEditShoppingListItemViewModel _vm;
+    private readonly AddEditShoppingListItemPageViewModel _vm;
 
-    public AddEditShoppingListItemPage(AddEditShoppingListItemViewModel viewModel)
+    public AddEditShoppingListItemPage(AddEditShoppingListItemPageViewModel viewModel)
     {
         InitializeComponent();
 
