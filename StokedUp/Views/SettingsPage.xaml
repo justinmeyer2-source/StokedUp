@@ -41,7 +41,7 @@
                           ColumnSpacing="16">
                     <Label Text="Change Expiration&#x0a;Alert Time"
                                TextColor="Black"
-                               FontSize="16"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
                                VerticalOptions="Center"
                                LineBreakMode="WordWrap" />
 
@@ -53,7 +53,7 @@
                                 VerticalOptions="Fill"
                                 ItemsSource="{Binding ExpirationAlertDaysDisplayOptions}"
                                 SelectedItem="{Binding SelectedExpirationAlertDaysDisplay}"
-                                FontSize="15" />
+                                FontSize="{OnIdiom Phone=15, Tablet=17}" />
                 </Grid>
 
                 <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
@@ -64,7 +64,7 @@
                           ColumnSpacing="16">
                     <Label Text="Screen Mode"
                                TextColor="Black"
-                               FontSize="16"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
                                VerticalOptions="Center" />
 
                     <Picker Grid.Column="1"
@@ -76,7 +76,7 @@
                                 VerticalOptions="Fill"
                                 ItemsSource="{Binding ThemeOptions}"
                                 SelectedItem="{Binding SelectedTheme}"
-                                FontSize="15" />
+                                FontSize="{OnIdiom Phone=15, Tablet=17}" />
                 </Grid>
 
                 <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
@@ -91,13 +91,13 @@
 
                     <Label Text="Manage Categories"
                                TextColor="Black"
-                               FontSize="16"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
                                VerticalOptions="Center" />
 
                     <Label Grid.Column="1"
                                Text="▼"
                                Margin="0,0,10,0"
-                               FontSize="15"
+                               FontSize="{OnIdiom Phone=15, Tablet=17}"
                                TextColor="Black"
                                VerticalOptions="Center"
                                HorizontalOptions="End" />
@@ -112,7 +112,7 @@
                     <Grid ColumnDefinitions="*,Auto">
 
                         <Label Text="Categories"
-                                   FontSize="15"
+                                   FontSize="{OnIdiom Phone=15, Tablet=17}"
                                    FontAttributes="Bold"
                                    TextColor="Black"
                                    VerticalOptions="Center" />
@@ -120,7 +120,7 @@
                         <Button Grid.Column="1"
                                     Text="+ Add"
                                     Command="{Binding AddCategoryCommand}"
-                                    FontSize="13"
+                                    FontSize="{OnIdiom Phone=13, Tablet=15}"
                                     Padding="12,6"
                                     BackgroundColor="#007AFF"
                                     TextColor="White" />
@@ -146,7 +146,7 @@
                                         <!-- Category Name -->
                                         <Label Text="{Binding Name}"
                                                    FontAttributes="Bold"
-                                                   FontSize="15"
+                                                   FontSize="{OnIdiom Phone=15, Tablet=17}"
                                                    TextColor="Black"
                                                    VerticalOptions="Center">
 
@@ -163,7 +163,7 @@
                                         <!-- Delete category button -->
                                         <Button Grid.Column="1"
                                                     Text="Delete"
-                                                    FontSize="12"
+                                                    FontSize="{OnIdiom Phone=12, Tablet=14}"
                                                     Padding="10,5"
                                                     BackgroundColor="IndianRed"
                                                     TextColor="White"
@@ -178,7 +178,7 @@
                                                                  Spacing="6">
 
                                             <Label Text="Default Expiration Date"
-                                                       FontSize="12"
+                                                       FontSize="{OnIdiom Phone=12, Tablet=14}"
                                                        TextColor="Black" />
 
                                             <!-- Category-specific expiration DatePicker -->
@@ -186,7 +186,7 @@
                                                             MinimumDate="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
                                                                           Path=BindingContext.MinimumDefaultCategoryExpiration}"
                                                             DateSelected="OnCategoryExpirationDateSelected"
-                                                            FontSize="13"
+                                                            FontSize="{OnIdiom Phone=13, Tablet=15}"
                                                             HorizontalOptions="Start" />
                                             
                                         </VerticalStackLayout>
@@ -204,7 +204,7 @@
                           ColumnDefinitions="*,Auto"
                           ColumnSpacing="16">
                     <Label Text="Send Expiration&#x0a;Notifications"
-                               FontSize="16"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
                                TextColor="Black"
                                VerticalOptions="Center"
                                LineBreakMode="WordWrap" />
@@ -223,7 +223,7 @@
                              InputTransparent="True" />
 
                 <Label Text="Manage Categories functioning ONLY!&#x0a;&#x0a;Rest of features&#x0a;COMING SOON!"
-                           FontSize="24"
+                           FontSize="{OnIdiom Phone=24, Tablet=26}"
                            FontAttributes="Bold"
                            HorizontalOptions="Center"
                            HorizontalTextAlignment="Center"

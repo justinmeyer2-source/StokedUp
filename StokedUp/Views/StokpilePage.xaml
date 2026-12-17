@@ -90,7 +90,7 @@
                         <Label Text="Sort By"
                            TextColor="Black"
                            Opacity="100"
-                           FontSize="13"
+                           FontSize="{OnIdiom Phone=13, Tablet=15}"
                            LineBreakMode="NoWrap"
                            VerticalOptions="Center"
                            HorizontalOptions="Center"
@@ -101,7 +101,7 @@
                                 ItemsSource="{Binding SortOptions}"
                                 SelectedItem="{Binding SelectedSortOption}"
                                 BackgroundColor="Transparent"
-                                FontSize="13"
+                                FontSize="{OnIdiom Phone=13, Tablet=15}"
                                 HorizontalOptions="Fill"
                                 VerticalOptions="Fill"
                                 MinimumHeightRequest="0"
@@ -144,7 +144,7 @@
                                 </Border.GestureRecognizers>
 
                                 <Label Text="{Binding Name}"
-                       FontSize="13"
+                       FontSize="{OnIdiom Phone=13, Tablet=15}"
                        VerticalOptions="Center"
                        HorizontalOptions="Center">
                                     <Label.Triggers>
@@ -185,7 +185,7 @@
             <!--Message when Stokpile is empty or items not found due to sort/filter-->
             <Label Text= "{Binding EmptyMessage}"
                    IsVisible="{Binding ShowEmptyMessage}"
-                   FontSize="18"
+                   FontSize="{OnIdiom Phone=18, Tablet=20}"
                    FontAttributes="Bold"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
@@ -232,10 +232,10 @@
                                                 FontAttributes="Bold"
                                                 LineBreakMode="WordWrap"/>
                                         <Label Text="{Binding Item.Category}"
-                                               FontSize="14"
+                                               FontSize="{OnIdiom Phone=14, Tablet=16}"
                                                TextColor="#444"/>
                                         <Label Text="{Binding Item.ExpirationDate, StringFormat='Expires: {0:MMM dd, yyyy}'}"
-                                               FontSize="13"
+                                               FontSize="{OnIdiom Phone=13, Tablet=15}"
                                                TextColor="#666"/>
                                     </VerticalStackLayout>
 
@@ -312,7 +312,7 @@
                                         StrokeShape="RoundRectangle 4"
                                         Margin="0,4,0,0">
                                     <Label Text="{Binding Item.Notes, TargetNullValue='No notes'}"
-                                           FontSize="13"
+                                           FontSize="{OnIdiom Phone=13, Tablet=15}"
                                            TextColor="#333"
                                            LineBreakMode="WordWrap"/>
                                 </Border>
