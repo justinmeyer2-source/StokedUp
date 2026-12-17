@@ -111,6 +111,28 @@ namespace StokedUp.Data
                 connection.Execute("PRAGMA user_version = 7");
             }
 
+            if (schemaVersion < 8)
+            {
+                connection.Execute("""
+                    ALTER TABLE Categories
+                    ADD COLUMN SortOrder INTEGER NOT NULL DEFAULT 0
+                    """);
+
+                var categoryIds = connection.QueryScalars<int>(
+                    "SELECT Id FROM Categories ORDER BY Id");
+
+                for (int i = 0; i < categoryIds.Count; i++)
+                {
+                    connection.Execute("""
+                        UPDATE Categories
+                        SET SortOrder = ?
+                        WHERE Id = ?
+                        """, i, categoryIds[i]);
+                }
+
+                connection.Execute("PRAGMA user_version = 8");
+            }
+
             /* Insert predefined categories only when the database is first created, which allows
             them to be deleted in Manage Categories setting. */
             if (schemaVersion == 0)
@@ -364,15 +386,33 @@ namespace StokedUp.Data
 
             var columns = connection.GetTableInfo("Categories");
 
-            if (columns.Any(column => column.Name == "DefaultCategoryExpiration"))
-            {
-                var expirationDate = DateTime.Today.AddDays(
-                    GetInitialCategoryExpirations(key));
+            bool hasCategoryExpiration = columns.Any(column => column.Name == "DefaultCategoryExpiration");
 
+            bool hasSortOrder = columns.Any(column => column.Name == "SortOrder");
+
+            var categoryExpirationDate = DateTime.Today.AddDays(GetInitialCategoryExpirations(key));
+
+
+            if (hasCategoryExpiration && hasSortOrder)
+            {
+                connection.Execute("""
+                    INSERT OR IGNORE INTO Categories (Name, NameKey, DefaultCategoryExpiration, SortOrder)
+                    VALUES (?, ?, ?, (SELECT COALESCE(MAX(SortOrder), -1) + 1 FROM Categories))
+                    """, name, key, categoryExpirationDate.Ticks);
+            }
+            else if (hasCategoryExpiration)
+            {
                 connection.Execute("""
                     INSERT OR IGNORE INTO Categories (Name, NameKey, DefaultCategoryExpiration)
                     VALUES (?, ?, ?)
-                    """, name, key, expirationDate.Ticks);
+                    """, name, key, categoryExpirationDate.Ticks);
+            }
+            else if (hasSortOrder)
+            {
+                connection.Execute("""
+                    INSERT OR IGNORE INTO Categories (Name, NameKey, SortOrder)
+                    VALUES (?, ?, (SELECT COALESCE(MAX(SortOrder), -1) + 1 FROM Categories))
+                    """, name, key);
             }
             else
             {
@@ -617,13 +657,16 @@ namespace StokedUp.Data
             name = name.Trim();
             var nameKey = GetCategoryKey(name);
 
-            var expirationDate = DateTime.Today.AddDays(14);
+            var categoryExpirationDate = DateTime.Today.AddDays(14);
 
-            await _database!.ExecuteAsync("""
-                INSERT OR IGNORE INTO Categories
-                    (Name, NameKey, DefaultCategoryExpiration)
-                VALUES (?, ?, ?)
-                """, name, nameKey, expirationDate.Ticks);
+            await _database!.RunInTransactionAsync(connection =>
+            {
+                connection.Execute("""
+                INSERT OR IGNORE INTO Categories (Name, NameKey, DefaultCategoryExpiration, SortOrder)
+                VALUES (?, ?, ?, (SELECT COALESCE(MAX(SortOrder), -1) + 1 FROM Categories))
+                """, name, nameKey, categoryExpirationDate.Ticks);
+            });
+                
 
             var categories = await _database.QueryAsync<CategoryTable>(
                 "SELECT * FROM Categories WHERE NameKey = ?", nameKey);
@@ -662,6 +705,28 @@ namespace StokedUp.Data
             category.NameKey = nameKey;
         }
 
+        public async Task UpdateCategoryOrderAsync(IReadOnlyList<CategoryTable> categories)
+        {
+            ArgumentNullException.ThrowIfNull(categories);
+
+            await InitializeAsync();
+
+            await _database!.RunInTransactionAsync(connection =>
+            {
+                for (int i = 0; i < categories.Count; i++)
+                {
+                    connection.Execute("""
+                        UPDATE Categories
+                        SET SortOrder = ?
+                        WHERE Id = ?
+                        """, i, categories[i].Id);
+                }
+            });
+
+            for (int i = 0; i < categories.Count; i++)
+                categories[i].SortOrder = i;
+        }
+
         public async Task DeleteCategoryAsync(int id)
         {
             await InitializeAsync();
@@ -681,12 +746,23 @@ namespace StokedUp.Data
                 {
                     throw new KeyNotFoundException($"Category {id} no longer exists.");
                 }
+
+                // Compact SortOrder values for the remaining categories.
+                var categoryIds = connection.QueryScalars<int>(
+                    "SELECT Id FROM Categories ORDER BY SortOrder, Id");
+
+                for (int i = 0; i < categoryIds.Count; i++)
+                {
+                    connection.Execute("""
+                        UPDATE Categories SET SortOrder = ? WHERE Id = ?
+                        """, i, categoryIds[i]);
+                }
             });
         }
 
         private Task<List<CategoryTable>> ReadCategoriesAsync()
         {
-            return _database!.Table<CategoryTable>().OrderBy(category => category.Id).ToListAsync();
+            return _database!.Table<CategoryTable>().OrderBy(category => category.SortOrder).ToListAsync();
         }
 
         private async Task<(int Id, string Name)> ResolveCategoryAsync(string? categoryName)

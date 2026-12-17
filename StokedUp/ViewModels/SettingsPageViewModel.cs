@@ -299,5 +299,38 @@ namespace StokedUp.ViewModels
             },
             "Unable to save category settings.");
         }
+
+        // Reorder categories using drag and drop.
+        public async Task ReorderCategoryAsync(int draggedCategoryId, int targetCategoryId)
+        {
+            if (draggedCategoryId == targetCategoryId)
+                return;
+
+            await ExecuteBusyAsync(async () =>
+            {
+                var draggedCategory = Categories.FirstOrDefault(category => category.Id == draggedCategoryId);
+
+                var targetCategory = Categories.FirstOrDefault(category => category.Id == targetCategoryId);
+
+                if (draggedCategory == null || targetCategory == null)
+                    return;
+
+                int oldIndex = Categories.IndexOf(draggedCategory);
+                int newIndex = Categories.IndexOf(targetCategory);
+
+                Categories.Move(oldIndex, newIndex);
+
+                try
+                {
+                    await _database.UpdateCategoryOrderAsync(Categories.ToList());
+                }
+                catch
+                {
+                    Categories.Move(newIndex, oldIndex);
+                    throw;
+                }
+            },
+            "Unable to rearrange categories.");
+        }
     }
 }
