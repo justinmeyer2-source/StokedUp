@@ -1,6 +1,4 @@
-using AndroidX.Lifecycle;
 using StokedUp.Models;
-using StokedUp.Services;
 using StokedUp.ViewModels;
 using static Android.App.Assist.AssistStructure;
 

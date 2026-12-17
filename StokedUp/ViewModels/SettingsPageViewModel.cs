@@ -11,6 +11,7 @@ namespace StokedUp.ViewModels
     {
         private readonly LocalDatabase _database;
         private readonly IDialogService _dialogs;
+        private readonly ISettingsService _settingsService;
 
         //ThemeService here//
 
@@ -19,52 +20,63 @@ namespace StokedUp.ViewModels
 
         //Get theme options here//
 
+
         //Minimum default expiration dates for transferred shopping list items based on their category
         public DateTime MinimumDefaultCategoryExpiration => DateTime.Today;
 
 
-        //Expiration alert days
-        public List<string> ExpirationAlertDaysDisplayOptions { get; } =
-                            ["3 days", "5 days", "7 days", "10 days", "14 days"];
-        public List<int> ExpirationAlertDaysOptions { get; } = [3, 5, 7, 10, 14];
+        //Settings XAML binding
+        public IReadOnlyList<string> ExpirationAlertOptions => _settingsService.ExpirationAlertOptions;
 
-        //Keep underlying int value for storage
-        private int _expirationAlertDays = 7;
+        private int _expirationAlertDays;
         public int ExpirationAlertDays
         {
             get => _expirationAlertDays;
             set
             {
                 if (SetProperty(ref _expirationAlertDays, value))
-                    Preferences.Default.Set(AppSettingKeys.ExpirationAlertDaysBefore, value.ToString());
-                OnPropertyChanged(nameof(SelectedExpirationDaysDisplay));
+                {
+                    _settingsService.ExpirationAlertDays = _expirationAlertDays;
+
+                    string expectedOption = _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
+                    if (_selectedExpirationAlertOption != expectedOption)
+                    {
+                        _selectedExpirationAlertOption = expectedOption;
+                        OnPropertyChanged(nameof(SelectedExpirationAlertOption));
+                    }
+                }
             }
         }
 
-        //Helper used by the Picker
-        public string SelectedExpirationDaysDisplay
+        private string _selectedExpirationAlertOption;
+        public string SelectedExpirationAlertOption
         {
-            get => $"{ExpirationAlertDays} days";
+            get => _selectedExpirationAlertOption;
             set
             {
                 if (string.IsNullOrWhiteSpace(value))
                     return;
 
-                string selectedValue = value.Replace(" days", "");
-
-                if (int.TryParse(selectedValue, out int days) && ExpirationAlertDaysOptions.Contains(days))
+                if (SetProperty(ref _selectedExpirationAlertOption, value))
                 {
+                    int days = _settingsService.ParseExpirationAlertDays(value);
                     ExpirationAlertDays = days;
                 }
             }
         }
 
-        //Categories expanded visibility
-        private bool _isCategoriesExpanded;
-        public bool IsCategoriesExpanded
+        //Bound to SettingsXAML toggle
+        public bool SendExpirationNotifications
         {
-            get => _isCategoriesExpanded;
-            set => SetProperty(ref _isCategoriesExpanded, value);
+            get => _settingsService.SendExpirationNotifications;
+            set
+            {
+                if (_settingsService.SendExpirationNotifications == value)
+                    return;
+
+                _settingsService.SendExpirationNotifications = value;
+                OnPropertyChanged();
+            }
         }
 
         public ICommand ToggleCategoriesCommand { get; }
@@ -72,22 +84,19 @@ namespace StokedUp.ViewModels
         public ICommand DeleteCategoryCommand { get; }
         public ICommand EditCategoryNameCommand { get; }
 
-
         public SettingsPageViewModel(LocalDatabase database,
                                      INavigationService navigationService,
-                                     IDialogService dialogs)
-                                    : base(navigationService)
+                                     IDialogService dialogs,
+                                     ISettingsService settingsService)
+            : base(navigationService)
         {
             _database = database;
             _dialogs = dialogs;
-            //themeService//
+            _settingsService = settingsService;
 
-            //Load current (include theme later)
-            if (int.TryParse(Preferences.Default.Get(AppSettingKeys.ExpirationAlertDaysBefore, "7"), out int days)
-                && ExpirationAlertDaysOptions.Contains(days))
-            {
-                _expirationAlertDays = days;
-            }
+            // Ensure defaults are written/readable immediately on first launch
+            _expirationAlertDays = _settingsService.ExpirationAlertDays;
+            _selectedExpirationAlertOption = _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
 
             ToggleCategoriesCommand = new Command(async () => await ToggleCategoriesAsync(),
                                         () => !IsBusy);
@@ -102,7 +111,14 @@ namespace StokedUp.ViewModels
             EditCategoryNameCommand = new Command<CategoryTable>
                 (async category => await EditCategoryNameAsync(category),
                 category => !IsBusy && category != null);
+        }
 
+        //Categories expanded visibility
+        private bool _isCategoriesExpanded;
+        public bool IsCategoriesExpanded
+        {
+            get => _isCategoriesExpanded;
+            set => SetProperty(ref _isCategoriesExpanded, value);
         }
 
         protected override void OnIsBusyChanged()

@@ -51,8 +51,8 @@
                                 HorizontalOptions="Center"
                                 HorizontalTextAlignment="Center"
                                 VerticalOptions="Fill"
-                                ItemsSource="{Binding ExpirationAlertDaysDisplayOptions}"
-                                SelectedItem="{Binding SelectedExpirationAlertDaysDisplay, Mode=TwoWay}"
+                                ItemsSource="{Binding ExpirationAlertOptions}"
+                                SelectedItem="{Binding SelectedExpirationAlertOption, Mode=TwoWay}"
                                 FontSize="{OnIdiom Phone=15, Tablet=17}" />
                 </Grid>
 
@@ -100,7 +100,15 @@
                                FontSize="{OnIdiom Phone=15, Tablet=17}"
                                TextColor="Black"
                                VerticalOptions="Center"
-                               HorizontalOptions="End" />
+                               HorizontalOptions="End">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label"
+                                         Binding="{Binding IsCategoriesExpanded}"
+                                         Value="True">
+                                <Setter Property="Text" Value="▲"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                        </Label>
                 </Grid>
 
                 <VerticalStackLayout
@@ -210,7 +218,7 @@
                                LineBreakMode="WordWrap" />
 
                     <Switch Grid.Column="1"
-                                IsToggled="{Binding ExpirationNotificationsEnabled}"
+                                IsToggled="{Binding SendExpirationNotifications, Mode=TwoWay}"
                                 OnColor="#007AFF"
                                 VerticalOptions="Center"
                                 HorizontalOptions="End" />
