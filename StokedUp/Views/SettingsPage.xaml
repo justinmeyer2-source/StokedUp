@@ -210,7 +210,7 @@
                                LineBreakMode="WordWrap" />
 
                     <Switch Grid.Column="1"
-                                IsToggled="{Binding ExpirationNotificationsEnabled}"
+                                IsToggled="{Binding ExpirationNotificationsEnabled, Mode=TwoWay}"
                                 OnColor="#007AFF"
                                 VerticalOptions="Center"
                                 HorizontalOptions="End" />

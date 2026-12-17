@@ -75,8 +75,9 @@ namespace StokedUp.ViewModels
 
         public SettingsPageViewModel(LocalDatabase database,
                                      INavigationService navigationService,
-                                     IDialogService dialogs)
-                                    : base(navigationService)
+                                     IDialogService dialogs,
+                                     ISettingsService settingsService)
+                                    : base(navigationService, settingsService)
         {
             _database = database;
             _dialogs = dialogs;

@@ -114,8 +114,8 @@ public class StokpilePageViewModel : MainPagesViewModel
     public ICommand SearchCommand { get; }
 
     // Existing database service.
-    public StokpilePageViewModel(LocalDatabase database, INavigationService navigationService, IDialogService dialogs)
-        : base(navigationService)
+    public StokpilePageViewModel(LocalDatabase database, INavigationService navigationService, IDialogService dialogs, ISettingsService settingsService)
+        : base(navigationService, settingsService)
     {
         _database = database;
         _dialogs = dialogs;
