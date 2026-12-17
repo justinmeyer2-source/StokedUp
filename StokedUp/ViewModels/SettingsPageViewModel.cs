@@ -77,7 +77,7 @@ namespace StokedUp.ViewModels
                                      INavigationService navigationService,
                                      IDialogService dialogs,
                                      ISettingsService settingsService)
-                                    : base(navigationService, settingsService)
+                                    : base(navigationService)
         {
             _database = database;
             _dialogs = dialogs;

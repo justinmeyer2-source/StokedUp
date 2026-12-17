@@ -52,7 +52,7 @@
                                 HorizontalTextAlignment="Center"
                                 VerticalOptions="Fill"
                                 ItemsSource="{Binding ExpirationAlertDaysDisplayOptions}"
-                                SelectedItem="{Binding SelectedExpirationAlertDaysDisplay}"
+                                SelectedItem="{Binding SelectedExpirationAlertDaysDisplay, Mode=TwoWay}"
                                 FontSize="{OnIdiom Phone=15, Tablet=17}" />
                 </Grid>
 

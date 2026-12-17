@@ -56,8 +56,8 @@ public class ShoppingListPageViewModel : MainPagesViewModel
     public ICommand RetryLoadCommand { get; }
 
     // Existing database service.
-    public ShoppingListPageViewModel(LocalDatabase database, INavigationService navigationService, IDialogService dialogs, ISettingsService settingsService)
-        : base(navigationService, settingsService)
+    public ShoppingListPageViewModel(LocalDatabase database, INavigationService navigationService, IDialogService dialogs)
+        : base(navigationService)
     {
         _database = database;
         _dialogs = dialogs;

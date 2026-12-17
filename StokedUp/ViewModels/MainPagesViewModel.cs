@@ -7,13 +7,39 @@ namespace StokedUp.ViewModels
     public class MainPagesViewModel : BaseViewModel
     {
         protected INavigationService NavigationService { get; }
-        private readonly ISettingsService? _settingsService;
         public ICommand NavigateCommand { get; }
+        private readonly ISettingsService? _settingsService;
 
-        public MainPagesViewModel(INavigationService navigationService, ISettingsService? settingsService)
+        private const string ExpirationAlertDaysKey = "ExpirationAlertDays";
+        private const int DefaultExpirationAlertDays = 7;
+
+        public List<int> ExpirationAlertDayOptions { get; } = [1, 3, 5, 7, 14, 30];
+
+        private int _selectedExpirationAlertDays;
+        public int SelectedExpirationAlertDays
+        {
+            get => _selectedExpirationAlertDays;
+            set
+            {
+                if (SetProperty(ref _selectedExpirationAlertDays, value))
+                {
+                    Preferences.Default.Set(ExpirationAlertDaysKey, value);
+                    OnPropertyChanged(nameof(SelectedExpirationAlertLabel));
+                }
+            }
+        }
+
+        public string SelectedExpirationAlertLabel =>
+            SelectedExpirationAlertDays == 1 ? "1 day" : $"{SelectedExpirationAlertDays} days";
+
+        public MainPagesViewModel(INavigationService navigationService)
         {
             NavigationService = navigationService;
-            _settingsService = settingsService;
+
+            int savedDays = Preferences.Default.Get(ExpirationAlertDaysKey, DefaultExpirationAlertDays);
+            _selectedExpirationAlertDays = ExpirationAlertDayOptions.Contains(savedDays)
+                ? savedDays
+                : DefaultExpirationAlertDays;
 
             NavigateCommand = new Command<string>(
                 async page => await NavigationService.NavigateToAsync(page),
