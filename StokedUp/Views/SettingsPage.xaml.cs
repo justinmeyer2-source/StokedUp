@@ -1,8 +1,6 @@
 using StokedUp.Models;
 using StokedUp.ViewModels;
 using Microsoft.Maui.ApplicationModel.DataTransfer;
-using static Android.App.Assist.AssistStructure;
-
 namespace StokedUp.Views;
 
 public partial class SettingsPage : ContentPage
@@ -12,7 +10,12 @@ public partial class SettingsPage : ContentPage
     private const double EdgeSize = 70;
     private const double ScrollSpeed = 8;
 
+
+    private int _draggedCategoryId;
+    private int _draggedIndex;
+
     private double _dragPositionY;
+
     private bool _isDragging;
     private bool _isAutoScrolling;
 
@@ -28,7 +31,7 @@ public partial class SettingsPage : ContentPage
 
     private async void OnCategoryExpirationDateSelected(object? sender, DateChangedEventArgs e)
     {
-        if (sender is not DatePicker datePicker ||
+        if (_isDragging || e.OldDate == e.NewDate || sender is not DatePicker datePicker ||
             datePicker.BindingContext is not CategoryTable category)
             return;
 
@@ -38,81 +41,92 @@ public partial class SettingsPage : ContentPage
     // Store the category being dragged.
     private void OnCategoryDragStarting(object? sender, DragStartingEventArgs e)
     {
-        if (sender is not Border border ||
-         border.BindingContext is not CategoryTable category)
+        if (sender is not Label label ||
+            label.BindingContext is not CategoryTable category)
             return;
 
-        e.Data.Properties["CategoryId"] = category.Id;
+        _draggedCategoryId = category.Id;
+        _draggedIndex = _viewModel.Categories.IndexOf(category);
 
-        border.Opacity = 0.5;
+        if (_draggedIndex < 0)
+            return;
+
         _isDragging = true;
         _isAutoScrolling = true;
 
-        StartAutoScroll();
+        _ = StartAutoScrollAsync();
     }
 
     // Allow categories to be dropped onto this category.
-    private void OnCategoryDragOver(object? sender, DragEventArgs e)
+    private async void OnCategoryDragOver(object? sender, DragEventArgs e)
     {
-        e.AcceptedOperation = DataPackageOperation.Move;
-
-        Point? position = e.GetPosition(CategoryScrollView);
-
-        if (position == null)
+        if (!_isDragging || sender is not Border targetBorder ||
+            targetBorder.BindingContext is not CategoryTable targetCategory)
             return;
 
-        _dragPositionY = position.Value.Y;
+        e.AcceptedOperation = DataPackageOperation.Move;
+
+        Point? scrollPosition = e.GetPosition(CategoryScrollView);
+
+        if (scrollPosition != null)
+            _dragPositionY = scrollPosition.Value.Y;
+
+        int targetIndex = _viewModel.Categories.IndexOf(targetCategory);
+
+        if (targetIndex < 0 || targetIndex == _draggedIndex)
+            return;
+
+        Point? targetPosition = e.GetPosition(targetBorder);
+
+        if (targetPosition == null)
+            return;
+
+        int newIndex = targetPosition.Value.Y < targetBorder.Height / 2
+            ? targetIndex
+            : targetIndex + 1;
+
+        if (_draggedIndex < newIndex)
+            newIndex--;
+
+        newIndex = Math.Clamp(newIndex, 0, _viewModel.Categories.Count - 1);
+
+        if (newIndex == _draggedIndex)
+            return;
+
+        _viewModel.Categories.Move(_draggedIndex, newIndex);
+
+        _draggedIndex = newIndex;
     }
 
-    // Move the dragged category to the drop position.
+    // // Save the new category order when released.
     private async void OnCategoryDrop(object? sender, DropEventArgs e)
     {
+        if (!_isDragging)
+            return;
+
         try
         {
-            if (sender is not Border border ||
-                border.BindingContext is not CategoryTable targetCategory)
-                return;
-
-            if (!e.Data.Properties.TryGetValue("CategoryId", out object? value) ||
-                value is not int draggedCategoryId)
-                return;
-
-            if (draggedCategoryId == targetCategory.Id)
-                return;
-
-            await _viewModel.ReorderCategoryAsync(draggedCategoryId, targetCategory.Id);
+                await _viewModel.SaveCategoryOrderAsync();
         }
         finally
         {
-            StopAutoScroll();
+            StopDragging();
         }
     }
 
-    private void OnCategoryDragCompleted(object? sender, DropCompletedEventArgs e)
-    {
-        if (sender is Border border)
-            border.Opacity = 1.0;
-
-        StopAutoScroll();
-    }
-
-    private async void StartAutoScroll()
+    private async Task StartAutoScrollAsync()
     {
         while (_isDragging && _isAutoScrolling)
         {
             double currentScroll = CategoryScrollView.ScrollY;
 
-            double maximumScroll = Math.Max(
-                0,
-                CategoryScrollView.ContentSize.Height - CategoryScrollView.Height);
+            double maximumScroll = Math.Max(0, CategoryScrollView.ContentSize.Height - CategoryScrollView.Height);
 
             double newScroll = currentScroll;
 
             if (_dragPositionY < EdgeSize)
             {
-                newScroll = Math.Max(
-                    0,
-                    currentScroll - ScrollSpeed);
+                newScroll = Math.Max(0, currentScroll - ScrollSpeed);
             }
             else if (_dragPositionY > CategoryScrollView.Height - EdgeSize)
             {
@@ -121,16 +135,14 @@ public partial class SettingsPage : ContentPage
 
             if (newScroll != currentScroll)
             {
-                await CategoryScrollView.ScrollToAsync(
-                    0,
-                    newScroll,
-                    false);
+                await CategoryScrollView.ScrollToAsync(0, newScroll, false);
             }
 
             await Task.Delay(16);
         }
     }
-    private void StopAutoScroll()
+    // Finish dragging and reset all category positions.
+    private void StopDragging()
     {
         _isDragging = false;
         _isAutoScrolling = false;

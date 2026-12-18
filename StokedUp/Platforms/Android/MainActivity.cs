@@ -7,7 +7,7 @@ using AndroidX.Core.View;
 
 namespace StokedUp.Platforms.Android;
 
-[Activity(Theme = "@style/Maui.MainTheme.NoActionBar", MainLauncher = true, Exported = true, WindowSoftInputMode = SoftInput.AdjustResize,
+[Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, Exported = true, WindowSoftInputMode = SoftInput.AdjustResize,
     ConfigurationChanges =
         ConfigChanges.ScreenSize |
         ConfigChanges.Orientation |
@@ -24,9 +24,27 @@ public sealed class MainActivity : MauiAppCompatActivity
 
         // Ensure content never goes under the top bar or navigation bar.
         // Eliminates occasional header/nav cut-off on the emulator.
-        if (Window is not null)
+        var rootView = Window?.DecorView.FindViewById(global::Android.Resource.Id.Content);
+        if (rootView is not null)
         {
-            WindowCompat.SetDecorFitsSystemWindows(Window, true);
+            ViewCompat.SetOnApplyWindowInsetsListener(rootView, new SystemBarPaddingListener());
+        }
+    }
+
+    private sealed class SystemBarPaddingListener : Java.Lang.Object, AndroidX.Core.View.IOnApplyWindowInsetsListener
+    {
+        public WindowInsetsCompat? OnApplyWindowInsets(global::Android.Views.View? v, WindowInsetsCompat? insets)
+        {
+            if (v is null || insets is null)
+                return insets;
+
+            var bars = insets.GetInsets(WindowInsetsCompat.Type.SystemBars());
+            if (bars is not null)
+            {
+                v.SetPadding(bars.Left, bars.Top, bars.Right, bars.Bottom);
+            }
+
+            return insets;
         }
     }
 }

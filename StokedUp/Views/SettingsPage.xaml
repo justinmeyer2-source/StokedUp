@@ -144,32 +144,50 @@
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="models:CategoryTable">
 
-                                <Border Padding="12,10"
+                                <Border Padding="10,8"
                                             StrokeThickness="1"
                                             Stroke="#D0D0D0"
                                             StrokeShape="RoundRectangle 10"
                                             BackgroundColor="White">
 
-                                    <Grid ColumnDefinitions="Auto,*,Auto"
-                                          RowDefinitions="Auto,Auto"
-                                          ColumnSpacing="10">
+                                    <!-- Whole card receives the drop. -->
+                                    <Border.GestureRecognizers>
+                                        <DropGestureRecognizer
+                                            AllowDrop="True"
+                                            DragOver="OnCategoryDragOver"
+                                            Drop="OnCategoryDrop" />
+                                    </Border.GestureRecognizers>
+
+                                    <Grid ColumnDefinitions="Auto,*"
+                                          RowDefinitions="Auto,Auto">
 
                                         <!-- Drag handle -->
                                         <Label Grid.RowSpan="2"
+                                               Grid.Column="0"
                                                Text="☰"
+                                               Margin="0,0,20,0"
                                                FontSize="22"
                                                TextColor="Gray"
                                                VerticalOptions="Center"
                                                VerticalTextAlignment="Center"
-                                               HorizontalOptions="Center" />
+                                               HorizontalOptions="Center">
+
+                                            <Label.GestureRecognizers>
+                                                <DragGestureRecognizer
+                                                        CanDrag="True"
+                                                        DragStarting="OnCategoryDragStarting" />
+                                            </Label.GestureRecognizers>
+
+                                        </Label>
 
                                         <!-- Category Name -->
-                                        <Label Grid.Column="1"
-                                                Text="{Binding Name}"
-                                                   FontAttributes="Bold"
-                                                   FontSize="{OnIdiom Phone=15, Tablet=17}"
-                                                   TextColor="Black"
-                                                   VerticalOptions="Center">
+                                        <Label Grid.Row="0"
+                                               Grid.Column="1"
+                                               Text="{Binding Name}"
+                                               FontAttributes="Bold"
+                                               FontSize="{OnIdiom Phone=15, Tablet=17}"
+                                               TextColor="Black"
+                                               VerticalOptions="Center">
 
                                             <!-- Double-tap to edit category name -->
                                             <Label.GestureRecognizers>
@@ -181,27 +199,16 @@
                                             </Label.GestureRecognizers>
                                         </Label>
 
-                                        <!-- Delete category button -->
-                                        <Button Grid.Column="2"
-                                                    Text="Delete"
-                                                    FontSize="{OnIdiom Phone=12, Tablet=14}"
-                                                    Padding="10,5"
-                                                    BackgroundColor="IndianRed"
-                                                    TextColor="White"
-                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                                              Path=BindingContext.DeleteCategoryCommand}"
-                                                    CommandParameter="{Binding .}" />
-
                                         <!-- Default category expiration setting -->
                                         <VerticalStackLayout Grid.Row="1"
-                                                             Grid.Column="1"
-                                                                 Grid.ColumnSpan="2"
-                                                                 Margin="0,10,0,0"
-                                                                 Spacing="6">
+                                                                 Grid.Column="1"
+                                                                 Margin="10,10,0,0"
+                                                                 Spacing="0">
 
-                                            <Label Text="Default Expiration Date"
+                                            <Label Text="Default Expiration Date:"
                                                        FontSize="{OnIdiom Phone=12, Tablet=14}"
-                                                       TextColor="Black" />
+                                                       TextColor="Black"
+                                                       Margin="0"/>
 
                                             <!-- Category-specific expiration DatePicker -->
                                             <DatePicker Date="{Binding DefaultCategoryExpiration, Mode=TwoWay}"
@@ -209,27 +216,26 @@
                                                                           Path=BindingContext.MinimumDefaultCategoryExpiration}"
                                                             DateSelected="OnCategoryExpirationDateSelected"
                                                             FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                            Margin="0,-6,0,0"
                                                             HorizontalOptions="Start" />
 
                                         </VerticalStackLayout>
+
+                                        <!-- Delete category button -->
+                                        <Button Grid.RowSpan="2"
+                                                Grid.Column="2"
+                                                Text="Delete"
+                                                FontSize="{OnIdiom Phone=12, Tablet=14}"
+                                                Padding="10,5"
+                                                BackgroundColor="IndianRed"
+                                                TextColor="White"
+                                                VerticalOptions="Center"
+                                                HorizontalOptions="End"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                            Path=BindingContext.DeleteCategoryCommand}"
+                                                CommandParameter="{Binding .}" />
+
                                     </Grid>
-
-                                    <!-- Drag entire category border -->
-                                    <Border.GestureRecognizers>
-
-                                            <DragGestureRecognizer
-                                                CanDrag="True"
-                                                DragStarting="OnCategoryDragStarting"
-                                                DropCompleted="OnCategoryDragCompleted" />
-
-                                        <!-- Drop target -->
-                                        <DropGestureRecognizer
-                                            AllowDrop="True"
-                                            DragOver="OnCategoryDragOver"
-                                            Drop="OnCategoryDrop" />
-                                        
-                                    </Border.GestureRecognizers>
-
                                 </Border>
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>

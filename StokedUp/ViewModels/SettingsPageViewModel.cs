@@ -301,23 +301,20 @@ namespace StokedUp.ViewModels
         }
 
         // Reorder categories using drag and drop.
-        public async Task ReorderCategoryAsync(int draggedCategoryId, int targetCategoryId)
+        public async Task ReorderCategoryAsync(int draggedCategoryId, int newIndex)
         {
-            if (draggedCategoryId == targetCategoryId)
+            var draggedCategory = Categories.FirstOrDefault(category => category.Id == draggedCategoryId);
+           
+            if (draggedCategory == null)
+                return;
+
+            int oldIndex = Categories.IndexOf(draggedCategory);
+
+            if (oldIndex == newIndex || newIndex < 0 || newIndex >= Categories.Count)
                 return;
 
             await ExecuteBusyAsync(async () =>
             {
-                var draggedCategory = Categories.FirstOrDefault(category => category.Id == draggedCategoryId);
-
-                var targetCategory = Categories.FirstOrDefault(category => category.Id == targetCategoryId);
-
-                if (draggedCategory == null || targetCategory == null)
-                    return;
-
-                int oldIndex = Categories.IndexOf(draggedCategory);
-                int newIndex = Categories.IndexOf(targetCategory);
-
                 Categories.Move(oldIndex, newIndex);
 
                 try
@@ -332,5 +329,17 @@ namespace StokedUp.ViewModels
             },
             "Unable to rearrange categories.");
         }
+
+        // Save the current category order.
+        public async Task SaveCategoryOrderAsync()
+        {
+            await ExecuteBusyAsync(async () =>
+            {
+                await _database.UpdateCategoryOrderAsync(
+                    Categories.ToList());
+            },
+            "Unable to rearrange categories.");
+        }
+
     }
 }

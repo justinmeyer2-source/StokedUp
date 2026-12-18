@@ -54,6 +54,7 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Platforms\Android\Resources\" />
+    <Folder Include="Resources\Splash\" />
     <Folder Include="Resources\Styles\" />
   </ItemGroup>
   <ItemGroup>
