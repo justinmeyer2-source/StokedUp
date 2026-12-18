@@ -25,6 +25,11 @@
     <None Remove="Resources\AppIcon\stoked_up_icon.PNG" />
     <None Remove="Resources\Images\stoked_up_logo.PNG" />
   </ItemGroup>
+	<ItemGroup>
+		<MauiSplashScreen Include="Resources\Splash\stoked_up_icon.svg"
+						  Color="#b0e0af"
+						  BaseSize="500,500" />
+	</ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
     <PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
