@@ -29,6 +29,7 @@ public partial class SettingsPage : ContentPage
         BindingContext = _viewModel;
     }
 
+    // STOK-419: Save changes to a category's default expiration date.
     private async void OnCategoryExpirationDateSelected(object? sender, DateChangedEventArgs e)
     {
         if (_isDragging || e.OldDate == e.NewDate || sender is not DatePicker datePicker ||
@@ -38,7 +39,7 @@ public partial class SettingsPage : ContentPage
         await _viewModel.SaveCategoryExpirationAsync(category);
     }
 
-    // Store the category being dragged.
+    // STOK-421: Identify the category being dragged and begin automatic scrolling.
     private void OnCategoryDragStarting(object? sender, DragStartingEventArgs e)
     {
         if (sender is not Label label ||
@@ -57,7 +58,7 @@ public partial class SettingsPage : ContentPage
         _ = StartAutoScrollAsync();
     }
 
-    // Allow categories to be dropped onto this category.
+    // STOK-421: Determine the new category position during drag-and-drop.
     private async void OnCategoryDragOver(object? sender, DragEventArgs e)
     {
         if (!_isDragging || sender is not Border targetBorder ||
@@ -98,7 +99,7 @@ public partial class SettingsPage : ContentPage
         _draggedIndex = newIndex;
     }
 
-    // // Save the new category order when released.
+    // STOk-421: Save the new category order when category is dropped.
     private async void OnCategoryDrop(object? sender, DropEventArgs e)
     {
         if (!_isDragging)

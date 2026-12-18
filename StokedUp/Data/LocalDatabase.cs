@@ -635,6 +635,7 @@ namespace StokedUp.Data
                 throw new KeyNotFoundException($"Stokpile item {item.Id} no longer exists.");
         }
 
+        // STOK-392: Retrieve category names in the saved order for category dropdowns.
         public async Task<List<string>> GetCategoriesAsync()
         {
             await InitializeAsync();
@@ -642,12 +643,15 @@ namespace StokedUp.Data
             return categories.Select(category => category.Name).ToList();
         }
 
+        // STOK-392: Refresh the displayed category options for filter tiles and add/edit pages
+        // after adding a category.
         public async Task<List<CategoryTable>> GetCategoryRecordsAsync()
         {
             await InitializeAsync();
             return await ReadCategoriesAsync();
         }
 
+        // STOK-400: Add a new category record to SQLite.
         public async Task<string> AddCategoryAsync(string name)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -677,6 +681,7 @@ namespace StokedUp.Data
             return category.Name;
         }
 
+        // STOK-400, STOK-419: Update an existing category record and its default expiration in SQLite.
         public async Task UpdateCategoryAsync(CategoryTable category)
         {
             ArgumentNullException.ThrowIfNull(category);
@@ -705,6 +710,7 @@ namespace StokedUp.Data
             category.NameKey = nameKey;
         }
 
+        // STOK-421: Save the rearranged category order to SQLite.
         public async Task UpdateCategoryOrderAsync(IReadOnlyList<CategoryTable> categories)
         {
             ArgumentNullException.ThrowIfNull(categories);
@@ -727,6 +733,7 @@ namespace StokedUp.Data
                 categories[i].SortOrder = i;
         }
 
+        // STOK-391: Delete a category record from SQLite and update the remaining category order.
         public async Task DeleteCategoryAsync(int id)
         {
             await InitializeAsync();
@@ -760,6 +767,7 @@ namespace StokedUp.Data
             });
         }
 
+        // STOK-421: Retrieve categories in their saved display order.
         private Task<List<CategoryTable>> ReadCategoriesAsync()
         {
             return _database!.Table<CategoryTable>().OrderBy(category => category.SortOrder).ToListAsync();
