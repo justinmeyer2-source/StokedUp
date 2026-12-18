@@ -181,8 +181,8 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel
             }
 
             var category = await _database.AddCategoryAsync(name);
-            if (!CategoryOptions.Contains(category))
-                CategoryOptions.Add(category);
+
+            await LoadCategoriesAsync();
 
             Category = category;
         }, "Could not add the category.");

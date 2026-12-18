@@ -16,4 +16,7 @@ public class CategoryTable
 
     [NotNull]
     public DateTime DefaultCategoryExpiration { get; set; }
+
+    [NotNull]
+    public int SortOrder { get; set; }
 }
