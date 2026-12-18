@@ -134,7 +134,7 @@ namespace StokedUp.ViewModels
             if (NavigateCommand is Command nav) nav.ChangeCanExecute();
         }
 
-        //Expand or collapse categories section
+        // STOK-389: Expand or collapse the Manage Categories section and load its categories.
         private async Task ToggleCategoriesAsync()
         {
             IsCategoriesExpanded = !IsCategoriesExpanded;
@@ -145,7 +145,7 @@ namespace StokedUp.ViewModels
             await LoadCategoriesAsync();
         }
 
-        // Retrieve category records from the database
+        // STOK-389: Retrieve category records from the database
         private async Task LoadCategoriesAsync()
         {
             await ExecuteBusyAsync(async () =>
@@ -163,7 +163,7 @@ namespace StokedUp.ViewModels
                 IsCategoriesExpanded = false;
         }
 
-        // Add a category
+        // STOK-400: Add a new category record to SQLite.
         private async Task AddCategoryAsync()
         {
             await ExecuteBusyAsync(async () =>
@@ -187,7 +187,7 @@ namespace StokedUp.ViewModels
             "Unable to add category.");
         }
 
-        // Edit a category name
+        // STOK-400: Edit an existing category name and update its SQLite record.
         private async Task EditCategoryNameAsync(CategoryTable? category)
         {
             if (category == null)
@@ -240,7 +240,7 @@ namespace StokedUp.ViewModels
             "Unable to update category.");
         }
 
-        // Delete a category
+        // STOK-390, STOK-391: Delete selected category from SQLite and implement confirmation prompt
         private async Task DeleteCategoryAsync(CategoryTable? category)
         {
             if (category == null)
@@ -283,7 +283,7 @@ namespace StokedUp.ViewModels
             "Unable to delete category.");
         }
 
-        // Save a category's default expiration days
+        // STOK-419: Save a category's updated default expiration date to SQLite.
         public async Task SaveCategoryExpirationAsync(CategoryTable? category)
         {
             if (category == null)
@@ -292,15 +292,11 @@ namespace StokedUp.ViewModels
             await ExecuteBusyAsync(async () =>
             {
                 await _database.UpdateCategoryAsync(category);
-
-                await _dialogs.AlertAsync(
-                    "Saved",
-                    $"Default expiration for {category.Name} was updated.");
             },
             "Unable to save category settings.");
         }
 
-        // Reorder categories using drag and drop.
+        // STOK-421: Reorder categories using drag and drop
         public async Task ReorderCategoryAsync(int draggedCategoryId, int newIndex)
         {
             var draggedCategory = Categories.FirstOrDefault(category => category.Id == draggedCategoryId);
@@ -330,7 +326,7 @@ namespace StokedUp.ViewModels
             "Unable to rearrange categories.");
         }
 
-        // Save the current category order.
+        // STOK-421: Save the current category order.
         public async Task SaveCategoryOrderAsync()
         {
             await ExecuteBusyAsync(async () =>
