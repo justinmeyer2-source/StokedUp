@@ -5,7 +5,7 @@
              xmlns:models="clr-namespace:StokedUp.Models"
              xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
              x:Class="StokedUp.Views.AddEditShoppingListItemPage"
-             x:DataType="viewmodels:AddEditShoppingListItemViewModel"
+             x:DataType="viewmodels:AddEditShoppingListItemPageViewModel"
              Title="Stokpile Item"
              BackgroundColor="White"
              NavigationPage.HasNavigationBar="False">
@@ -91,7 +91,7 @@
 
                     <Label Text="{Binding NameError}"
                            TextColor="Red"
-                           FontSize="14"
+                           FontSize="{OnIdiom Phone=14, Tablet=16}"
                            LineBreakMode="WordWrap">
                         <Label.Triggers>
                             <DataTrigger TargetType="Label"
@@ -126,7 +126,7 @@
 
                         <Label Text="{Binding QuantityError}"
                                TextColor="Red"
-                               FontSize="14"
+                               FontSize="{OnIdiom Phone=14, Tablet=16}"
                                LineBreakMode="WordWrap">
                             <Label.Triggers>
                                 <DataTrigger TargetType="Label"
@@ -156,7 +156,7 @@
                         </Border>
                         <Label Text="{Binding UnitError}"
                                TextColor="Red"
-                               FontSize="14"
+                               FontSize="{OnIdiom Phone=14, Tablet=16}"
                                LineBreakMode="WordWrap">
                             <Label.Triggers>
                                 <DataTrigger TargetType="Label"
@@ -192,7 +192,7 @@
                                     TextColor="Black"/>
                             <Label Text="▼"
                                    TextColor="Black"
-                                   FontSize="12"
+                                   FontSize="{OnIdiom Phone=12, Tablet=14}"
                                    Margin="0,0,8,0"
                                    HorizontalOptions="End"
                                    VerticalOptions="Center"
@@ -203,7 +203,7 @@
 
                     <Label Text="{Binding CategoryError}"
                            TextColor="Red"
-                           FontSize="14"
+                           FontSize="{OnIdiom Phone=14, Tablet=16}"
                            LineBreakMode="WordWrap">
                         <Label.Triggers>
                             <DataTrigger TargetType="Label"
@@ -241,7 +241,7 @@
 
                     <Label Text="{Binding NotesError}"
                            TextColor="Red"
-                           FontSize="14"
+                           FontSize="{OnIdiom Phone=14, Tablet=16}"
                            LineBreakMode="WordWrap">
                         <Label.Triggers>
                             <DataTrigger TargetType="Label"
@@ -257,7 +257,7 @@
 
                 <Label Text="{Binding ErrorMessage}"
                        TextColor="Red"
-                       FontSize="14"
+                       FontSize="{OnIdiom Phone=14, Tablet=16}"
                        LineBreakMode="WordWrap"/>
 
             </VerticalStackLayout>

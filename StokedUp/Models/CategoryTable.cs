@@ -13,4 +13,10 @@ public class CategoryTable
 
     [NotNull, Unique]
     public string NameKey { get; set; } = string.Empty;
+
+    [NotNull]
+    public DateTime DefaultCategoryExpiration { get; set; }
+
+    [NotNull]
+    public int SortOrder { get; set; }
 }

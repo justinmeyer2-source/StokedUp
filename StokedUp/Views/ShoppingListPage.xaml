@@ -92,7 +92,7 @@
             <!--Message when Shopping List is empty or items not found due to sort/filter-->
             <Label Text= "{Binding EmptyMessage}"
                    IsVisible="{Binding ShowEmptyMessage}"
-                   FontSize="18"
+                   FontSize="{OnIdiom Phone=18, Tablet=20}"
                    FontAttributes="Bold"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
@@ -163,7 +163,7 @@
                                             </Label.Triggers>
                                         </Label>
                                         <Label Text="{Binding Item.Category}"
-                                                    FontSize="14"
+                                                    FontSize="{OnIdiom Phone=14, Tablet=16}"
                                                     TextColor="#444"/>
                                 </VerticalStackLayout>
 
@@ -240,7 +240,7 @@
                                         StrokeShape="RoundRectangle 4"
                                         Margin="0,4,0,0">
                                     <Label Text="{Binding Item.Notes, TargetNullValue='No notes'}"
-                                           FontSize="13"
+                                           FontSize="{OnIdiom Phone=13, Tablet=15}"
                                            TextColor="#333"
                                            LineBreakMode="WordWrap"/>
                                 </Border>

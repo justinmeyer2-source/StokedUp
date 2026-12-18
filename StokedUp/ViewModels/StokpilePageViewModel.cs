@@ -188,17 +188,22 @@ public class StokpilePageViewModel : MainPagesViewModel
                 Categories.RemoveAt(i);
         }
 
-        //add categories that are not already displayed
-        foreach (var category in categoryNames)
-        {
-            if (!Categories.Any(existing => existing.Name == category))
-            {
-                Categories.Add(new CategoryFilter
+        // Rebuild the collection in the database's saved order.
+        var orderedCategories = categoryNames.Select(name => Categories.FirstOrDefault(
+                existing => existing.Name == name) ?? new CategoryFilter
                 {
-                    Name = category,
-                    IsSelected = category == _selectedCategory
-                });
-            }
+                    Name = name,
+                    IsSelected = name == _selectedCategory
+                })
+            .ToList();
+
+        Categories.Clear();
+
+        //add categories that are not already displayed
+        foreach (var category in orderedCategories)
+        {
+            category.IsSelected = category.Name == _selectedCategory;
+            Categories.Add(category);
         }
     }
 

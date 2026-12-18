@@ -23,12 +23,15 @@ public static class MauiProgram
         builder.Services.AddSingleton<IDialogService, MauiDialogService>();
         builder.Services.AddSingleton<IStokpileItemService, StokpileItemService>();
         builder.Services.AddSingleton<IShoppingListItemService, ShoppingListItemService>();
+        //builder.Services.AddSingleton<IThemeService, ThemeService>();
+        builder.Services.AddSingleton<ISettingsService, SettingsService>();
 
         //register ViewModels
         builder.Services.AddSingleton<StokpilePageViewModel>();
         builder.Services.AddTransient<AddEditStokpileItemPageViewModel>();
         builder.Services.AddTransient<ShoppingListPageViewModel>();
-        builder.Services.AddTransient<AddEditShoppingListItemViewModel>();
+        builder.Services.AddTransient<AddEditShoppingListItemPageViewModel>();
+        builder.Services.AddTransient<SettingsPageViewModel>();
         builder.Services.AddTransient<MainPagesViewModel>();
 
         //register Views

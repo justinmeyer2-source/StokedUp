@@ -12,7 +12,7 @@ namespace StokedUp.Services
         Task PushAddEditStokpileItemPageAsync(StokpileItemTable? stokpileItemToEdit = null);
         Task PopAddEditStokpileItemPageAsync(AddEditStokpileItemPageViewModel viewModel);
         Task PushAddEditShoppingListItemPageAsync(ShoppingListItemTable? shoppingListItemToEdit = null);
-        Task PopAddEditShoppingListItemPageAsync(AddEditShoppingListItemViewModel viewModel);
+        Task PopAddEditShoppingListItemPageAsync(AddEditShoppingListItemPageViewModel viewModel);
     }
 
     public class NavigationService(IServiceProvider serviceProvider) : INavigationService
@@ -105,7 +105,7 @@ namespace StokedUp.Services
             await PushAsync(page);
         }
 
-        public async Task PopAddEditShoppingListItemPageAsync(AddEditShoppingListItemViewModel viewModel)
+        public async Task PopAddEditShoppingListItemPageAsync(AddEditShoppingListItemPageViewModel viewModel)
         {
             var navigationPage = CurrentNavigationPage;
             if (navigationPage?.CurrentPage is AddEditShoppingListItemPage page &&
