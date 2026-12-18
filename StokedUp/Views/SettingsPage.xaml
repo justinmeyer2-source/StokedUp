@@ -5,6 +5,7 @@
              xmlns:models="clr-namespace:StokedUp.Models"
              xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
              x:Class="StokedUp.Views.SettingsPage"
+             x:Name="SettingsPageRoot"
              x:DataType="viewmodels:SettingsPageViewModel"
              Title="Settings"
              BackgroundColor="White"
@@ -142,63 +143,70 @@
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="models:CategoryTable">
 
-                                <Border Padding="12,10"
+                                <Border Padding="0"
                                             StrokeThickness="1"
                                             Stroke="#D0D0D0"
                                             StrokeShape="RoundRectangle 10"
                                             BackgroundColor="White">
 
-                                    <Grid ColumnDefinitions="*,Auto"
+                                    <SwipeView>
+                                        <SwipeView.RightItems>
+                                            <SwipeItems Mode="Reveal">
+                                                <SwipeItem Text="Delete"
+                                                           BackgroundColor="IndianRed"
+                                                           Command="{Binding Source={x:Reference SettingsPageRoot},
+                                                                             Path=BindingContext.DeleteCategoryCommand}"
+                                                           CommandParameter="{Binding .}" />
+                                            </SwipeItems>
+                                        </SwipeView.RightItems>
+
+                                        <Grid Padding="10,8"
+                                              BackgroundColor="White"
+                                              ColumnDefinitions="*,Auto"
                                               RowDefinitions="Auto,Auto">
 
                                         <!-- Category Name -->
-                                        <Label Text="{Binding Name}"
+                                            <Label Grid.Column="0"
+                                                   Grid.ColumnSpan="2"
+                                                   Text="{Binding Name}"
                                                    FontAttributes="Bold"
                                                    FontSize="{OnIdiom Phone=15, Tablet=17}"
                                                    TextColor="Black"
                                                    VerticalOptions="Center">
 
-                                            <!-- Double-tap to edit category name -->
-                                            <Label.GestureRecognizers>
-                                                <TapGestureRecognizer
-                                                        NumberOfTapsRequired="2"
-                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                                                  Path=BindingContext.EditCategoryNameCommand}"
-                                                        CommandParameter="{Binding .}" />
-                                            </Label.GestureRecognizers>
-                                        </Label>
+                                                <!-- Double-tap to edit category name -->
+                                                <Label.GestureRecognizers>
+                                                    <TapGestureRecognizer
+                                                            NumberOfTapsRequired="2"
+                                                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                                      Path=BindingContext.EditCategoryNameCommand}"
+                                                            CommandParameter="{Binding .}" />
+                                                </Label.GestureRecognizers>
+                                            </Label>
 
-                                        <!-- Delete category button -->
-                                        <Button Grid.Column="1"
-                                                    Text="Delete"
-                                                    FontSize="{OnIdiom Phone=12, Tablet=14}"
-                                                    Padding="10,5"
-                                                    BackgroundColor="IndianRed"
-                                                    TextColor="White"
-                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                                              Path=BindingContext.DeleteCategoryCommand}"
-                                                    CommandParameter="{Binding .}" />
-
-                                        <!-- Default category expiration setting -->
-                                        <VerticalStackLayout Grid.Row="1"
+                                            <!-- Default category expiration setting -->
+                                            <VerticalStackLayout Grid.Row="1"
                                                                  Grid.ColumnSpan="2"
                                                                  Margin="0,10,0,0"
-                                                                 Spacing="6">
+                                                                 Spacing="0">
 
-                                            <Label Text="Default Expiration Date"
+                                                <Label Text="Default Expiration Date:"
                                                        FontSize="{OnIdiom Phone=12, Tablet=14}"
-                                                       TextColor="Black" />
+                                                       TextColor="Black"
+                                                       Margin="0"/>
 
-                                            <!-- Category-specific expiration DatePicker -->
-                                            <DatePicker Date="{Binding DefaultCategoryExpiration, Mode=TwoWay}"
+                                                <!-- Category-specific expiration DatePicker -->
+                                                <DatePicker Date="{Binding DefaultCategoryExpiration, Mode=TwoWay}"
                                                             MinimumDate="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
                                                                           Path=BindingContext.MinimumDefaultCategoryExpiration}"
                                                             DateSelected="OnCategoryExpirationDateSelected"
                                                             FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                            Margin="0,-6,0,0"
                                                             HorizontalOptions="Start" />
-                                            
-                                        </VerticalStackLayout>
+
+                                            </VerticalStackLayout>
                                     </Grid>
+                                  </SwipeView>
                                 </Border>
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
