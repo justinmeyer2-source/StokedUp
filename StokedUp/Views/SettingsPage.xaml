@@ -32,7 +32,9 @@
                  HorizontalOptions="Fill"/>
 
         <!--Page content-->
-        <ScrollView Grid.Row="2" Padding="0,8">
+        <ScrollView x:Name="CategoryScrollView"
+                    Grid.Row="2"
+                    Padding="0,8">
             <VerticalStackLayout Spacing="0">
 
                 <!--Change expiration alert time preference-->
@@ -159,14 +161,7 @@
                                                TextColor="Gray"
                                                VerticalOptions="Center"
                                                VerticalTextAlignment="Center"
-                                               HorizontalOptions="Center">
-
-                                            <Label.GestureRecognizers>
-                                                <DragGestureRecognizer
-                                                    CanDrag="True"
-                                                    DragStarting="OnCategoryDragStarting" />
-                                            </Label.GestureRecognizers>
-                                        </Label>
+                                               HorizontalOptions="Center" />
 
                                         <!-- Category Name -->
                                         <Label Grid.Column="1"
@@ -219,14 +214,21 @@
                                         </VerticalStackLayout>
                                     </Grid>
 
-                                    <!-- Makes each category card a drop target. -->
+                                    <!-- Drag entire category border -->
                                     <Border.GestureRecognizers>
+
+                                            <DragGestureRecognizer
+                                                CanDrag="True"
+                                                DragStarting="OnCategoryDragStarting"
+                                                DropCompleted="OnCategoryDragCompleted" />
+
+                                        <!-- Drop target -->
                                         <DropGestureRecognizer
                                             AllowDrop="True"
                                             DragOver="OnCategoryDragOver"
                                             Drop="OnCategoryDrop" />
+                                        
                                     </Border.GestureRecognizers>
-
 
                                 </Border>
                             </DataTemplate>

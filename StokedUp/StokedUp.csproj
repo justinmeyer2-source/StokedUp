@@ -26,9 +26,9 @@
     <None Remove="Resources\Images\stoked_up_logo.PNG" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
+    <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
     <PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup>
     <Compile Update="Properties\Resources.Designer.cs">
