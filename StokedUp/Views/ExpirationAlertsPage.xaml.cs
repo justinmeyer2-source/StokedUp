@@ -1,5 +1,3 @@
-using AndroidX.Lifecycle;
-using StokedUp.Services;
 using StokedUp.ViewModels;
 
 namespace StokedUp.Views;

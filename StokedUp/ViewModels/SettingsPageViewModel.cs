@@ -1,0 +1,345 @@
+﻿using StokedUp.Constants;
+using StokedUp.Data;
+using StokedUp.Models;
+using StokedUp.Services;
+using System.Collections.ObjectModel;
+using System.Windows.Input;
+
+namespace StokedUp.ViewModels
+{
+    public class SettingsPageViewModel : MainPagesViewModel
+    {
+        private readonly LocalDatabase _database;
+        private readonly IDialogService _dialogs;
+        private readonly ISettingsService _settingsService;
+
+        //ThemeService here//
+
+        public ObservableCollection<CategoryTable> Categories { get; } = [];
+
+
+        //Get theme options here//
+
+
+        //Minimum default expiration dates for transferred shopping list items based on their category
+        public DateTime MinimumDefaultCategoryExpiration => DateTime.Today;
+
+
+        //Settings XAML binding
+        public IReadOnlyList<string> ExpirationAlertOptions => _settingsService.ExpirationAlertOptions;
+
+        private int _expirationAlertDays;
+        public int ExpirationAlertDays
+        {
+            get => _expirationAlertDays;
+            set
+            {
+                if (SetProperty(ref _expirationAlertDays, value))
+                {
+                    _settingsService.ExpirationAlertDays = _expirationAlertDays;
+
+                    string expectedOption = _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
+                    if (_selectedExpirationAlertOption != expectedOption)
+                    {
+                        _selectedExpirationAlertOption = expectedOption;
+                        OnPropertyChanged(nameof(SelectedExpirationAlertOption));
+                    }
+                }
+            }
+        }
+
+        private string _selectedExpirationAlertOption;
+        public string SelectedExpirationAlertOption
+        {
+            get => _selectedExpirationAlertOption;
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                    return;
+
+                if (SetProperty(ref _selectedExpirationAlertOption, value))
+                {
+                    int days = _settingsService.ParseExpirationAlertDays(value);
+                    ExpirationAlertDays = days;
+                }
+            }
+        }
+
+        //Bound to SettingsXAML toggle
+        public bool SendExpirationNotifications
+        {
+            get => _settingsService.SendExpirationNotifications;
+            set
+            {
+                if (_settingsService.SendExpirationNotifications == value)
+                    return;
+
+                _settingsService.SendExpirationNotifications = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public ICommand ToggleCategoriesCommand { get; }
+        public ICommand AddCategoryCommand { get; }
+        public ICommand DeleteCategoryCommand { get; }
+        public ICommand EditCategoryNameCommand { get; }
+
+        public SettingsPageViewModel(LocalDatabase database,
+                                     INavigationService navigationService,
+                                     IDialogService dialogs,
+                                     ISettingsService settingsService)
+            : base(navigationService)
+        {
+            _database = database;
+            _dialogs = dialogs;
+            _settingsService = settingsService;
+
+            // Ensure defaults are written/readable immediately on first launch
+            _expirationAlertDays = _settingsService.ExpirationAlertDays;
+            _selectedExpirationAlertOption = _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
+
+            ToggleCategoriesCommand = new Command(async () => await ToggleCategoriesAsync(),
+                                        () => !IsBusy);
+
+            AddCategoryCommand = new Command(async () => await AddCategoryAsync(),
+                                        () => !IsBusy);
+
+            DeleteCategoryCommand = new Command<CategoryTable>(
+                async category => await DeleteCategoryAsync(category),
+                 category => !IsBusy && category != null);
+
+            EditCategoryNameCommand = new Command<CategoryTable>
+                (async category => await EditCategoryNameAsync(category),
+                category => !IsBusy && category != null);
+        }
+
+        //Categories expanded visibility
+        private bool _isCategoriesExpanded;
+        public bool IsCategoriesExpanded
+        {
+            get => _isCategoriesExpanded;
+            set => SetProperty(ref _isCategoriesExpanded, value);
+        }
+
+        protected override void OnIsBusyChanged()
+        {
+            if (ToggleCategoriesCommand is Command toggle) toggle.ChangeCanExecute();
+
+            if (AddCategoryCommand is Command add) add.ChangeCanExecute();
+
+            if (DeleteCategoryCommand is Command<CategoryTable> delete) delete.ChangeCanExecute();
+
+            if (EditCategoryNameCommand is Command<CategoryTable> edit) edit.ChangeCanExecute();
+
+            if (NavigateCommand is Command nav) nav.ChangeCanExecute();
+        }
+
+        //Expand or collapse categories section
+        private async Task ToggleCategoriesAsync()
+        {
+            IsCategoriesExpanded = !IsCategoriesExpanded;
+
+            if (!IsCategoriesExpanded)
+                return;
+
+            await LoadCategoriesAsync();
+        }
+
+        // Retrieve category records from the database
+        private async Task LoadCategoriesAsync()
+        {
+            await ExecuteBusyAsync(async () =>
+            {
+                var categories = await _database.GetCategoryRecordsAsync();
+
+                Categories.Clear();
+
+                foreach (var category in categories)
+                    Categories.Add(category);
+            },
+            "Unable to load categories.");
+
+            if (!string.IsNullOrEmpty(ErrorMessage))
+                IsCategoriesExpanded = false;
+        }
+
+        // Add a category
+        private async Task AddCategoryAsync()
+        {
+            await ExecuteBusyAsync(async () =>
+            {
+                string? name = await _dialogs.PromptAsync(
+                    "Add Category",
+                    "Enter a category name.");
+
+                if (string.IsNullOrWhiteSpace(name))
+                    return;
+
+                await _database.AddCategoryAsync(name);
+
+                var categories = await _database.GetCategoryRecordsAsync();
+
+                Categories.Clear();
+
+                foreach (var category in categories)
+                    Categories.Add(category);
+            },
+            "Unable to add category.");
+        }
+
+        // Edit a category name
+        private async Task EditCategoryNameAsync(CategoryTable? category)
+        {
+            if (category == null)
+                return;
+
+            await ExecuteBusyAsync(async () =>
+            {
+                string? name = await _dialogs.PromptAsync(
+                    "Edit Category",
+                    "Enter the new category name.",
+                    category.Name);
+
+                if (string.IsNullOrWhiteSpace(name))
+                    return;
+
+                name = name.Trim();
+
+                if (name.Equals(category.Name, StringComparison.Ordinal))
+                    return;
+
+                bool confirm = await _dialogs.ConfirmAsync(
+                    "Rename Category",
+                    $"Changing '{category.Name}' to '{name}' will also update the category name for all existing Stokpile and Shopping List items assigned to it. Do you want to continue?",
+                    "Continue",
+                    "Cancel");
+
+                if (!confirm)
+                    return;
+
+                string originalName = category.Name;
+                category.Name = name;
+
+                try
+                {
+                    await _database.UpdateCategoryAsync(category);
+
+                    var categories = await _database.GetCategoryRecordsAsync();
+
+                    Categories.Clear();
+
+                    foreach (var updatedCategory in categories)
+                        Categories.Add(updatedCategory);
+                }
+                catch
+                {
+                    category.Name = originalName;
+                    throw;
+                }
+            },
+            "Unable to update category.");
+        }
+
+        // Delete a category
+        private async Task DeleteCategoryAsync(CategoryTable? category)
+        {
+            if (category == null)
+                return;
+
+            await ExecuteBusyAsync(async () =>
+            {
+                bool confirm = await _dialogs.ConfirmAsync(
+                    "Delete Category",
+                    $"Are you sure you want to delete {category.Name}?",
+                    "Delete",
+                    "Cancel");
+
+                if (!confirm)
+                    return;
+
+                await _database.DeleteCategoryAsync(category.Id);
+
+                var stokpileItems = await _database.GetStokpileItemsAsync();
+                var shoppingListItems = await _database.GetShoppingListItemsAsync();
+
+                bool isInUse =
+                    stokpileItems.Any(item => item.CategoryId == category.Id) ||
+                    shoppingListItems.Any(item => item.CategoryId == category.Id);
+
+                if (isInUse)
+                {
+                    await _dialogs.AlertAsync(
+                        "Cannot Delete Category",
+                        $"'{category.Name}' cannot be deleted because it is assigned to existing Stokpile or Shopping List items. Remove or reassign those items before deleting this category.");
+                    return;
+                }
+
+                Categories.Remove(category);
+
+                await _dialogs.AlertAsync(
+                    "Deleted",
+                    $"{category.Name} was deleted.");
+            },
+            "Unable to delete category.");
+        }
+
+        // Save a category's default expiration days
+        public async Task SaveCategoryExpirationAsync(CategoryTable? category)
+        {
+            if (category == null)
+                return;
+
+            await ExecuteBusyAsync(async () =>
+            {
+                await _database.UpdateCategoryAsync(category);
+
+                await _dialogs.AlertAsync(
+                    "Saved",
+                    $"Default expiration for {category.Name} was updated.");
+            },
+            "Unable to save category settings.");
+        }
+
+        // Reorder categories using drag and drop.
+        public async Task ReorderCategoryAsync(int draggedCategoryId, int newIndex)
+        {
+            var draggedCategory = Categories.FirstOrDefault(category => category.Id == draggedCategoryId);
+           
+            if (draggedCategory == null)
+                return;
+
+            int oldIndex = Categories.IndexOf(draggedCategory);
+
+            if (oldIndex == newIndex || newIndex < 0 || newIndex >= Categories.Count)
+                return;
+
+            await ExecuteBusyAsync(async () =>
+            {
+                Categories.Move(oldIndex, newIndex);
+
+                try
+                {
+                    await _database.UpdateCategoryOrderAsync(Categories.ToList());
+                }
+                catch
+                {
+                    Categories.Move(newIndex, oldIndex);
+                    throw;
+                }
+            },
+            "Unable to rearrange categories.");
+        }
+
+        // Save the current category order.
+        public async Task SaveCategoryOrderAsync()
+        {
+            await ExecuteBusyAsync(async () =>
+            {
+                await _database.UpdateCategoryOrderAsync(
+                    Categories.ToList());
+            },
+            "Unable to rearrange categories.");
+        }
+
+    }
+}
