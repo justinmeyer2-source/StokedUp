@@ -191,7 +191,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
     }
 
     //STOK-378 & STOK-381: Transfer all checked off items to Stokpile
-    private async Task TransferAllAsync()
+    internal async Task TransferAllAsync()
     {
         await ExecuteBusyAsync(async () =>
         {
