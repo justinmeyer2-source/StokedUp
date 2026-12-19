@@ -199,7 +199,8 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
             await LoadCategoriesAsync();
 
             Category = category;
-        }, "Could not add the category.");
+        },
+        "Could not add the category.");
     }
 
     private StokpileItemInput BuildInput() => new(
@@ -319,8 +320,8 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
 
             // Determine the appropriate success message.
             string successMessage = isAdding
-                ? "Item added to Stokpile!"
-                : "Item updated!";
+                ? $"{input.Name} was added to Stokpile!"
+                : $"{input.Name} was updated!";
 
             ClearForm();
 

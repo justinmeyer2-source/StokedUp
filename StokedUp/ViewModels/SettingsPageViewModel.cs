@@ -183,6 +183,10 @@ namespace StokedUp.ViewModels
 
                 foreach (var category in categories)
                     Categories.Add(category);
+
+                // Display a temporary success notification.
+                await _dialogs.ShowSuccessAsync(
+                    $"Category '{name.Trim()}' was added.");
             },
             "Unable to add category.");
         }
@@ -230,6 +234,10 @@ namespace StokedUp.ViewModels
 
                     foreach (var updatedCategory in categories)
                         Categories.Add(updatedCategory);
+
+                    // Display a temporary success notification.
+                    await _dialogs.ShowSuccessAsync(
+                        $"Category '{originalName}' was renamed to '{name}'.");
                 }
                 catch
                 {
@@ -278,7 +286,7 @@ namespace StokedUp.ViewModels
 
                 // Display a temporary success notification.
                 await _dialogs.ShowSuccessAsync(
-                    $"{category.Name} was deleted.");
+                    $"Category '{category.Name}' was deleted.");
             },
             "Unable to delete category.");
         }

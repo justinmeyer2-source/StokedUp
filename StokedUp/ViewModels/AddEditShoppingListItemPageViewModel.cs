@@ -186,7 +186,8 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel
             await LoadCategoriesAsync();
 
             Category = category;
-        }, "Could not add the category.");
+        },
+        "Could not add the category.");
     }
 
     private ShoppingListItemInput BuildInput() => new(
@@ -304,8 +305,8 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel
 
             // Determine the appropriate success message.
             string successMessage = isAdding
-                ? "Item added to Shopping List!"
-                : "Item updated!";
+                ? $"{input.Name} was added to Shopping List!"
+                : $"{input.Name} was updated!";
 
             ClearForm();
 

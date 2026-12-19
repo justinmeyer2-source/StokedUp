@@ -363,7 +363,7 @@ public class StokpilePageViewModel : MainPagesViewModel
                 {
                     // Display a temporary success notification.
                     await _dialogs.ShowSuccessAsync(
-                        "Grocery item removed from your Stokpile.");
+                        $"{item.Name} was removed from your Stokpile.");
                 }
             },
             "Unable to delete or transfer grocery item.");

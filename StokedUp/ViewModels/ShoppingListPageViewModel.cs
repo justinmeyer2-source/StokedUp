@@ -170,7 +170,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
             // Display a temporary success notification.
             await _dialogs.ShowSuccessAsync(
-                "Grocery item removed from your Shopping List.");
+                $"{item.Name} was removed from your Shopping List.");
         },
         "Unable to delete grocery item.");
     }
