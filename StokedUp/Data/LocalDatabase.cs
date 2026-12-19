@@ -541,6 +541,7 @@ namespace StokedUp.Data
             return itemTransferred;
         }
 
+        //STOK-381: Transfer checked off Shopping List items to Stokpile
         public async Task<List<int>> MoveCheckedShoppingListItemsToStokpileAsync()
         {
             await InitializeAsync();

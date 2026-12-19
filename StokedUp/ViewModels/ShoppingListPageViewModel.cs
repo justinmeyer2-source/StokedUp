@@ -173,6 +173,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
         "Unable to delete grocery item.");
     }
 
+    //STOK-262 & STOK-333: Detect when item is checked
     private async Task ToggleCheckedAsync(ShoppingListItemViewModel? itemViewModel)
     {
         if (itemViewModel == null)
@@ -187,6 +188,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
         "Unable to update item.");
     }
 
+    //STOK-378 & STOK-381: Transfer all checked off items to Stokpile
     private async Task TransferAllAsync()
     {
         await ExecuteBusyAsync(async () =>

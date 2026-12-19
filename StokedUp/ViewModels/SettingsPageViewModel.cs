@@ -94,7 +94,7 @@ namespace StokedUp.ViewModels
             _dialogs = dialogs;
             _settingsService = settingsService;
 
-            // Ensure defaults are written/readable immediately on first launch
+            //Ensure defaults are written/readable immediately on first launch
             _expirationAlertDays = _settingsService.ExpirationAlertDays;
             _selectedExpirationAlertOption = _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
 

@@ -20,6 +20,7 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel
     public string PageTitle => _shoppingListItemEdit == null ? "Add Shopping List Item" : "Edit Shopping List Item";
 
 
+    //STOK-408: Connect Shopping List to add, edit, delete functions
     public ICommand AddCategoryCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand BackToCancelCommand { get; }
