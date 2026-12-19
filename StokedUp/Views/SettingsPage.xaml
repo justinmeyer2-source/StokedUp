@@ -181,23 +181,35 @@
                                         </Label>
 
                                         <!-- Category Name -->
-                                        <Label Grid.Row="0"
-                                               Grid.Column="1"
-                                               Text="{Binding Name}"
-                                               FontAttributes="Bold"
-                                               FontSize="{OnIdiom Phone=15, Tablet=17}"
-                                               TextColor="Black"
-                                               VerticalOptions="Center">
+                                        <Border Grid.Row="0"
+                                                Grid.Column="1"
+                                                Padding="10,5"
+                                                BackgroundColor="#F9FAFB"
+                                                StrokeThickness="1"
+                                                StrokeShape="RoundRectangle 6"
+                                                VerticalOptions="Center"
+                                                HorizontalOptions="Start">
 
-                                            <!-- Double-tap to edit category name -->
-                                            <Label.GestureRecognizers>
-                                                <TapGestureRecognizer
-                                                        NumberOfTapsRequired="2"
-                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                                                  Path=BindingContext.EditCategoryNameCommand}"
-                                                        CommandParameter="{Binding .}" />
-                                            </Label.GestureRecognizers>
-                                        </Label>
+                                            <!--Inset shadow-->
+                                            <Border.Stroke>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                    <GradientStop Color="#B8BFC6" Offset="0.0" />
+                                                    <GradientStop Color="#E2E6EA" Offset="0.5" />
+                                                    <GradientStop Color="#E2E6EA" Offset="1.0" />
+                                                </LinearGradientBrush>
+                                            </Border.Stroke>
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer NumberOfTapsRequired="2"
+                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, 
+                                                                                Path=BindingContext.EditCategoryNameCommand}"
+                                                                      CommandParameter="{Binding .}" />
+                                            </Border.GestureRecognizers>
+                                            <Label Text="{Binding Name}"
+                                                   FontAttributes="Bold"
+                                                   FontSize="{OnIdiom Phone=15, Tablet=17}"
+                                                   TextColor="Black"
+                                                   VerticalOptions="Center" />
+                                        </Border>
 
                                         <!-- Default category expiration setting -->
                                         <VerticalStackLayout Grid.Row="1"
