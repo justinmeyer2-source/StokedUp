@@ -669,6 +669,13 @@ namespace StokedUp.Data
             name = name.Trim();
             var nameKey = GetCategoryKey(name);
 
+            var existingCategory = await _database!.Table<CategoryTable>()
+                .Where(category => category.NameKey == nameKey)
+                .FirstOrDefaultAsync();
+
+            if (existingCategory != null)
+                return existingCategory.Name;
+
             var categoryExpirationDate = DateTime.Today.AddDays(14);
 
             await _database!.RunInTransactionAsync(connection =>

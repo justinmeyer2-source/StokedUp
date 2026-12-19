@@ -175,7 +175,9 @@ namespace StokedUp.ViewModels
                 if (string.IsNullOrWhiteSpace(name))
                     return;
 
-                await _database.AddCategoryAsync(name);
+                string categoryName = await _database.AddCategoryAsync(name);
+
+                bool wasAdded = !Categories.Any(category => category.Name.Equals(categoryName, StringComparison.OrdinalIgnoreCase));
 
                 var categories = await _database.GetCategoryRecordsAsync();
 
@@ -185,8 +187,11 @@ namespace StokedUp.ViewModels
                     Categories.Add(category);
 
                 // Display a temporary success notification.
-                await _dialogs.ShowSuccessAsync(
-                    $"Category '{name.Trim()}' was added.");
+                string message = wasAdded
+                    ? $"Category '{categoryName}' was added."
+                    : $"Category '{categoryName}' already exists.";
+
+                await _dialogs.ShowSuccessAsync(message);
             },
             "Unable to add category.");
         }
