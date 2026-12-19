@@ -7,6 +7,31 @@ namespace StokedUp.Tests;
 
 public class CategoryMigrationTests
 {
+    private const int ExpectedSchemaVersion = 8;
+
+    [Fact]
+    public async Task FailedMigrationReleasesFileAndAllowsRetry()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"stokedup-{Guid.NewGuid():N}.db3");
+        var database = new LocalDatabase(path);
+        try
+        {
+            // An incomplete v7 database cannot add SortOrder to the missing Categories table.
+            using (var broken = new SQLiteConnection(path))
+                broken.Execute("PRAGMA user_version = 7");
+
+            var error = await Assert.ThrowsAsync<SQLiteException>(() => database.GetCategoriesAsync());
+            Assert.Contains("Categories", error.Message);
+            File.Delete(path);
+            Assert.Contains("Dairy", await database.GetCategoriesAsync());
+        }
+        finally
+        {
+            await database.CloseAsync();
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public async Task LegacyItemsKeepTheirIdsAndResolveToSharedCategories()
     {
@@ -48,7 +73,7 @@ public class CategoryMigrationTests
 
             using var inspector = new SQLiteConnection(path);
             inspector.Execute("PRAGMA foreign_keys = ON");
-            Assert.Equal(6, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(ExpectedSchemaVersion, inspector.ExecuteScalar<int>("PRAGMA user_version"));
             Assert.DoesNotContain(inspector.GetTableInfo("StokpileItems"), column => column.Name == "Category");
             Assert.Throws<SQLiteException>(() =>
                 inspector.Execute("DELETE FROM Categories WHERE Id = ?", items[0].CategoryId));
@@ -165,7 +190,7 @@ public class CategoryMigrationTests
             Assert.Equal(hasDateAdded ? new[] { 7, 9 } : new[] { 9, 7 }, recentlyAdded.Select(item => item.Id));
 
             using var inspector = new SQLiteConnection(path);
-            Assert.Equal(6, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(ExpectedSchemaVersion, inspector.ExecuteScalar<int>("PRAGMA user_version"));
             Assert.DoesNotContain(inspector.GetTableInfo("Categories"), column => column.Name == "CategoryType");
             Assert.Equal(0, inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM pragma_foreign_key_check"));
         }
@@ -184,6 +209,9 @@ public class CategoryMigrationTests
     [InlineData(3)]
     [InlineData(4)]
     [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
     public async Task PageTablesAreAvailableAfterInitialization(int? startingVersion)
     {
         var path = Path.Combine(Path.GetTempPath(), $"stokedup-{Guid.NewGuid():N}.db3");
@@ -205,6 +233,10 @@ public class CategoryMigrationTests
 
                 using var previous = new SQLiteConnection(path);
                 previous.Execute($"PRAGMA user_version = {version}");
+                if (version < 8)
+                    previous.Execute("ALTER TABLE Categories DROP COLUMN SortOrder");
+                if (version < 7)
+                    previous.Execute("ALTER TABLE Categories DROP COLUMN DefaultCategoryExpiration");
 
                 if (version == 3)
                 {
@@ -220,6 +252,8 @@ public class CategoryMigrationTests
                         """);
                     previous.Execute("UPDATE AppSettings SET SettingValue = 'false' WHERE SettingKey = ?",
                         AppSettingKeys.ExpirationAlertsEnabled);
+                    if (version < 5)
+                        previous.Execute("ALTER TABLE ShoppingListItems DROP COLUMN Notes");
                 }
             }
 
@@ -240,7 +274,7 @@ public class CategoryMigrationTests
             await database.GetCategoriesAsync();
 
             using var inspector = new SQLiteConnection(path);
-            Assert.Equal(6, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(ExpectedSchemaVersion, inspector.ExecuteScalar<int>("PRAGMA user_version"));
             Assert.Equal(0, inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM Notifications"));
             int expectedShoppingListCount =
                 startingVersion is null or 3 ? 0 : 1;

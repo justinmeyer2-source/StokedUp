@@ -56,10 +56,17 @@ namespace StokedUp.Data
                 var connection = new SQLiteAsyncConnection(
                     _databasePath, _flags);
 
-                await connection.ExecuteAsync("PRAGMA foreign_keys = ON");
-                await connection.RunInTransactionAsync(InitializeSchema);
-
-                _database = connection;
+                try
+                {
+                    await connection.ExecuteAsync("PRAGMA foreign_keys = ON");
+                    await connection.RunInTransactionAsync(InitializeSchema);
+                    _database = connection;
+                }
+                catch
+                {
+                    await connection.CloseAsync();
+                    throw;
+                }
             }
             finally
             {
