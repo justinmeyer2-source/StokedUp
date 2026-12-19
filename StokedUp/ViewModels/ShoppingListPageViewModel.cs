@@ -208,7 +208,9 @@ public class ShoppingListPageViewModel : MainPagesViewModel
             bool confirm = await _dialogs.ConfirmAsync(
                 "Transfer All",
                 $"Transfer {checkedItems.Count} item(s) to your Stokpile?\n\n" +
-                 "Default expiration dates will be assigned based on each item's category.",
+                 "Default expiration dates will be assigned based on each item's category.\n\n" + 
+                 "To change the transferred items' expiration dates, edit the items manually in your Stokpile or " +
+                 "change the default category expiration dates in Settings to apply them to all future transfers.",
                 "Transfer",
                 "Cancel");
 
@@ -230,11 +232,9 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
             IfShoppingListChanged();
 
-            await _dialogs.AlertAsync(
-                "Transferred",
-                $"Moved {transferredIds.Count} item(s) to your Stokpile.\n\n" +
-                "To change the transferred items' expiration dates, edit the items manually in your Stokpile, " +
-                "or change the default category expiration dates in Settings to apply them to all future transfers.");
+            // Display a temporary success notification.
+            await _dialogs.ShowSuccessAsync(
+                $"Moved {transferredIds.Count} item(s) to your Stokpile.");
         },
         "Unable to transfer items.");
 
