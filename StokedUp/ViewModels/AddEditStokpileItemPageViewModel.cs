@@ -297,7 +297,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
                     bool confirm = await _dialogs.ConfirmAsync(
                     "Duplicate Grocery Item",
                     $"You may already have {matchingItems[0].Name} in your Stokpile. " +
-                    $"Would you like to continue {action} this item in your Shopping List?",
+                    $"Would you like to continue {action} this item in your Stokpile?",
                     "Continue",
                     "Cancel");
 
@@ -308,17 +308,27 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
 
             if (isAdding)
             {
-                await _itemService.AddStokpileItemAsync(input, validation.ParsedQuantity);
-                await _dialogs.AlertAsync("Success", "Item added to Stokpile!");
+                await _itemService.AddStokpileItemAsync(
+                    input, validation.ParsedQuantity);
             }
             else
             {
-                await _itemService.UpdateStokpileItemAsync(_stokpileItemEdit!, input, validation.ParsedQuantity);
-                await _dialogs.AlertAsync("Success", "Item updated!");
+                await _itemService.UpdateStokpileItemAsync(
+                    _stokpileItemEdit!, input, validation.ParsedQuantity);
             }
 
+            // Determine the appropriate success message.
+            string successMessage = isAdding
+                ? "Item added to Stokpile!"
+                : "Item updated!";
+
             ClearForm();
+
+            // Return to the Stokpile page.
             await _navigationService.PopAddEditStokpileItemPageAsync(this);
+
+            // Display the notification on the destination page.
+            await _dialogs.ShowSuccessAsync(successMessage);
         },
         isAdding
             ? "Unable to add Stokpile item."

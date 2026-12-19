@@ -348,8 +348,7 @@ public class StokpilePageViewModel : MainPagesViewModel
 
                 if (moveToShoppingList && itemTransferred)
                 {
-                    await _dialogs.AlertAsync(
-                        "Transferred",
+                    await _dialogs.ShowSuccessAsync(
                         $"{item.Name} was moved to your Shopping List.");
                 }
                 else if (moveToShoppingList)
@@ -362,8 +361,8 @@ public class StokpilePageViewModel : MainPagesViewModel
                 }
                 else
                 {
-                    await _dialogs.AlertAsync(
-                        "Deleted",
+                    // Display a temporary success notification.
+                    await _dialogs.ShowSuccessAsync(
                         "Grocery item removed from your Stokpile.");
                 }
             },
