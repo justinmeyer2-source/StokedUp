@@ -36,7 +36,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
     //displays message if Shopping List is empty
     public string EmptyMessage => "Your Shopping List is empty!";
-    
+
 
     // STOK-243: Handle adding Shopping List item from the UI
     public ICommand AddShoppingListItemCommand { get; }
@@ -168,7 +168,9 @@ public class ShoppingListPageViewModel : MainPagesViewModel
             ShoppingListItems.Remove(itemViewModel);
             IfShoppingListChanged();
 
-            await _dialogs.AlertAsync("Deleted", "Grocery item removed from your Shopping List.");
+            // Display a temporary success notification.
+            await _dialogs.ShowSuccessAsync(
+                "Grocery item removed from your Shopping List.");
         },
         "Unable to delete grocery item.");
     }
