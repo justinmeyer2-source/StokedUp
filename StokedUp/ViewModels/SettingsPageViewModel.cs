@@ -276,8 +276,8 @@ namespace StokedUp.ViewModels
 
                 Categories.Remove(category);
 
-                await _dialogs.AlertAsync(
-                    "Deleted",
+                // Display a temporary success notification.
+                await _dialogs.ShowSuccessAsync(
                     $"{category.Name} was deleted.");
             },
             "Unable to delete category.");
@@ -300,7 +300,7 @@ namespace StokedUp.ViewModels
         public async Task ReorderCategoryAsync(int draggedCategoryId, int newIndex)
         {
             var draggedCategory = Categories.FirstOrDefault(category => category.Id == draggedCategoryId);
-           
+
             if (draggedCategory == null)
                 return;
 

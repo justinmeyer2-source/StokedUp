@@ -291,26 +291,29 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel
 
             if (isAdding)
             {
-                // STOK-275: Continue adding the item.
-                await _itemService.AddShoppingListItemAsync(
-                    input, validation.ParsedQuantity);
-
-                await _dialogs.AlertAsync(
-                    "Success", "Item added to Shopping List!");
+                    // STOK-275: Continue adding the item.
+                    await _itemService.AddShoppingListItemAsync(
+                        input, validation.ParsedQuantity);
             }
             else
             {
-                // Save changes to the existing item.
-                await _itemService.UpdateShoppingListItemAsync(
-                    _shoppingListItemEdit!, input, validation.ParsedQuantity);
-
-                await _dialogs.AlertAsync(
-                    "Success", "Item updated!");
+                    // Save changes to the existing item.
+                    await _itemService.UpdateShoppingListItemAsync(
+                        _shoppingListItemEdit!, input, validation.ParsedQuantity);
             }
+
+            // Determine the appropriate success message.
+            string successMessage = isAdding
+                ? "Item added to Shopping List!"
+                : "Item updated!";
 
             ClearForm();
 
+            // Return to the Shopping List page.
             await _navigationService.PopAddEditShoppingListItemPageAsync(this);
+
+            // Display the notification on the destination page.
+            await _dialogs.ShowSuccessAsync(successMessage);
         },
         isAdding
             ? "Unable to add Shopping List item."
