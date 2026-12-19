@@ -6,6 +6,7 @@
              x:Class="StokedUp.Views.ExpirationAlertsPage"
              x:DataType="viewmodels:MainPagesViewModel"
              Title="Expiration Alerts"
+             BackgroundColor="{DynamicResource PageBackground}"
              NavigationPage.HasNavigationBar="False">
 
     <Grid RowDefinitions="Auto,*,Auto">

@@ -78,7 +78,7 @@
                                 HorizontalTextAlignment="Center"
                                 VerticalOptions="Fill"
                                 ItemsSource="{Binding ThemeOptions}"
-                                SelectedItem="{Binding SelectedTheme}"
+                                SelectedItem="{Binding SelectedThemeOption, Mode=TwoWay}"
                                 FontSize="{OnIdiom Phone=15, Tablet=17}" />
                 </Grid>
 
