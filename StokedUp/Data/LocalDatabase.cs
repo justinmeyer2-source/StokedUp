@@ -749,9 +749,11 @@ namespace StokedUp.Data
         }
 
         // STOK-391: Delete a category record from SQLite and update the remaining category order.
-        public async Task DeleteCategoryAsync(int id)
+        public async Task<bool> DeleteCategoryAsync(int id)
         {
             await InitializeAsync();
+
+            bool deleted = false;
 
             await _database!.RunInTransactionAsync(connection =>
             {
@@ -765,9 +767,9 @@ namespace StokedUp.Data
                     return;
 
                 if (connection.Execute("DELETE FROM Categories WHERE Id = ?", id) == 0)
-                {
-                    throw new KeyNotFoundException($"Category {id} no longer exists.");
-                }
+                    return;
+
+                deleted = true;
 
                 // Compact SortOrder values for the remaining categories.
                 var categoryIds = connection.QueryScalars<int>(
@@ -780,6 +782,8 @@ namespace StokedUp.Data
                         """, i, categoryIds[i]);
                 }
             });
+
+            return deleted;
         }
 
         // STOK-421: Retrieve categories in their saved display order.

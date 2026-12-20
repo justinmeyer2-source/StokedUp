@@ -9,7 +9,7 @@ namespace StokedUp.ViewModels
 {
     public class SettingsPageViewModel : MainPagesViewModel
     {
-        private readonly LocalDatabase _database;
+        private readonly ICategoryService _categoryService;
         private readonly IDialogService _dialogs;
         private readonly ISettingsService _settingsService;
 
@@ -84,13 +84,13 @@ namespace StokedUp.ViewModels
         public ICommand DeleteCategoryCommand { get; }
         public ICommand EditCategoryNameCommand { get; }
 
-        public SettingsPageViewModel(LocalDatabase database,
-                                     INavigationService navigationService,
-                                     IDialogService dialogs,
-                                     ISettingsService settingsService)
-            : base(navigationService)
+        public SettingsPageViewModel(ICategoryService categoryService,
+                                        INavigationService navigationService,
+                                        IDialogService dialogs,
+                                        ISettingsService settingsService)
+                                        : base(navigationService)
         {
-            _database = database;
+            _categoryService = categoryService;
             _dialogs = dialogs;
             _settingsService = settingsService;
 
@@ -150,7 +150,7 @@ namespace StokedUp.ViewModels
         {
             await ExecuteBusyAsync(async () =>
             {
-                var categories = await _database.GetCategoryRecordsAsync();
+                var categories = await _categoryService.GetCategoryRecordsAsync();
 
                 Categories.Clear();
 
@@ -175,11 +175,11 @@ namespace StokedUp.ViewModels
                 if (string.IsNullOrWhiteSpace(name))
                     return;
 
-                bool alreadyExists = (await _database.GetCategoryRecordsAsync())
+                bool alreadyExists = (await _categoryService.GetCategoryRecordsAsync())
                     .Any(category => category.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-                string categoryName = await _database.AddCategoryAsync(name);
-                var categories = await _database.GetCategoryRecordsAsync();
+                string categoryName = await _categoryService.AddCategoryAsync(name);
+                var categories = await _categoryService.GetCategoryRecordsAsync();
 
                 Categories.Clear();
 
@@ -231,9 +231,9 @@ namespace StokedUp.ViewModels
 
                 try
                 {
-                    await _database.UpdateCategoryAsync(category);
+                    await _categoryService.UpdateCategoryAsync(category);
 
-                    var categories = await _database.GetCategoryRecordsAsync();
+                    var categories = await _categoryService.GetCategoryRecordsAsync();
 
                     Categories.Clear();
 
@@ -270,14 +270,9 @@ namespace StokedUp.ViewModels
                 if (!confirm)
                     return;
 
-                var stokpileItems = await _database.GetStokpileItemsAsync();
-                var shoppingListItems = await _database.GetShoppingListItemsAsync();
+                bool deleted = await _categoryService.DeleteCategoryAsync(category.Id);
 
-                bool isInUse =
-                    stokpileItems.Any(item => item.CategoryId == category.Id) ||
-                    shoppingListItems.Any(item => item.CategoryId == category.Id);
-
-                if (isInUse)
+                if (!deleted)
                 {
                     await _dialogs.AlertAsync(
                         "Cannot Delete Category",
@@ -285,7 +280,7 @@ namespace StokedUp.ViewModels
                     return;
                 }
 
-                await _database.DeleteCategoryAsync(category.Id);
+                await _categoryService.DeleteCategoryAsync(category.Id);
 
                 Categories.Remove(category);
 
@@ -304,7 +299,7 @@ namespace StokedUp.ViewModels
 
             await ExecuteBusyAsync(async () =>
             {
-                await _database.UpdateCategoryAsync(category);
+                await _categoryService.UpdateCategoryAsync(category);
             },
             "Unable to save category settings.");
         }
@@ -328,7 +323,7 @@ namespace StokedUp.ViewModels
 
                 try
                 {
-                    await _database.UpdateCategoryOrderAsync(Categories.ToList());
+                    await _categoryService.UpdateCategoryOrderAsync(Categories.ToList());
                 }
                 catch
                 {
@@ -344,7 +339,7 @@ namespace StokedUp.ViewModels
         {
             await ExecuteBusyAsync(async () =>
             {
-                await _database.UpdateCategoryOrderAsync(
+                await _categoryService.UpdateCategoryOrderAsync(
                     Categories.ToList());
             },
             "Unable to rearrange categories.");

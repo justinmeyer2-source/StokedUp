@@ -8,7 +8,7 @@ namespace StokedUp.ViewModels;
 
 public class AddEditShoppingListItemPageViewModel : BaseViewModel
 {
-    private readonly LocalDatabase _database;
+    private readonly ICategoryService _categoryService;
     private readonly INavigationService _navigationService;
 
     private readonly IShoppingListItemService _itemService;
@@ -26,9 +26,9 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel
     public ICommand BackToCancelCommand { get; }
 
 
-    public AddEditShoppingListItemPageViewModel(LocalDatabase database, INavigationService navigationService, IShoppingListItemService shoppingListItemService, IDialogService dialogs)
+    public AddEditShoppingListItemPageViewModel(ICategoryService categoryService, INavigationService navigationService, IShoppingListItemService shoppingListItemService, IDialogService dialogs)
     {
-        _database = database;
+        _categoryService = categoryService;
         _navigationService = navigationService;
         _itemService = shoppingListItemService;
         _dialogs = dialogs;
@@ -154,7 +154,7 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel
         try
         {
             CategoryOptions.Clear();
-            var categories = await _database.GetCategoriesAsync();
+            var categories = await _categoryService.GetCategoryNamesAsync();
 
             foreach (var category in categories)
                 CategoryOptions.Add(category);
@@ -181,7 +181,7 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel
                 return;
             }
 
-            var category = await _database.AddCategoryAsync(name);
+            var category = await _categoryService.AddCategoryAsync(name);
 
             await LoadCategoriesAsync();
 

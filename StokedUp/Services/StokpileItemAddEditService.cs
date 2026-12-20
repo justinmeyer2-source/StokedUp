@@ -44,6 +44,9 @@ public interface IStokpileItemService
     StokpileValidationResult Validate(StokpileItemInput input, DateTime? today = null);
     Task<StokpileItemTable> AddStokpileItemAsync(StokpileItemInput input, double parsedQuantity);
     Task<StokpileItemTable> UpdateStokpileItemAsync(StokpileItemTable existingItem, StokpileItemInput input, double parsedQuantity);
+    Task<List<StokpileItemTable>> GetStokpileItemsAsync();
+    Task<List<string>> GetCategoriesAsync();
+    Task DeleteStokpileItemAsync(int id);
     Task<List<StokpileItemTable>> FindMatchingStokpileItemsAsync(string name);
 }
 
@@ -118,6 +121,21 @@ public class StokpileItemService : IStokpileItemService
                 StokpileValidationField.Notes);
 
         return StokpileValidationResult.Success(quantity);
+    }
+
+    public Task<List<StokpileItemTable>> GetStokpileItemsAsync()
+    {
+        return _database.GetStokpileItemsAsync();
+    }
+
+    public Task<List<string>> GetCategoriesAsync()
+    {
+        return _database.GetCategoriesAsync();
+    }
+
+    public Task DeleteStokpileItemAsync(int id)
+    {
+        return _database.DeleteStokpileItemAsync(id);
     }
 
     public async Task<StokpileItemTable> AddStokpileItemAsync(StokpileItemInput input, double parsedQuantity)

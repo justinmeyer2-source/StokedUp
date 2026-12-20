@@ -429,10 +429,10 @@ public class LocalDatabaseTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task DeleteCategoryAsync_NonexistentCategory_Throws()
+    public async Task DeleteCategoryAsync_NonexistentCategory_ReturnsFalse()
     {
-        await Assert.ThrowsAsync<KeyNotFoundException>(
-            () => _database.DeleteCategoryAsync(-1));
+        var result = await _database.DeleteCategoryAsync(-1);
+        Assert.False(result);
     }
 
     [Fact]
@@ -445,12 +445,13 @@ public class LocalDatabaseTests : IAsyncLifetime
         var categories = await _database.GetCategoryRecordsAsync();
         var category = categories.Single(c => c.Name == "Seafood");
 
-        await _database.DeleteCategoryAsync(category.Id);
+        var deleted = await _database.DeleteCategoryAsync(category.Id);
+
+        Assert.True(deleted);
 
         var remaining = await _database.GetCategoryRecordsAsync();
 
-        Assert.Equal(Enumerable.Range(0, remaining.Count),
-            remaining.Select(c => c.SortOrder));
+        Assert.Equal(Enumerable.Range(0, remaining.Count), remaining.Select(c => c.SortOrder));
     }
 
     [Fact]

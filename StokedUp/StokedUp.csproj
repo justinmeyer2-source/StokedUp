@@ -26,9 +26,7 @@
     <None Remove="Resources\Images\stoked_up_logo.PNG" />
   </ItemGroup>
 	<ItemGroup>
-		<MauiSplashScreen Include="Resources\Splash\stoked_up_icon.svg"
-						  Color="#b0e0af"
-						  BaseSize="500,500" />
+		<MauiSplashScreen Include="Resources\Splash\stoked_up_icon.svg" Color="#b0e0af" BaseSize="500,500" />
 	</ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
@@ -36,6 +34,9 @@
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Update="Controls\SuccessNotification.xaml.cs">
+      <DependentUpon>SuccessNotification.xaml</DependentUpon>
+    </Compile>
     <Compile Update="Properties\Resources.Designer.cs">
       <DesignTime>True</DesignTime>
       <AutoGen>True</AutoGen>
@@ -76,6 +77,9 @@
   </ItemGroup>
   <ItemGroup>
     <MauiXaml Update="Controls\NavigationBar.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </MauiXaml>
+    <MauiXaml Update="Controls\SuccessNotification.xaml">
       <Generator>MSBuild:Compile</Generator>
     </MauiXaml>
     <MauiXaml Update="Controls\PageHeader.xaml">

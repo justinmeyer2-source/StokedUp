@@ -10,6 +10,8 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.db3");
     private readonly LocalDatabase _database;
+    private readonly ICategoryService _categoryService;
+
     private readonly Dialogs _dialogs = new();
     private readonly SettingsService _settingsService = new();
     private readonly SettingsPageViewModel _page;
@@ -17,7 +19,8 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     public SettingsPageViewModelTests()
     {
         _database = new LocalDatabase(_path);
-        _page = new SettingsPageViewModel(_database, null!, _dialogs, _settingsService);
+        _categoryService = new CategoryService(_database);
+        _page = new SettingsPageViewModel(_categoryService, null!, _dialogs, _settingsService);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -30,9 +33,9 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
     private async Task<CategoryTable> AddCategoryAsync(string name)
     {
-        await _database.AddCategoryAsync(name);
+        await _categoryService.AddCategoryAsync(name);
 
-        var categories = await _database.GetCategoryRecordsAsync();
+        var categories = await _categoryService.GetCategoryRecordsAsync();
 
         return Assert.Single(categories, category => category.Name == name);
     }
@@ -56,8 +59,9 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
         Assert.True(_page.IsCategoriesExpanded);
         Assert.NotEmpty(_page.Categories);
+
         Assert.Equal(
-            (await _database.GetCategoryRecordsAsync()).Select(category => category.Id),
+            (await _categoryService.GetCategoryRecordsAsync()).Select(category => category.Id),
             _page.Categories.Select(category => category.Id));
     }
 
@@ -86,10 +90,11 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         await WaitForIdleAsync();
 
         Assert.Contains(_page.Categories, category => category.Name == "Bakery");
+
         Assert.Contains("Category 'Bakery' was added.",
             Assert.Single(_dialogs.SuccessMessages));
 
-        Assert.Contains(await _database.GetCategoryRecordsAsync(),
+        Assert.Contains(await _categoryService.GetCategoryRecordsAsync(),
             category => category.Name == "Bakery");
     }
 
@@ -147,11 +152,12 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     [Fact]
     public async Task EditCategoryName_RenamesCategoryAfterConfirmation()
     {
-        var category = await AddCategoryAsync("Bakery");
-
+        await AddCategoryAsync("Bakery");
         await LoadCategoriesAsync();
 
-        category = Assert.Single(_page.Categories, item => item.Name == "Bakery");
+        var category = Assert.Single(
+            _page.Categories,
+            item => item.Name == "Bakery");
 
         _dialogs.PromptResult = "Baked Goods";
         _dialogs.Decision = Task.FromResult(true);
@@ -167,10 +173,9 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         Assert.Contains("Shopping List", prompt);
 
         Assert.Contains(_page.Categories, item => item.Name == "Baked Goods");
-
         Assert.DoesNotContain(_page.Categories, item => item.Name == "Bakery");
 
-        Assert.Contains(await _database.GetCategoryRecordsAsync(),
+        Assert.Contains(await _categoryService.GetCategoryRecordsAsync(),
             item => item.Name == "Baked Goods");
 
         Assert.Contains("Category 'Bakery' was renamed to 'Baked Goods'.",
@@ -180,10 +185,10 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     [Fact]
     public async Task EditCategoryName_CancelKeepsOriginalName()
     {
-        var category = await AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Bakery");
         await LoadCategoriesAsync();
 
-        category = Assert.Single(_page.Categories, item => item.Name == "Bakery");
+        var category = Assert.Single(_page.Categories, item => item.Name == "Bakery");
 
         _dialogs.PromptResult = "Baked Goods";
         _dialogs.Decision = Task.FromResult(false);
@@ -192,12 +197,12 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         await WaitForIdleAsync();
 
         Assert.Contains(_page.Categories, item => item.Name == "Bakery");
-
         Assert.DoesNotContain(_page.Categories, item => item.Name == "Baked Goods");
 
         Assert.Empty(_dialogs.SuccessMessages);
+
         Assert.Equal("Bakery",
-            Assert.Single(await _database.GetCategoryRecordsAsync(),
+            Assert.Single(await _categoryService.GetCategoryRecordsAsync(),
                 item => item.Name == "Bakery").Name);
     }
 
@@ -252,9 +257,9 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
         Assert.DoesNotContain(_page.Categories, item => item.Name == "Bakery");
 
-        var databaseCategories = await _database.GetCategoryRecordsAsync();
+        var categories = await _categoryService.GetCategoryRecordsAsync();
 
-        Assert.DoesNotContain(databaseCategories, item => item.Name == "Bakery");
+        Assert.DoesNotContain(categories, item => item.Name == "Bakery");
 
         Assert.Contains("Category 'Bakery' was deleted.", _dialogs.SuccessMessages);
     }
@@ -262,8 +267,10 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     [Fact]
     public async Task DeleteCategory_CancelKeepsCategory()
     {
-        var category = await AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Bakery");
         await LoadCategoriesAsync();
+
+        var category = Assert.Single(_page.Categories, item => item.Name == "Bakery");
 
         _dialogs.Decision = Task.FromResult(false);
 
@@ -272,9 +279,9 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
         Assert.Contains(_page.Categories, item => item.Name == "Bakery");
 
-        var databaseCategories = await _database.GetCategoryRecordsAsync();
+        var categories = await _categoryService.GetCategoryRecordsAsync();
 
-        Assert.Contains(databaseCategories, item => item.Name == "Bakery");
+        Assert.Contains(categories, item => item.Name == "Bakery");
         Assert.Empty(_dialogs.SuccessMessages);
     }
 
@@ -290,7 +297,7 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
         await _page.SaveCategoryExpirationAsync(category);
 
-        var savedCategory = Assert.Single(await _database.GetCategoryRecordsAsync(),
+        var savedCategory = Assert.Single(await _categoryService.GetCategoryRecordsAsync(),
             item => item.Id == category.Id);
 
         Assert.Equal(expiration, savedCategory.DefaultCategoryExpiration);
@@ -304,7 +311,9 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         await AddCategoryAsync("Seafood");
         await LoadCategoriesAsync();
 
-        var originalOrder = _page.Categories.Select(category => category.Id).ToList();
+        var originalOrder = _page.Categories
+            .Select(category => category.Id)
+            .ToList();
 
         var draggedCategoryId = _page.Categories[0].Id;
 
@@ -316,8 +325,8 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
         Assert.Equal(expectedOrder, _page.Categories.Select(category => category.Id));
 
-        Assert.Equal(expectedOrder,
-            (await _database.GetCategoryRecordsAsync()).Select(category => category.Id));
+        Assert.Equal(expectedOrder, (await _categoryService.GetCategoryRecordsAsync())
+                .Select(category => category.Id));
     }
 
     [Fact]
@@ -325,7 +334,9 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     {
         await LoadCategoriesAsync();
 
-        var originalOrder = _page.Categories.Select(category => category.Id).ToList();
+        var originalOrder = _page.Categories
+            .Select(category => category.Id)
+            .ToList();
 
         await _page.ReorderCategoryAsync(originalOrder[0], -1);
 
@@ -337,7 +348,9 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     {
         await LoadCategoriesAsync();
 
-        var originalOrder = _page.Categories.Select(category => category.Id).ToList();
+        var originalOrder = _page.Categories
+            .Select(category => category.Id)
+            .ToList();
 
         await _page.ReorderCategoryAsync(-1, 1);
 
@@ -353,12 +366,14 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
         _page.Categories.Move(0, 2);
 
-        var expectedOrder = _page.Categories.Select(category => category.Id).ToList();
+        var expectedOrder = _page.Categories
+            .Select(category => category.Id)
+            .ToList();
 
         await _page.SaveCategoryOrderAsync();
 
-        Assert.Equal(expectedOrder,
-            (await _database.GetCategoryRecordsAsync()).Select(category => category.Id));
+        Assert.Equal(expectedOrder, (await _categoryService.GetCategoryRecordsAsync())
+                .Select(category => category.Id));
     }
 
     private sealed class Dialogs : IDialogService
@@ -371,7 +386,11 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         public Task<bool> Decision { get; set; } = Task.FromResult(true);
         public string? PromptResult { get; set; }
 
-        public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel)
+        public Task<bool> ConfirmAsync(
+            string title,
+            string message,
+            string accept,
+            string cancel)
         {
             Confirmations.Add(message);
             return Decision;

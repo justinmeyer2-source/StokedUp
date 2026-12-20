@@ -25,7 +25,7 @@
     <Using Include="Xunit" />
     <Using Include="Microsoft.Maui.Controls" />
     <PackageReference Include="Microsoft.Maui.Controls.Core" Version="11.0.20" />
-    <Compile Include="../StokedUp/Services/INavigationService.cs;../StokedUp/Services/IDialogService.cs;../StokedUp/Services/SettingsService.cs" Link="Services/%(Filename).cs" />
+	  <Compile Include="../StokedUp/Services/INavigationService.cs;../StokedUp/Services/IDialogService.cs;../StokedUp/Services/SettingsService.cs;../StokedUp/Services/CategoryService.cs;../StokedUp/Services/ItemTransferService.cs" Link="Services/%(Filename).cs" />
     <Compile Include="../StokedUp/ViewModels/BaseViewModel.cs;../StokedUp/ViewModels/MainPagesViewModel.cs;../StokedUp/ViewModels/ShoppingListPageViewModel.cs;../StokedUp/ViewModels/ShoppingListItemViewModel.cs;../StokedUp/ViewModels/AddEdit*PageViewModel.cs;../StokedUp/ViewModels/SettingsPageViewModel.cs" Link="ViewModels/%(Filename).cs" />
   </ItemGroup>
 

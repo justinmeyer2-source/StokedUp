@@ -8,10 +8,11 @@ namespace StokedUp.ViewModels;
 
 public class StokpilePageViewModel : MainPagesViewModel
 {
-    private readonly LocalDatabase _database;
+    private readonly IStokpileItemService _stokpileItemService;
+    private readonly IItemTransferService _itemTransferService;
     private readonly IDialogService _dialogs;
 
-    // STOK-227, STOK-228, STOK-235:Retain all Stokpile items before filtering and sorting.
+    // STOK-227, STOK-228, STOK-235: Retain all Stokpile items before filtering and sorting.
     private readonly List<StokpileItemViewModel> _allStokpileItems = [];
 
     // STOK-226: Store the currently selected category.
@@ -114,10 +115,14 @@ public class StokpilePageViewModel : MainPagesViewModel
     public ICommand SearchCommand { get; }
 
     // Existing database service.
-    public StokpilePageViewModel(LocalDatabase database, INavigationService navigationService, IDialogService dialogs)
-        : base(navigationService)
+    public StokpilePageViewModel(IStokpileItemService stokpileItemService,
+                                    IItemTransferService itemTransferService,
+                                    INavigationService navigationService,
+                                    IDialogService dialogs)
+                                    : base(navigationService)
     {
-        _database = database;
+        _stokpileItemService = stokpileItemService;
+        _itemTransferService = itemTransferService;
         _dialogs = dialogs;
 
         AddStokpileItemCommand = new Command(async () => await OpenAddStokpileItemPageAsync(),
@@ -131,7 +136,8 @@ public class StokpilePageViewModel : MainPagesViewModel
         DeleteStokpileItemCommand = new Command<StokpileItemViewModel>(async item => await DeleteStokpileItemAsync(item),
                                     item => !IsBusy && item != null);
 
-        RetryLoadCommand = new Command(async () => await LoadItemsAsync(), () => !IsBusy);
+        RetryLoadCommand = new Command(async () => await LoadStokpileItemsAsync(), () => !IsBusy);
+
         SearchCommand = new Command(() => ApplyFilterAndSort(), () => !IsBusy);
 
     }
@@ -148,15 +154,15 @@ public class StokpilePageViewModel : MainPagesViewModel
         if (NavigateCommand is Command navCmd) navCmd.ChangeCanExecute();
     }
 
-    public async Task LoadItemsAsync()
+    public async Task LoadStokpileItemsAsync()
     {
         if (IsBusy)
             return;
 
         await ExecuteBusyAsync(async () =>
         {
-            var categories = await _database.GetCategoriesAsync();
-            var items = await _database.GetStokpileItemsAsync();
+            var categories = await _stokpileItemService.GetCategoriesAsync();
+            var items = await _stokpileItemService.GetStokpileItemsAsync();
 
             LoadCategories(categories);
 
@@ -332,13 +338,13 @@ public class StokpilePageViewModel : MainPagesViewModel
                 {
                     // STOK-328, STOK-329, STOK-331:
                     // Transfer the item without creating duplicates.
-                    itemTransferred = await _database
+                    itemTransferred = await _itemTransferService
                         .MoveStokpileItemToShoppingListAsync(item.Id);
                 }
                 else
                 {
                     // Delete without transferring.
-                    await _database.DeleteStokpileItemAsync(item.Id);
+                    await _stokpileItemService.DeleteStokpileItemAsync(item.Id);
                 }
 
                 // STOK-227, STOK-228, STOK-235, STOK-332:

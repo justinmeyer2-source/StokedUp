@@ -46,6 +46,9 @@ public interface IShoppingListItemService
 
     Task<ShoppingListItemTable> AddShoppingListItemAsync(ShoppingListItemInput input, double parsedQuantity);
     Task<ShoppingListItemTable> UpdateShoppingListItemAsync(ShoppingListItemTable existingItem, ShoppingListItemInput input, double parsedQuantity);
+    Task<List<ShoppingListItemTable>> GetShoppingListItemsAsync();
+    Task UpdateShoppingListItemCheckedStatusAsync(ShoppingListItemTable item);
+    Task DeleteShoppingListItemAsync(int id);
 }
 
 public class ShoppingListItemService : IShoppingListItemService
@@ -151,4 +154,19 @@ public class ShoppingListItemService : IShoppingListItemService
         Category = input.Category!,
         Notes = input.Notes.Trim()
     };
+
+    public Task<List<ShoppingListItemTable>> GetShoppingListItemsAsync()
+    {
+        return _database.GetShoppingListItemsAsync();
+    }
+
+    public Task UpdateShoppingListItemCheckedStatusAsync(ShoppingListItemTable item)
+    {
+        return _database.UpdateShoppingListItemAsync(item);
+    }
+
+    public Task DeleteShoppingListItemAsync(int id)
+    {
+        return _database.DeleteShoppingListItemAsync(id);
+    }
 }
