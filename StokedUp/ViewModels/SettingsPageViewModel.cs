@@ -175,7 +175,6 @@ namespace StokedUp.ViewModels
                 if (string.IsNullOrWhiteSpace(name))
                     return;
 
-
                 bool alreadyExists = (await _database.GetCategoryRecordsAsync())
                     .Any(category => category.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
