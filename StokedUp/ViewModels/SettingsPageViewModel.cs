@@ -175,10 +175,11 @@ namespace StokedUp.ViewModels
                 if (string.IsNullOrWhiteSpace(name))
                     return;
 
+
+                bool alreadyExists = (await _database.GetCategoryRecordsAsync())
+                    .Any(category => category.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+
                 string categoryName = await _database.AddCategoryAsync(name);
-
-                bool wasAdded = !Categories.Any(category => category.Name.Equals(categoryName, StringComparison.OrdinalIgnoreCase));
-
                 var categories = await _database.GetCategoryRecordsAsync();
 
                 Categories.Clear();
@@ -187,9 +188,9 @@ namespace StokedUp.ViewModels
                     Categories.Add(category);
 
                 // Display a temporary success notification.
-                string message = wasAdded
-                    ? $"Category '{categoryName}' was added."
-                    : $"Category '{categoryName}' already exists.";
+                string message = alreadyExists
+                    ? $"Category '{categoryName}' already exists."
+                    : $"Category '{categoryName}' was added.";
 
                 await _dialogs.ShowSuccessAsync(message);
             },
@@ -270,8 +271,6 @@ namespace StokedUp.ViewModels
                 if (!confirm)
                     return;
 
-                await _database.DeleteCategoryAsync(category.Id);
-
                 var stokpileItems = await _database.GetStokpileItemsAsync();
                 var shoppingListItems = await _database.GetShoppingListItemsAsync();
 
@@ -286,6 +285,8 @@ namespace StokedUp.ViewModels
                         $"'{category.Name}' cannot be deleted because it is assigned to existing Stokpile or Shopping List items. Remove or reassign those items before deleting this category.");
                     return;
                 }
+
+                await _database.DeleteCategoryAsync(category.Id);
 
                 Categories.Remove(category);
 
