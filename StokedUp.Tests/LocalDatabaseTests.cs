@@ -208,4 +208,292 @@ public class LocalDatabaseTests : IAsyncLifetime
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => _database.AddShoppingListItemAsync(item));
     }
+
+    [Fact]
+    public async Task AddCategoryAsync_NewCategory_SetsDefaultExpiration()
+    {
+        var name = await _database.AddCategoryAsync("Bakery");
+
+        var categories = await _database.GetCategoryRecordsAsync();
+        var category = Assert.Single(categories, c => c.Name == name);
+
+        Assert.Equal(DateTime.Today.AddDays(14), category.DefaultCategoryExpiration.Date);
+    }
+
+    [Fact]
+    public async Task AddCategoryAsync_BlankName_Throws()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => _database.AddCategoryAsync("   "));
+    }
+
+    [Fact]
+    public async Task AddCategoryAsync_DuplicateWithDifferentCase_ReturnsExistingName()
+    {
+        await _database.AddCategoryAsync("Bakery");
+
+        var result = await _database.AddCategoryAsync("  BAKERY  ");
+
+        Assert.Equal("Bakery", result);
+
+        var categories = await _database.GetCategoriesAsync();
+
+        Assert.Single(categories, c => c.Equals("Bakery", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task GetCategoryRecordsAsync_ReturnsCategoriesInSortOrder()
+    {
+        await _database.AddCategoryAsync("Bakery");
+        await _database.AddCategoryAsync("Seafood");
+        await _database.AddCategoryAsync("Snacks");
+
+        var categories = await _database.GetCategoryRecordsAsync();
+
+        Assert.Equal(categories.OrderBy(c => c.SortOrder).Select(c => c.Id), categories.Select(c => c.Id));
+    }
+
+    [Fact]
+    public async Task GetCategoriesAsync_ReturnsNamesInCategoryRecordOrder()
+    {
+        var records = await _database.GetCategoryRecordsAsync();
+
+        var names = await _database.GetCategoriesAsync();
+
+        Assert.Equal(records.Select(c => c.Name), names);
+    }
+
+    [Fact]
+    public async Task UpdateCategoryAsync_RenamesCategory()
+    {
+        await _database.AddCategoryAsync("Bakery");
+
+        var categories = await _database.GetCategoryRecordsAsync();
+        var category = Assert.Single(categories, c => c.Name == "Bakery");
+
+        category.Name = "Baked Goods";
+
+        await _database.UpdateCategoryAsync(category);
+
+        var updated = await _database.GetCategoryRecordsAsync();
+
+        Assert.Contains(updated, c => c.Id == category.Id && c.Name == "Baked Goods");
+        Assert.DoesNotContain(updated, c => c.Name == "Bakery");
+    }
+
+    [Fact]
+    public async Task UpdateCategoryAsync_TrimsNameAndUpdatesNameKey()
+    {
+        await _database.AddCategoryAsync("Bakery");
+
+        var categories = await _database.GetCategoryRecordsAsync();
+        var category = Assert.Single(categories, c => c.Name == "Bakery");
+
+        category.Name = "  Baked Goods  ";
+
+        await _database.UpdateCategoryAsync(category);
+
+        var updated = (await _database.GetCategoryRecordsAsync())
+            .Single(c => c.Id == category.Id);
+
+        Assert.Equal("Baked Goods", updated.Name);
+        Assert.Equal("BAKED GOODS", updated.NameKey);
+    }
+
+    [Fact]
+    public async Task UpdateCategoryAsync_UpdatesDefaultExpiration()
+    {
+        await _database.AddCategoryAsync("Bakery");
+
+        var categories = await _database.GetCategoryRecordsAsync();
+        var category = Assert.Single(categories, c => c.Name == "Bakery");
+
+        var expirationDate = DateTime.Today.AddDays(30);
+        category.DefaultCategoryExpiration = expirationDate;
+
+        await _database.UpdateCategoryAsync(category);
+
+        var updated = (await _database.GetCategoryRecordsAsync())
+            .Single(c => c.Id == category.Id);
+
+        Assert.Equal(expirationDate, updated.DefaultCategoryExpiration.Date);
+    }
+
+    [Fact]
+    public async Task UpdateCategoryAsync_PastExpirationDate_Throws()
+    {
+        await _database.AddCategoryAsync("Bakery");
+
+        var categories = await _database.GetCategoryRecordsAsync();
+        var category = Assert.Single(categories, c => c.Name == "Bakery");
+
+        category.DefaultCategoryExpiration = DateTime.Today.AddDays(-1);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => _database.UpdateCategoryAsync(category));
+    }
+
+    [Fact]
+    public async Task UpdateCategoryAsync_NonexistentCategory_Throws()
+    {
+        var category = new CategoryTable
+        {
+            Id = -1,
+            Name = "Bakery",
+            NameKey = "BAKERY",
+            DefaultCategoryExpiration = DateTime.Today.AddDays(14)
+        };
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => _database.UpdateCategoryAsync(category));
+    }
+
+    [Fact]
+    public async Task UpdateCategoryAsync_BlankName_Throws()
+    {
+        await _database.AddCategoryAsync("Bakery");
+
+        var categories = await _database.GetCategoryRecordsAsync();
+        var category = Assert.Single(categories, c => c.Name == "Bakery");
+
+        category.Name = "   ";
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => _database.UpdateCategoryAsync(category));
+    }
+
+    [Fact]
+    public async Task DeleteCategoryAsync_UnusedCategory_DeletesCategory()
+    {
+        await _database.AddCategoryAsync("Bakery");
+
+        var categories = await _database.GetCategoryRecordsAsync();
+        var category = Assert.Single(categories, c => c.Name == "Bakery");
+
+        await _database.DeleteCategoryAsync(category.Id);
+
+        var remaining = await _database.GetCategoryRecordsAsync();
+
+        Assert.DoesNotContain(remaining, c => c.Id == category.Id);
+    }
+
+    [Fact]
+    public async Task DeleteCategoryAsync_CategoryUsedByStokpileItem_DoesNotDelete()
+    {
+        await _database.AddCategoryAsync("Bakery");
+
+        var item = new StokpileItemTable
+        {
+            Name = "Bread",
+            Quantity = 1,
+            Unit = "loaf",
+            Category = "Bakery",
+            ExpirationDate = DateTime.Today.AddDays(5)
+        };
+
+        await _database.AddStokpileItemAsync(item);
+
+        var categories = await _database.GetCategoryRecordsAsync();
+        var category = Assert.Single(categories, c => c.Name == "Bakery");
+
+        await _database.DeleteCategoryAsync(category.Id);
+
+        var remaining = await _database.GetCategoryRecordsAsync();
+
+        Assert.Contains(remaining, c => c.Id == category.Id);
+    }
+
+    [Fact]
+    public async Task DeleteCategoryAsync_CategoryUsedByShoppingListItem_DoesNotDelete()
+    {
+        await _database.AddCategoryAsync("Bakery");
+
+        var item = new ShoppingListItemTable
+        {
+            Name = "Bread",
+            Quantity = 1,
+            Unit = "loaf",
+            Category = "Bakery"
+        };
+
+        await _database.AddShoppingListItemAsync(item);
+
+        var categories = await _database.GetCategoryRecordsAsync();
+        var category = Assert.Single(categories, c => c.Name == "Bakery");
+
+        await _database.DeleteCategoryAsync(category.Id);
+
+        var remaining = await _database.GetCategoryRecordsAsync();
+
+        Assert.Contains(remaining, c => c.Id == category.Id);
+    }
+
+    [Fact]
+    public async Task DeleteCategoryAsync_NonexistentCategory_Throws()
+    {
+        await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => _database.DeleteCategoryAsync(-1));
+    }
+
+    [Fact]
+    public async Task DeleteCategoryAsync_CompactsSortOrder()
+    {
+        await _database.AddCategoryAsync("Bakery");
+        await _database.AddCategoryAsync("Seafood");
+        await _database.AddCategoryAsync("Snacks");
+
+        var categories = await _database.GetCategoryRecordsAsync();
+        var category = categories.Single(c => c.Name == "Seafood");
+
+        await _database.DeleteCategoryAsync(category.Id);
+
+        var remaining = await _database.GetCategoryRecordsAsync();
+
+        Assert.Equal(Enumerable.Range(0, remaining.Count),
+            remaining.Select(c => c.SortOrder));
+    }
+
+    [Fact]
+    public async Task UpdateCategoryOrderAsync_SavesNewOrder()
+    {
+        await _database.AddCategoryAsync("Bakery");
+        await _database.AddCategoryAsync("Seafood");
+        await _database.AddCategoryAsync("Snacks");
+
+        var categories = await _database.GetCategoryRecordsAsync();
+
+        var reordered = categories
+            .OrderByDescending(c => c.Id)
+            .ToList();
+
+        await _database.UpdateCategoryOrderAsync(reordered);
+
+        var saved = await _database.GetCategoryRecordsAsync();
+
+        Assert.Equal(reordered.Select(c => c.Id), saved.Select(c => c.Id));
+    }
+
+    [Fact]
+    public async Task UpdateCategoryOrderAsync_UpdatesSortOrderValues()
+    {
+        await _database.AddCategoryAsync("Bakery");
+        await _database.AddCategoryAsync("Seafood");
+
+        var categories = await _database.GetCategoryRecordsAsync();
+        var reordered = categories.AsEnumerable().Reverse().ToList();
+
+        await _database.UpdateCategoryOrderAsync(reordered);
+
+        for (int i = 0; i < reordered.Count; i++)
+        {
+            Assert.Equal(i, reordered[i].SortOrder);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateCategoryOrderAsync_NullList_Throws()
+    {
+        await Assert.ThrowsAsync<ArgumentNullException>(
+            () => _database.UpdateCategoryOrderAsync(null!));
+    }
 }

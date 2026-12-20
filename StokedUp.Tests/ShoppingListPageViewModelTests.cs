@@ -85,12 +85,12 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
         var prompt = Assert.Single(_dialogs.Confirmations);
         Assert.Contains("2 item", prompt);
         Assert.Contains("category", prompt);
+        Assert.Contains("manually", prompt);
+        Assert.Contains("expiration dates", prompt);
         Assert.Equal("Butter", Assert.Single(_page.ShoppingListItems).Item.Name);
         Assert.Equal(2, (await _database.GetStokpileItemsAsync()).Count);
-        var alert = Assert.Single(_dialogs.Alerts);
-        Assert.Equal("Transferred", alert.Title);
-        Assert.Contains("manually", alert.Message);
-        Assert.Contains("expiration dates", alert.Message);
+        var successMessage = Assert.Single(_dialogs.SuccessMessages);
+        Assert.Contains("2 item(s)", successMessage);
         Assert.True(_page.TransferAllCommand.CanExecute(null));
     }
 
@@ -115,6 +115,7 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
         public List<string> Confirmations { get; } = [];
         public List<(string Title, string Message)> Alerts { get; } = [];
         public Task<bool> Decision { get; set; } = Task.FromResult(true);
+        public List<string> SuccessMessages { get; } = [];
 
         public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel)
         {
@@ -131,6 +132,10 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
         public Task<string?> PromptAsync(string title, string message, string initialValue = "") =>
             throw new NotSupportedException();
 
-        public Task ShowSuccessAsync(string message) => throw new NotSupportedException();
+        public Task ShowSuccessAsync(string message)
+        {
+            SuccessMessages.Add(message);
+            return Task.CompletedTask;
+        }
     }
 }
