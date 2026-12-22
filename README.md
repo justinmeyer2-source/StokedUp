@@ -35,6 +35,20 @@ dotnet test StokedUp.Tests/StokedUp.Tests.csproj
 
 The tests run on your development machine and cover inventory validation, SQLite persistence and migrations, filtering, and sorting.
 
+## Window size on Android and VirtualBox
+
+Open StokedUp from the launcher. The app requests a full-size window to avoid
+the Android 9 VirtualBox launcher's small floating window. Android controls the
+final window size. The layout adapts to the space Android provides.
+
+**Settings → Full screen** hides the Android system bars by default. Swipe from
+the top or bottom edge to reveal them temporarily. Turning this option off keeps
+the bars visible and preserves your preference across launches.
+
+To verify startup, close the app and reopen it from the launcher without forcing
+a window mode through ADB. Check the inventory, item form and Settings in both
+portrait and landscape.
+
 ## Local data
 
 SQLite stores inventory and categories in `stokedup.db3` in the app's private data directory. [LocalDatabase.cs](StokedUp/Data/LocalDatabase.cs) manages schema upgrades and data access.

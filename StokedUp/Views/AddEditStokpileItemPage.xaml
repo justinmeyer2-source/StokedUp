@@ -41,8 +41,9 @@
                    FontAttributes="Bold"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
-                   LineBreakMode="NoWrap"
-                   MaxLines="1"/>
+                   HorizontalTextAlignment="Center"
+                   LineBreakMode="WordWrap"
+                   MaxLines="2"/>
 
             <!--Save button-->
             <Border Grid.Column="2"
