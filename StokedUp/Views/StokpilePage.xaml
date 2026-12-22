@@ -28,10 +28,10 @@
                                VerticalOptions="Center">
 
                     <SearchBar x:Name="SearchBar"
-                       Placeholder="Search..."
+                       Placeholder="Search"
                        WidthRequest="140"
                        MinimumWidthRequest="100"
-                       HeightRequest="{OnIdiom Phone=40, Tablet=46}"
+                       MinimumHeightRequest="48"
                        FontSize="{OnIdiom Phone=14, Tablet=16}"
                        BackgroundColor="Transparent"
                        HorizontalOptions="End"
