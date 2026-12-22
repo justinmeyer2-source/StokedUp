@@ -28,7 +28,6 @@
             </Border.GestureRecognizers>
             <Label x:Name="LblStokpile"
                    Text="Stokpile"
-                   TextColor="{DynamicResource NavText}"
                    FontSize="{OnIdiom Phone=15, Tablet=17}"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
@@ -53,7 +52,6 @@
             </Border.GestureRecognizers>
             <Label x:Name="LblShoppingList"
                    Text="Shopping&#x0a;List"
-                   TextColor="{DynamicResource NavText}"
                    FontSize="{OnIdiom Phone=15, Tablet=17}"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
@@ -79,7 +77,6 @@
             </Border.GestureRecognizers>
             <Label x:Name="LblExpirationAlerts"
                    Text="Expiration&#x0a;Alerts"
-                   TextColor="{DynamicResource NavText}"
                    FontSize="{OnIdiom Phone=15, Tablet=17}"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
@@ -105,7 +102,6 @@
             </Border.GestureRecognizers>
             <Label x:Name="LblSettings"
                    Text="Settings"
-                   TextColor="{DynamicResource NavText}"
                    FontSize="{OnIdiom Phone=15, Tablet=17}"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
