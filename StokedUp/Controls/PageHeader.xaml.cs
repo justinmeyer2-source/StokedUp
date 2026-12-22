@@ -41,11 +41,10 @@ public partial class AppHeader : ContentView
         if (width <= 0)
             return;
 
-        bool spacious = width >= 600 && Window?.Height >= 480;
-        Logo.IsVisible = width >= 400;
-        Logo.WidthRequest = Logo.HeightRequest = spacious ? 96 : 44;
-        Heading.FontSize = spacious ? 34 : 20;
-        Heading.Margin = spacious ? TitleMargin : Thickness.Zero;
-        HeaderGrid.Padding = spacious ? new Thickness(20, 10, 20, 12) : new Thickness(8, 4);
+        var metrics = Services.LayoutMetrics.For(width, Window?.Height ?? 0);
+        Logo.WidthRequest = Logo.HeightRequest = metrics.Logo;
+        Heading.FontSize = metrics.Title;
+        Heading.Margin = width >= 600 ? TitleMargin : Thickness.Zero;
+        HeaderGrid.Padding = new Thickness(metrics.Gutter, metrics.Gutter / 2);
     }
 }

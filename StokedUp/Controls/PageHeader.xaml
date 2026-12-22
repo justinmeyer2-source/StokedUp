@@ -24,7 +24,6 @@
                HorizontalOptions="Center"
                VerticalOptions="Center"
                LineBreakMode="WordWrap"
-               MaxLines="2"
                HorizontalTextAlignment="Center"/>
 
         <!-- Top right content (page-specific) -->

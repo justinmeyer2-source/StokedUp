@@ -14,60 +14,9 @@
           Padding="0"
           RowSpacing="0">
 
-        <!--HEADER-->
-        <Grid Grid.Row="0"
-              Padding="{OnIdiom Phone='12,8', Tablet='20,12'}"
-              ColumnDefinitions="Auto,*,Auto"
-              ColumnSpacing="{OnIdiom Phone=8, Tablet=16}"
-              VerticalOptions="Center">
-
-            <!--Back buttons (arrow)-->
-            <Border Stroke="Transparent"
-                    Padding="{OnIdiom Phone='6,4', Tablet='14,8'}"
-                    VerticalOptions="Center">
-                <Border.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding BackToCancelCommand}"/>
-                </Border.GestureRecognizers>
-                <Label Text="←"
-                       FontSize="{OnIdiom Phone=28, Tablet=36}"
-                       FontAttributes="Bold"
-                       VerticalOptions="Center"/>
-            </Border>
-
-            <!--Page Title-->
-            <Label Grid.Column="1"
-                   Text="{Binding PageTitle}"
-                   FontSize="{OnIdiom Phone=22, Tablet=30}"
-                   FontAttributes="Bold"
-                   HorizontalOptions="Center"
-                   VerticalOptions="Center"
-                   HorizontalTextAlignment="Center"
-                   LineBreakMode="WordWrap"
-                   MaxLines="2"/>
-
-            <!--Save button-->
-            <Border Grid.Column="2"
-                    Stroke="Transparent"
-                    BackgroundColor="Transparent"
-                    Padding="{OnIdiom Phone='8,4', Tablet='16,8'}"
-                    VerticalOptions="Center">
-                <Border.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding SaveCommand}"/>
-                </Border.GestureRecognizers>
-                <Label Text="Save"
-                       FontSize="{OnIdiom Phone=20, Tablet=28}"
-                       FontAttributes="Bold"
-                       TextColor="#247531"
-                       VerticalOptions="Center"/>
-            </Border>
-        </Grid>
-
-        <!--Separator-->
-        <BoxView Grid.Row="1"
-                 HeightRequest="1.5"
-                 Color="Black"
-                 VerticalOptions="End"
-                 HorizontalOptions="Fill"/>
+        <controls:EditorHeader Title="{Binding PageTitle}"
+                               BackCommand="{Binding BackToCancelCommand}"
+                               SaveCommand="{Binding SaveCommand}"/>
 
         <!--ADD/EDIT FORM-->
         <ScrollView Grid.Row="1"

@@ -5,10 +5,9 @@
              x:Name="Root">
 
     <!--NAVIGATION BAR-->
-    <Grid ColumnDefinitions="*,*,*,*"
+    <Grid x:Name="TabGrid" ColumnDefinitions="*,*,*,*"
       Padding="4,4"
-      BackgroundColor="White"
-      HeightRequest="56">
+      BackgroundColor="White">
 
         <!--Stokpile-->
         <Border x:Name="BtnStokpile"
@@ -19,7 +18,7 @@
             StrokeShape="RoundRectangle 8"
             HorizontalOptions="Fill"
             Margin="2,0"
-            HeightRequest="48"
+            MinimumHeightRequest="48"
             BackgroundColor="Transparent">
             <Border.GestureRecognizers>
                 <TapGestureRecognizer 
@@ -36,6 +35,7 @@
 
         <!--Shopping List-->
         <Border x:Name="BtnShopping"
+            SemanticProperties.Description="Shopping List"
             Grid.Column="1"
             Stroke="Black"
             StrokeThickness="1.5"
@@ -43,7 +43,7 @@
             StrokeShape="RoundRectangle 8"
             HorizontalOptions="Fill"
             Margin="2,0"
-            HeightRequest="48"
+            MinimumHeightRequest="48"
             BackgroundColor="Transparent">
             <Border.GestureRecognizers>
                 <TapGestureRecognizer 
@@ -51,7 +51,7 @@
                     CommandParameter="{x:Static services:MainDestination.ShoppingList}"/>
             </Border.GestureRecognizers>
             <Label x:Name="LblShoppingList"
-                   Text="Shopping&#x0a;List"
+                   Text="Shopping List"
                    FontSize="13"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
@@ -61,6 +61,7 @@
 
         <!--Expiration Alerts-->
         <Border x:Name="BtnExpirationAlerts"
+            SemanticProperties.Description="Expiration Alerts"
             Grid.Column="2"
             Stroke="Black"
             StrokeThickness="1.5"
@@ -68,7 +69,7 @@
             StrokeShape="RoundRectangle 8"
             HorizontalOptions="Fill"
             Margin="2,0"
-            HeightRequest="48"
+            MinimumHeightRequest="48"
             BackgroundColor="Transparent">
             <Border.GestureRecognizers>
                 <TapGestureRecognizer 
@@ -76,7 +77,7 @@
                     CommandParameter="{x:Static services:MainDestination.ExpirationAlerts}"/>
             </Border.GestureRecognizers>
             <Label x:Name="LblExpirationAlerts"
-                   Text="Expiration&#x0a;Alerts"
+                   Text="Expiration Alerts"
                    FontSize="13"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
@@ -93,7 +94,7 @@
             StrokeShape="RoundRectangle 8"
             HorizontalOptions="Fill"
             Margin="2,0"
-            HeightRequest="48"
+            MinimumHeightRequest="48"
             BackgroundColor="Transparent">
             <Border.GestureRecognizers>
                 <TapGestureRecognizer 

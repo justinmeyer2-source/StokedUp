@@ -17,6 +17,14 @@ public sealed class AndroidDisplayService : IDisplayService
         if (controller is null)
             return;
 
+        // Edge-to-edge draws the navigation bar over the app's white pages.
+        // Older Android versions keep their opaque system bar and theme icons.
+        if (OperatingSystem.IsAndroidVersionAtLeast(35))
+        {
+            window.NavigationBarContrastEnforced = true;
+            controller.AppearanceLightNavigationBars = true;
+        }
+
         int bars = WindowInsetsCompat.Type.SystemBars();
         if (enabled)
         {
