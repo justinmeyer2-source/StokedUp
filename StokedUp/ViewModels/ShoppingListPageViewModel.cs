@@ -8,7 +8,8 @@ namespace StokedUp.ViewModels;
 
 public class ShoppingListPageViewModel : MainPagesViewModel
 {
-    private readonly LocalDatabase _database;
+    private readonly IShoppingListItemService _shoppingListItemService;
+    private readonly IItemTransferService _itemTransferService;
     private readonly IDialogService _dialogs;
 
     // Shopping List items displayed in UI
@@ -56,10 +57,14 @@ public class ShoppingListPageViewModel : MainPagesViewModel
     public ICommand RetryLoadCommand { get; }
 
     // Existing database service.
-    public ShoppingListPageViewModel(LocalDatabase database, INavigationService navigationService, IDialogService dialogs)
-        : base(navigationService)
+    public ShoppingListPageViewModel(IShoppingListItemService shoppingListItemService,
+                                        IItemTransferService itemTransferService,
+                                        INavigationService navigationService,
+                                        IDialogService dialogs)
+                                        : base(navigationService)
     {
-        _database = database;
+        _shoppingListItemService = shoppingListItemService;
+        _itemTransferService = itemTransferService;
         _dialogs = dialogs;
 
         AddShoppingListItemCommand = new Command(async () => await OpenAddShoppingListItemPageAsync(),
@@ -68,7 +73,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
         EditShoppingListItemCommand = new Command<ShoppingListItemViewModel>(async item => await OpenEditShoppingListItemPageAsync(item),
                                     item => !IsBusy && item != null);
 
-        DeleteShoppingListItemCommand = new Command<ShoppingListItemViewModel>(async item => await DeleteItemAsync(item),
+        DeleteShoppingListItemCommand = new Command<ShoppingListItemViewModel>(async item => await DeleteShoppingListItemAsync(item),
             item => !IsBusy && item != null);
 
         ToggleCheckedCommand = new Command<ShoppingListItemViewModel>(async item => await ToggleCheckedAsync(item),
@@ -77,7 +82,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
         TransferAllCommand = new Command(async () => await TransferAllAsync(),
             () => !IsBusy);
 
-        RetryLoadCommand = new Command(async () => await LoadItemsAsync(),
+        RetryLoadCommand = new Command(async () => await LoadShoppingListItemsAsync(),
             () => !IsBusy);
     }
 
@@ -94,14 +99,14 @@ public class ShoppingListPageViewModel : MainPagesViewModel
         if (NavigateCommand is Command nav) nav.ChangeCanExecute();
     }
 
-    public async Task LoadItemsAsync()
+    public async Task LoadShoppingListItemsAsync()
     {
         if (IsBusy)
             return;
 
         await ExecuteBusyAsync(async () =>
         {
-            var items = await _database.GetShoppingListItemsAsync();
+            var items = await _shoppingListItemService.GetShoppingListItemsAsync();
 
             ShoppingListItems.Clear();
 
@@ -127,7 +132,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
     {
         await ExecuteBusyAsync(async () =>
         {
-            await NavigationService.PushAddEditShoppingListItemPageAsync();
+            await NavigationService.OpenShoppingListEditorAsync();
         },
         "Unable to open Add Shopping List Item page."); //null value means item being added
     }
@@ -139,13 +144,13 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
         await ExecuteBusyAsync(async () =>
         {
-            await NavigationService.PushAddEditShoppingListItemPageAsync(itemViewModel.Item);
+            await NavigationService.OpenShoppingListEditorAsync(itemViewModel.Item);
         },
         "Unable to open Edit Shopping List Item page."); //existing value means item has data and is being edited
     }
 
     // STOK-174: Delete Grocery Items from Shopping List
-    private async Task DeleteItemAsync(ShoppingListItemViewModel? itemViewModel)
+    private async Task DeleteShoppingListItemAsync(ShoppingListItemViewModel? itemViewModel)
     {
         if (itemViewModel == null)
             return;
@@ -163,7 +168,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
             if (!confirm)
                 return;
 
-            await _database.DeleteShoppingListItemAsync(item.Id);
+            await _shoppingListItemService.DeleteShoppingListItemAsync(item.Id);
 
             ShoppingListItems.Remove(itemViewModel);
             IfShoppingListChanged();
@@ -181,11 +186,22 @@ public class ShoppingListPageViewModel : MainPagesViewModel
         if (itemViewModel == null)
             return;
 
+        bool originalValue = itemViewModel.IsChecked;
+
         await ExecuteBusyAsync(async () =>
         {
-            itemViewModel.IsChecked = !itemViewModel.IsChecked;
+            itemViewModel.IsChecked = !originalValue;
 
-            await _database.UpdateShoppingListItemAsync(itemViewModel.Item);
+            try
+            {
+                await _shoppingListItemService.UpdateShoppingListItemCheckedStatusAsync(itemViewModel.Item);
+            }
+            catch
+            {
+                itemViewModel.IsChecked = itemViewModel.IsChecked;
+
+                throw;
+            }
         },
         "Unable to update item.");
     }
@@ -202,7 +218,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
             if (checkedItems.Count == 0)
             {
                 await _dialogs.AlertAsync("Nothing Selected", "There are no checked-off items to transfer.");
-                return;
+                    return;
             }
 
             bool confirm = await _dialogs.ConfirmAsync(
@@ -217,11 +233,11 @@ public class ShoppingListPageViewModel : MainPagesViewModel
             if (!confirm)
                 return;
 
-            var transferredIds = await _database.MoveCheckedShoppingListItemsToStokpileAsync();
+            var transferredIds = await _itemTransferService.MoveCheckedShoppingListItemsToStokpileAsync();
             if (transferredIds.Count == 0)
             {
                 await _dialogs.AlertAsync("Nothing Selected", "There are no checked-off items to transfer.");
-                return;
+                    return;
             }
 
             var transferredIdSet = transferredIds.ToHashSet();

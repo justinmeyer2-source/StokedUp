@@ -44,7 +44,7 @@ public partial class StokpilePage : ContentPage
     {
         base.OnAppearing();
         HideActionMenu();
-        await _viewModel.LoadItemsAsync();
+        await _viewModel.LoadStokpileItemsAsync();
     }
 
     protected override void OnDisappearing()

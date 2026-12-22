@@ -16,15 +16,19 @@ public static class MauiProgram
 
         //register database and navigation as singleton service
         builder.Services.AddSingleton<INavigationService, NavigationService>();
-        builder.Services.AddSingleton(_ => new LocalDatabase(AppDatabase.DatabasePath,
-                                                                  AppDatabase.Flags));
+        builder.Services.AddSingleton<ILocalDatabase>(_ =>
+            new LocalDatabase(AppDatabase.DatabasePath, AppDatabase.Flags));
 
         //register UI services
         builder.Services.AddSingleton<IDialogService, MauiDialogService>();
         builder.Services.AddSingleton<IStokpileItemService, StokpileItemService>();
         builder.Services.AddSingleton<IShoppingListItemService, ShoppingListItemService>();
-        //builder.Services.AddSingleton<IThemeService, ThemeService>();
+        builder.Services.AddSingleton<IItemTransferService, ItemTransferService>();
+        builder.Services.AddSingleton<IItemDuplicateService, ItemDuplicateService>();
+        builder.Services.AddSingleton<ICategoryService, CategoryService>();
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
+        builder.Services.AddSingleton<IDisplayService, Platforms.Android.AndroidDisplayService>();
+        //builder.Services.AddSingleton<IThemeService, ThemeService>();
 
         //register ViewModels
         builder.Services.AddSingleton<StokpilePageViewModel>();

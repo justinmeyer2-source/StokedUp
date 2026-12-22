@@ -2,6 +2,10 @@
 
 StokedUp is an Android inventory app built with C#, .NET MAUI, XAML, and SQLite. Use the Stokpile screen to add and track items, search by name, filter by category, and sort by name or expiration date.
 
+## Development
+
+Read the [MVVM and service-layer development standards](docs/architecture.md) for guidance on placing business rules, registering dependencies, coordinating SQLite transactions and testing changes.
+
 ## Prerequisites
 
 - Install the .NET SDK version pinned in [global.json](global.json), currently `11.0.100`.

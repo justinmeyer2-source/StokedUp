@@ -5,7 +5,7 @@ using System;
 
 namespace StokedUp.Data
 {
-    public class LocalDatabase
+    public class LocalDatabase : ILocalDatabase
     {
         private readonly string _databasePath;
         private readonly SQLiteOpenFlags _flags;
@@ -493,103 +493,48 @@ namespace StokedUp.Data
             await _database!.DeleteAsync<StokpileItemTable>(id);
         }
 
-        // STOK-328, STOK-329, STOK-331:
-        // Transfer a Stokpile item to the Shopping List without creating duplicates.
-        public async Task<bool> MoveStokpileItemToShoppingListAsync(int id)
+        public async Task<T> RunInTransactionAsync<T>(Func<ILocalTransaction, T> operation)
         {
             await InitializeAsync();
-
-            bool itemTransferred = false;
-
+            T result = default!;
             await _database!.RunInTransactionAsync(connection =>
-            {
-                // Retrieve the original Stokpile item.
-                var item = connection.Find<StokpileItemTable>(id)
-                    ?? throw new KeyNotFoundException(
-                        $"Stokpile item {id} no longer exists.");
-
-                // STOK-331: Check for an existing Shopping List item.
-                var matchingItems = connection.Query<ShoppingListItemTable>(
-                    """
-                    SELECT *
-                    FROM ShoppingListItems
-                    WHERE TRIM(Name) = ? COLLATE NOCASE
-                    """, item.Name.Trim());
-
-                if (matchingItems.Count == 0)
-                {
-                    // STOK-328: Preserve the grocery item's information.
-                    var shoppingListItem = new ShoppingListItemTable
-                    {
-                        Name = item.Name,
-                        Quantity = item.Quantity,
-                        Unit = item.Unit,
-                        CategoryId = item.CategoryId,
-                        Notes = item.Notes,
-                        IsChecked = false
-                    };
-
-                    // STOK-329: Save the item to the Shopping List.
-                    connection.Insert(shoppingListItem);
-
-                    itemTransferred = true;
-                }
-
-                // Remove the original item from Stokpile.
-                int deletedRows = connection.Delete<StokpileItemTable>(id);
-
-                if (deletedRows == 0)
-                {
-                    throw new KeyNotFoundException(
-                        $"Stokpile item {id} could not be deleted.");
-                }
-            });
-
-            return itemTransferred;
+                result = operation(new LocalTransaction(connection)));
+            return result;
         }
 
-        //STOK-381: Transfer checked off Shopping List items to Stokpile
-        public async Task<List<int>> MoveCheckedShoppingListItemsToStokpileAsync()
+        private sealed class LocalTransaction(SQLiteConnection connection) : ILocalTransaction
         {
-            await InitializeAsync();
+            public StokpileItemTable? FindStokpileItem(int id) => connection.Find<StokpileItemTable>(id);
 
-            var transferredIds = new List<int>();
+            public bool ShoppingListNameExists(string name) =>
+                connection.ExecuteScalar<int>("""
+                    SELECT EXISTS(SELECT 1 FROM ShoppingListItems WHERE TRIM(Name) = ? COLLATE NOCASE)
+                    """, name.Trim()) != 0;
 
-            await _database!.RunInTransactionAsync(connection =>
-            {
-                var checkedItems = connection.Table<ShoppingListItemTable>()
-                    .Where(item => item.IsChecked)
-                    .ToList();
+            public List<ShoppingListItemTable> GetCheckedShoppingListItems() =>
+                connection.Table<ShoppingListItemTable>().Where(item => item.IsChecked).ToList();
 
-                if (checkedItems.Count == 0)
-                    return;
+            public Dictionary<int, DateTime> GetCategoryExpirations() =>
+                connection.Table<CategoryTable>().ToDictionary(c => c.Id, c => c.DefaultCategoryExpiration);
 
-                var expirationDateByCategory = connection.Table<CategoryTable>()
-                    .ToDictionary(category => category.Id, category => category.DefaultCategoryExpiration);
+            public bool InsertShoppingListItem(ShoppingListItemTable item) => connection.Insert(item) == 1;
+            public bool InsertStokpileItem(StokpileItemTable item) => connection.Insert(item) == 1;
+            public bool DeleteShoppingListItem(int id) => connection.Delete<ShoppingListItemTable>(id) == 1;
+            public bool DeleteStokpileItem(int id) => connection.Delete<StokpileItemTable>(id) == 1;
 
-                foreach (var item in checkedItems)
-                {
-                    var stokpileItem = new StokpileItemTable
-                    {
-                        Name = item.Name,
-                        Quantity = item.Quantity,
-                        Unit = item.Unit,
-                        CategoryId = item.CategoryId,
-                        Notes = item.Notes,
-                        ExpirationDate = expirationDateByCategory[item.CategoryId]
-                    };
+            public bool CategoryIsReferenced(int id) =>
+                connection.ExecuteScalar<int>("""
+                    SELECT EXISTS(SELECT 1 FROM StokpileItems WHERE CategoryId = ?)
+                        OR EXISTS(SELECT 1 FROM ShoppingListItems WHERE CategoryId = ?)
+                    """, id, id) != 0;
 
-                    if (connection.Insert(stokpileItem) != 1 ||
-                        connection.Delete<ShoppingListItemTable>(item.Id) != 1)
-                    {
-                        throw new InvalidOperationException($"Shopping List item {item.Id} could not be moved.");
-                    }
+            public bool DeleteCategory(int id) => connection.Delete<CategoryTable>(id) == 1;
 
-                    transferredIds.Add(item.Id);
-                }
-            });
+            public List<int> GetOrderedCategoryIds() =>
+                connection.QueryScalars<int>("SELECT Id FROM Categories ORDER BY SortOrder, Id");
 
-            return transferredIds;
+            public void SetCategoryOrder(int id, int order) =>
+                connection.Execute("UPDATE Categories SET SortOrder = ? WHERE Id = ?", order, id);
         }
 
         private static void MigrateDefaultCategoryExpirations(SQLiteConnection connection)
@@ -660,7 +605,8 @@ namespace StokedUp.Data
         }
 
         // STOK-400: Add a new category record to SQLite.
-        public async Task<string> AddCategoryAsync(string name)
+        public async Task<(string Name, bool WasCreated)> GetOrAddCategoryAsync(
+            string name, DateTime defaultExpiration)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
@@ -669,24 +615,22 @@ namespace StokedUp.Data
             name = name.Trim();
             var nameKey = GetCategoryKey(name);
 
-            var categoryExpirationDate = DateTime.Today.AddDays(14);
+            string? storedName = null;
+            bool wasCreated = false;
 
             await _database!.RunInTransactionAsync(connection =>
             {
-                connection.Execute("""
+                wasCreated = connection.Execute("""
                 INSERT OR IGNORE INTO Categories (Name, NameKey, DefaultCategoryExpiration, SortOrder)
                 VALUES (?, ?, ?, (SELECT COALESCE(MAX(SortOrder), -1) + 1 FROM Categories))
-                """, name, nameKey, categoryExpirationDate.Ticks);
+                """, name, nameKey, defaultExpiration.Ticks) == 1;
+
+                storedName = connection.ExecuteScalar<string>(
+                    "SELECT Name FROM Categories WHERE NameKey = ?", nameKey)
+                    ?? throw new InvalidOperationException("Unable to add category.");
             });
-                
 
-            var categories = await _database.QueryAsync<CategoryTable>(
-                "SELECT * FROM Categories WHERE NameKey = ?", nameKey);
-
-            var category = categories.SingleOrDefault()
-                ?? throw new InvalidOperationException("Unable to add category.");
-
-            return category.Name;
+            return (storedName!, wasCreated);
         }
 
         // STOK-400, STOK-419: Update an existing category record and its default expiration in SQLite.
@@ -694,11 +638,6 @@ namespace StokedUp.Data
         {
             ArgumentNullException.ThrowIfNull(category);
             ArgumentException.ThrowIfNullOrWhiteSpace(category.Name);
-
-            if (category.DefaultCategoryExpiration.Date < DateTime.Today)
-                throw new ArgumentOutOfRangeException(
-                    nameof(category),
-                    "Default category expiration cannot be in the past.");
 
             await InitializeAsync();
 
@@ -716,63 +655,6 @@ namespace StokedUp.Data
 
             category.Name = name;
             category.NameKey = nameKey;
-        }
-
-        // STOK-421: Save the rearranged category order to SQLite.
-        public async Task UpdateCategoryOrderAsync(IReadOnlyList<CategoryTable> categories)
-        {
-            ArgumentNullException.ThrowIfNull(categories);
-
-            await InitializeAsync();
-
-            await _database!.RunInTransactionAsync(connection =>
-            {
-                for (int i = 0; i < categories.Count; i++)
-                {
-                    connection.Execute("""
-                        UPDATE Categories
-                        SET SortOrder = ?
-                        WHERE Id = ?
-                        """, i, categories[i].Id);
-                }
-            });
-
-            for (int i = 0; i < categories.Count; i++)
-                categories[i].SortOrder = i;
-        }
-
-        // STOK-391: Delete a category record from SQLite and update the remaining category order.
-        public async Task DeleteCategoryAsync(int id)
-        {
-            await InitializeAsync();
-
-            await _database!.RunInTransactionAsync(connection =>
-            {
-                var stokpileCount = connection.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM StokpileItems WHERE CategoryId = ?", id);
-
-                var shoppingListCount = connection.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM ShoppingListItems WHERE CategoryId = ?", id);
-
-                if (stokpileCount > 0 || shoppingListCount > 0)
-                    return;
-
-                if (connection.Execute("DELETE FROM Categories WHERE Id = ?", id) == 0)
-                {
-                    throw new KeyNotFoundException($"Category {id} no longer exists.");
-                }
-
-                // Compact SortOrder values for the remaining categories.
-                var categoryIds = connection.QueryScalars<int>(
-                    "SELECT Id FROM Categories ORDER BY SortOrder, Id");
-
-                for (int i = 0; i < categoryIds.Count; i++)
-                {
-                    connection.Execute("""
-                        UPDATE Categories SET SortOrder = ? WHERE Id = ?
-                        """, i, categoryIds[i]);
-                }
-            });
         }
 
         // STOK-421: Retrieve categories in their saved display order.

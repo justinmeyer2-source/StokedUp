@@ -4,11 +4,12 @@ using StokedUp.Services;
 
 namespace StokedUp.Tests;
 
-public class StokpileItemAddEditServiceTests : IAsyncLifetime
+public class StokpileItemServiceTests : IAsyncLifetime
 {
     private readonly string _tempDbPath;
     private readonly LocalDatabase _database;
-    private readonly StokpileItemService _service;
+    private readonly StokpileItemService _stokpileService;
+    private readonly CategoryService _categoryService;
     private static readonly string[] AllowedCategories =
     [
         "Fresh Produce",
@@ -25,11 +26,12 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         "Miscellaneous"
     ];
 
-    public StokpileItemAddEditServiceTests()
+    public StokpileItemServiceTests()
     {
         _tempDbPath = Path.Combine(Path.GetTempPath(), $"stokedup_test_{Guid.NewGuid():N}.db3");
         _database = new LocalDatabase(_tempDbPath);
-        _service = new StokpileItemService(_database);
+        _stokpileService = new StokpileItemService(_database);
+        _categoryService = new CategoryService(_database);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -72,7 +74,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
             unit: "count",
             notes: "Brown eggs");
 
-        StokpileValidationResult result = _service.Validate(input, today);
+        StokpileValidationResult result = _stokpileService.Validate(input, today);
 
         Assert.True(result.IsValid);
         Assert.Equal(string.Empty, result.ErrorMessage);
@@ -85,7 +87,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
     [InlineData("   ")]
     public void Validate_MissingName_Fails(string invalidName)
     {
-        var result = _service.Validate(
+        var result = _stokpileService.Validate(
             CreateValidInput(name: invalidName),
             new DateTime(2026, 12, 1));
 
@@ -102,7 +104,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
     [InlineData("Infinity")]
     public void Validate_InvalidQuantity_Fails(string invalidQuantity)
     {
-        var result = _service.Validate(
+        var result = _stokpileService.Validate(
             CreateValidInput(quantityText: invalidQuantity),
             new DateTime(2026, 12, 1));
 
@@ -117,7 +119,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
     [InlineData("10.0", 10)]
     public void Validate_ValidDecimalQuantity_ParsesCorrectly(string text, double expected)
     {
-        var result = _service.Validate(
+        var result = _stokpileService.Validate(
             CreateValidInput(quantityText: text),
             new DateTime(2026, 12, 1));
 
@@ -132,7 +134,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         var today = new DateTime(2026, 12, 1);
         var input = CreateValidInput(expirationDate: new DateTime(2026, 11, 30));
 
-        StokpileValidationResult result = _service.Validate(input, today);
+        StokpileValidationResult result = _stokpileService.Validate(input, today);
 
         Assert.False(result.IsValid);
         Assert.Equal("Expiration date cannot be in the past.", result.ErrorMessage);
@@ -143,7 +145,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
     public void Validate_TodayExpirationDate_Succeeds()
     {
         var today = new DateTime(2026, 12, 6);
-        var result = _service.Validate(
+        var result = _stokpileService.Validate(
             CreateValidInput(expirationDate: today),
             today);
 
@@ -161,7 +163,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         string name = new string('A', length);
         var input = CreateValidInput(name: name);
 
-        StokpileValidationResult result = _service.Validate(input, today);
+        StokpileValidationResult result = _stokpileService.Validate(input, today);
 
         Assert.Equal(expectedValid, result.IsValid);
 
@@ -186,7 +188,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
     {
         var input = CreateValidInput(unit: unit);
 
-        var result = _service.Validate(input, new DateTime(2026, 12, 1));
+        var result = _stokpileService.Validate(input, new DateTime(2026, 12, 1));
 
         Assert.Equal(expectedValid, result.IsValid);
         if (!expectedValid)
@@ -207,7 +209,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         string unit = new string('a', length);
         var input = CreateValidInput(unit: unit);
 
-        StokpileValidationResult result = _service.Validate(input, today);
+        StokpileValidationResult result = _stokpileService.Validate(input, today);
 
         Assert.Equal(expectedValid, result.IsValid);
 
@@ -233,7 +235,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         string notes = new('n', length);
         var input = CreateValidInput(notes: notes);
 
-        StokpileValidationResult result = _service.Validate(input, today);
+        StokpileValidationResult result = _stokpileService.Validate(input, today);
 
         Assert.Equal(expectedValid, result.IsValid);
 
@@ -251,7 +253,7 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
     [Fact]
     public void Validate_MissingCategory_FailsWithCategoryField()
     {
-        var result = _service.Validate(
+        var result = _stokpileService.Validate(
             CreateValidInput(category: null),
             new DateTime(2026, 12, 1));
 
@@ -264,18 +266,23 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
     [Fact]
     public async Task AddStokpileItemAsync_SavesAndPersistsInDatabase()
     {
-        var input = CreateValidInput(
-            name: "Chicken Breast",
-            quantityText: "2.5",
-            unit: "lbs",
-            category: "Frozen",
-            expirationDate: new DateTime(2026, 12, 8),
-            notes: "");
+        var input = new StokpileItemInput(
+            Name: "Chicken Breast",
+            QuantityText: "2.5",
+            Unit: "lbs",
+            Category: "Frozen",
+            ExpirationDate: new DateTime(2026, 12, 8),
+            Notes: "",
+            AllowedCategories: await _categoryService.GetCategoryNamesAsync());
 
-        StokpileValidationResult validation = _service.Validate(input, new DateTime(2026, 12, 1));
+        var today = new DateTime(2026, 12, 1);
+
+        StokpileValidationResult validation = _stokpileService.Validate(input, today);
         Assert.True(validation.IsValid);
 
-        StokpileItemTable added = await _service.AddStokpileItemAsync(input, validation.ParsedQuantity);
+        StokpileItemTable added = await _stokpileService.AddStokpileItemAsync(
+            input,
+            validation.ParsedQuantity);
 
         Assert.True(added.Id > 0);
         Assert.Equal("Chicken Breast", added.Name);
@@ -285,9 +292,11 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         Assert.Equal(new DateTime(2026, 12, 8), added.ExpirationDate);
         Assert.Equal("", added.Notes);
 
-        // Verify persistence in SQLite
-        List<StokpileItemTable> savedItems = await _database.GetStokpileItemsAsync();
+        List<StokpileItemTable> savedItems =
+            await _stokpileService.GetStokpileItemsAsync();
+
         StokpileItemTable persisted = Assert.Single(savedItems);
+
         Assert.Equal(added.Id, persisted.Id);
         Assert.Equal("Chicken Breast", persisted.Name);
         Assert.Equal(2.5, persisted.Quantity);
@@ -297,39 +306,56 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
     [Fact]
     public async Task UpdateStokpileItemAsync_UpdatesExistingRecordAndPersistsInDatabase()
     {
-        var originalDateAdded = new DateTime(2026, 12, 1);
-        var existing = new StokpileItemTable
-        {
-            Name = "Apples",
-            Quantity = 4,
-            Category = "Fresh Produce",
-            DateAdded = originalDateAdded
-        };
-        await _database.AddStokpileItemAsync(existing);
-        var newerItem = new StokpileItemTable
-        {
-            Name = "Newer item",
-            Quantity = 1,
-            Category = "Fresh Produce",
-            DateAdded = originalDateAdded.AddDays(1)
-        };
-        await _database.AddStokpileItemAsync(newerItem);
+        var allowedCategories = await _categoryService.GetCategoryNamesAsync();
 
-        var updatedInput = CreateValidInput(
-            name: "Honeycrisp Apples",
-            quantityText: "6",
-            unit: "lbs",
-            category: "Fresh Produce",
-            expirationDate: new DateTime(2026, 12, 18),
-            notes: "Crisper drawer");
+        var today = new DateTime(2026, 12, 1);
 
-        StokpileValidationResult validation = _service.Validate(updatedInput, new DateTime(2026, 12, 1));
+        var existingInput = new StokpileItemInput(
+            Name: "Apples",
+            QuantityText: "4",
+            Unit: "",
+            Category: "Fresh Produce",
+            ExpirationDate: new DateTime(2026, 12, 12),
+            Notes: "",
+            AllowedCategories: allowedCategories);
+
+        var existingValidation = _stokpileService.Validate(existingInput, today);
+        Assert.True(existingValidation.IsValid);
+
+        StokpileItemTable existing = await _stokpileService.AddStokpileItemAsync(
+            existingInput, existingValidation.ParsedQuantity);
+
+        DateTime originalDateAdded = existing.DateAdded;
+
+        var newerItemInput = new StokpileItemInput(
+            Name: "Newer item",
+            QuantityText: "1",
+            Unit: "",
+            Category: "Fresh Produce",
+            ExpirationDate: new DateTime(2026, 12, 15),
+            Notes: "",
+            AllowedCategories: allowedCategories);
+
+        var newerItemValidation = _stokpileService.Validate(newerItemInput, today);
+        Assert.True(newerItemValidation.IsValid);
+
+        StokpileItemTable newerItem = await _stokpileService.AddStokpileItemAsync(
+            newerItemInput, newerItemValidation.ParsedQuantity);
+
+        var updatedInput = new StokpileItemInput(
+            Name: "Honeycrisp Apples",
+            QuantityText: "6",
+            Unit: "lbs",
+            Category: "Fresh Produce",
+            ExpirationDate: new DateTime(2026, 12, 18),
+            Notes: "Crisper drawer",
+            AllowedCategories: allowedCategories);
+
+        StokpileValidationResult validation = _stokpileService.Validate(updatedInput, today);
         Assert.True(validation.IsValid);
 
-        StokpileItemTable updated = await _service.UpdateStokpileItemAsync(
-            existing,
-            updatedInput,
-            validation.ParsedQuantity);
+        StokpileItemTable updated = await _stokpileService.UpdateStokpileItemAsync(
+            existing, updatedInput, validation.ParsedQuantity);
 
         Assert.Same(existing, updated);
         Assert.Equal(existing.Id, updated.Id);
@@ -338,13 +364,17 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         Assert.Equal("lbs", updated.Unit);
         Assert.Equal("Crisper drawer", updated.Notes);
 
-        // Verify updated values are persisted in SQLite
-        List<StokpileItemTable> savedItems = await _database.GetStokpileItemsAsync();
+        List<StokpileItemTable> savedItems = await _stokpileService.GetStokpileItemsAsync();
+
         StokpileItemTable persisted = Assert.Single(savedItems, item => item.Id == existing.Id);
+
         Assert.Equal(originalDateAdded, persisted.DateAdded);
+
         var recentlyAdded = StokpileSortService.SortByRecentlyAdded(
             savedItems, item => item.DateAdded, item => item.Id);
+
         Assert.Equal(new[] { newerItem.Id, existing.Id }, recentlyAdded.Select(item => item.Id));
+
         Assert.Equal("Honeycrisp Apples", persisted.Name);
         Assert.Equal(6, persisted.Quantity);
         Assert.Equal("lbs", persisted.Unit);
@@ -356,18 +386,42 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
     [Fact]
     public async Task UpdateStokpileItemAsync_MissingRowLeavesExistingItemUnchanged()
     {
-        var originalDate = new DateTime(2026, 12, 12);
-        var existing = await _service.AddStokpileItemAsync(
-            CreateValidInput(name: "Apples", unit: "lbs", category: "Fresh Produce",
-                expirationDate: originalDate, notes: "Crisp drawer"),
-            4);
-        var originalCategoryId = existing.CategoryId;
-        await _database.DeleteStokpileItemAsync(existing.Id);
+        var allowedCategories = await _categoryService.GetCategoryNamesAsync();
 
-        var updatedInput = CreateValidInput(name: "Frozen Apples", unit: "bag", category: "Frozen",
-            expirationDate: originalDate.AddDays(6), notes: "Freezer");
+        var today = new DateTime(2026, 12, 1);
+        var originalDate = new DateTime(2026, 12, 12);
+
+        var existingInput = new StokpileItemInput(
+            Name: "Apples",
+            QuantityText: "4",
+            Unit: "lbs",
+            Category: "Fresh Produce",
+            ExpirationDate: originalDate,
+            Notes: "Crisp drawer",
+            AllowedCategories: allowedCategories);
+
+        var validation = _stokpileService.Validate(existingInput, today);
+        Assert.True(validation.IsValid);
+
+        StokpileItemTable existing = await _stokpileService.AddStokpileItemAsync(
+            existingInput, validation.ParsedQuantity);
+
+        var originalCategoryId = existing.CategoryId;
+
+        await _stokpileService.DeleteStokpileItemAsync(existing.Id);
+
+        var updatedInput = new StokpileItemInput(
+            Name: "Frozen Apples",
+            QuantityText: "6",
+            Unit: "bag",
+            Category: "Frozen",
+            ExpirationDate: originalDate.AddDays(6),
+            Notes: "Freezer",
+            AllowedCategories: allowedCategories);
+
         await Assert.ThrowsAsync<KeyNotFoundException>(
-            () => _service.UpdateStokpileItemAsync(existing, updatedInput, 6));
+            () => _stokpileService.UpdateStokpileItemAsync(
+                existing, updatedInput, 6));
 
         Assert.Equal("Apples", existing.Name);
         Assert.Equal(4, existing.Quantity);
@@ -376,24 +430,56 @@ public class StokpileItemAddEditServiceTests : IAsyncLifetime
         Assert.Equal("Fresh Produce", existing.Category);
         Assert.Equal(originalDate, existing.ExpirationDate);
         Assert.Equal("Crisp drawer", existing.Notes);
-        Assert.Empty(await _database.GetStokpileItemsAsync());
+
+        Assert.Empty(await _stokpileService.GetStokpileItemsAsync());
     }
 
     // STOK-195, STOK-187: Verify that deleting an existing item in the Stokpile removes the correct record from SQLite database
     [Fact]
     public async Task DeleteStokpileItemAsync_RemovesRecordFromDatabase()
     {
-        StokpileItemTable item1 = await _service.AddStokpileItemAsync(
-            CreateValidInput(name: "Milk", category: "Dairy"),
-            1);
-        StokpileItemTable item2 = await _service.AddStokpileItemAsync(
-            CreateValidInput(name: "Bread", category: "Grain"),
-            2);
+        var allowedCategories = await _categoryService.GetCategoryNamesAsync();
 
-        await _database.DeleteStokpileItemAsync(item1.Id);
+        var firstInput = new StokpileItemInput(
+            Name: "Milk",
+            QuantityText: "1",
+            Unit: "",
+            Category: "Dairy",
+            ExpirationDate: new DateTime(2026, 12, 10),
+            Notes: "",
+            AllowedCategories: allowedCategories);
 
-        List<StokpileItemTable> remaining = await _database.GetStokpileItemsAsync();
+        var firstValidation = _stokpileService.Validate(
+            firstInput, new DateTime(2026, 12, 1));
+
+        Assert.True(firstValidation.IsValid);
+
+        StokpileItemTable item1 = await _stokpileService.AddStokpileItemAsync(
+            firstInput, firstValidation.ParsedQuantity);
+
+        var secondInput = new StokpileItemInput(
+            Name: "Bread",
+            QuantityText: "2",
+            Unit: "",
+            Category: "Grain",
+            ExpirationDate: new DateTime(2026, 12, 10),
+            Notes: "",
+            AllowedCategories: allowedCategories);
+
+        var secondValidation = _stokpileService.Validate(
+            secondInput, new DateTime(2026, 12, 1));
+
+        Assert.True(secondValidation.IsValid);
+
+        StokpileItemTable item2 = await _stokpileService.AddStokpileItemAsync(
+            secondInput, secondValidation.ParsedQuantity);
+
+        await _stokpileService.DeleteStokpileItemAsync(item1.Id);
+
+        List<StokpileItemTable> remaining = await _stokpileService.GetStokpileItemsAsync();
+
         StokpileItemTable onlyLeft = Assert.Single(remaining);
+
         Assert.Equal(item2.Id, onlyLeft.Id);
         Assert.Equal("Bread", onlyLeft.Name);
         Assert.Equal("Grain", onlyLeft.Category);

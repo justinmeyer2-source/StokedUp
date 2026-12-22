@@ -27,15 +27,6 @@ public partial class SettingsPage : ContentPage
 
         _viewModel = viewModel;
         BindingContext = _viewModel;
-
-        if (Platform.CurrentActivity is Platforms.Android.MainActivity activity)
-            FullScreenSwitch.IsToggled = activity.FullScreen;
-
-        FullScreenSwitch.Toggled += (_, args) =>
-        {
-            if (Platform.CurrentActivity is Platforms.Android.MainActivity current)
-                current.FullScreen = args.Value;
-        };
     }
 
     // STOK-419: Save changes to a category's default expiration date.

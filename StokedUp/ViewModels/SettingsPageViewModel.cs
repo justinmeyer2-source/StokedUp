@@ -9,9 +9,10 @@ namespace StokedUp.ViewModels
 {
     public class SettingsPageViewModel : MainPagesViewModel
     {
-        private readonly LocalDatabase _database;
+        private readonly ICategoryService _categoryService;
         private readonly IDialogService _dialogs;
         private readonly ISettingsService _settingsService;
+        private readonly IDisplayService _displayService;
 
         //ThemeService here//
 
@@ -65,6 +66,20 @@ namespace StokedUp.ViewModels
             }
         }
 
+        public bool FullScreen
+        {
+            get => _settingsService.FullScreen;
+            set
+            {
+                if (_settingsService.FullScreen == value)
+                    return;
+
+                _settingsService.FullScreen = value;
+                _displayService.ApplyFullScreen(value);
+                OnPropertyChanged();
+            }
+        }
+
         //Bound to SettingsXAML toggle
         public bool SendExpirationNotifications
         {
@@ -84,15 +99,17 @@ namespace StokedUp.ViewModels
         public ICommand DeleteCategoryCommand { get; }
         public ICommand EditCategoryNameCommand { get; }
 
-        public SettingsPageViewModel(LocalDatabase database,
-                                     INavigationService navigationService,
-                                     IDialogService dialogs,
-                                     ISettingsService settingsService)
-            : base(navigationService)
+        public SettingsPageViewModel(ICategoryService categoryService,
+                                        INavigationService navigationService,
+                                        IDialogService dialogs,
+                                        ISettingsService settingsService,
+                                        IDisplayService displayService)
+                                        : base(navigationService)
         {
-            _database = database;
+            _categoryService = categoryService;
             _dialogs = dialogs;
             _settingsService = settingsService;
+            _displayService = displayService;
 
             //Ensure defaults are written/readable immediately on first launch
             _expirationAlertDays = _settingsService.ExpirationAlertDays;
@@ -150,7 +167,7 @@ namespace StokedUp.ViewModels
         {
             await ExecuteBusyAsync(async () =>
             {
-                var categories = await _database.GetCategoryRecordsAsync();
+                var categories = await _categoryService.GetCategoryRecordsAsync();
 
                 Categories.Clear();
 
@@ -175,11 +192,8 @@ namespace StokedUp.ViewModels
                 if (string.IsNullOrWhiteSpace(name))
                     return;
 
-                bool alreadyExists = (await _database.GetCategoryRecordsAsync())
-                    .Any(category => category.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-
-                string categoryName = await _database.AddCategoryAsync(name);
-                var categories = await _database.GetCategoryRecordsAsync();
+                var (categoryName, wasCreated) = await _categoryService.AddCategoryAsync(name);
+                var categories = await _categoryService.GetCategoryRecordsAsync();
 
                 Categories.Clear();
 
@@ -187,9 +201,9 @@ namespace StokedUp.ViewModels
                     Categories.Add(category);
 
                 // Display a temporary success notification.
-                string message = alreadyExists
-                    ? $"Category '{categoryName}' already exists."
-                    : $"Category '{categoryName}' was added.";
+                string message = wasCreated
+                    ? $"Category '{categoryName}' was added."
+                    : $"Category '{categoryName}' already exists.";
 
                 await _dialogs.ShowSuccessAsync(message);
             },
@@ -231,9 +245,9 @@ namespace StokedUp.ViewModels
 
                 try
                 {
-                    await _database.UpdateCategoryAsync(category);
+                    await _categoryService.UpdateCategoryAsync(category);
 
-                    var categories = await _database.GetCategoryRecordsAsync();
+                    var categories = await _categoryService.GetCategoryRecordsAsync();
 
                     Categories.Clear();
 
@@ -270,22 +284,15 @@ namespace StokedUp.ViewModels
                 if (!confirm)
                     return;
 
-                var stokpileItems = await _database.GetStokpileItemsAsync();
-                var shoppingListItems = await _database.GetShoppingListItemsAsync();
+                bool deleted = await _categoryService.DeleteCategoryAsync(category.Id);
 
-                bool isInUse =
-                    stokpileItems.Any(item => item.CategoryId == category.Id) ||
-                    shoppingListItems.Any(item => item.CategoryId == category.Id);
-
-                if (isInUse)
+                if (!deleted)
                 {
                     await _dialogs.AlertAsync(
                         "Cannot Delete Category",
                         $"'{category.Name}' cannot be deleted because it is assigned to existing Stokpile or Shopping List items. Remove or reassign those items before deleting this category.");
                     return;
                 }
-
-                await _database.DeleteCategoryAsync(category.Id);
 
                 Categories.Remove(category);
 
@@ -304,7 +311,7 @@ namespace StokedUp.ViewModels
 
             await ExecuteBusyAsync(async () =>
             {
-                await _database.UpdateCategoryAsync(category);
+                await _categoryService.UpdateCategoryAsync(category);
             },
             "Unable to save category settings.");
         }
@@ -328,7 +335,7 @@ namespace StokedUp.ViewModels
 
                 try
                 {
-                    await _database.UpdateCategoryOrderAsync(Categories.ToList());
+                    await _categoryService.UpdateCategoryOrderAsync(Categories.ToList());
                 }
                 catch
                 {
@@ -344,7 +351,7 @@ namespace StokedUp.ViewModels
         {
             await ExecuteBusyAsync(async () =>
             {
-                await _database.UpdateCategoryOrderAsync(
+                await _categoryService.UpdateCategoryOrderAsync(
                     Categories.ToList());
             },
             "Unable to rearrange categories.");

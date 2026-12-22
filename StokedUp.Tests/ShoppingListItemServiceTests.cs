@@ -4,11 +4,12 @@ using StokedUp.Services;
 
 namespace StokedUp.Tests;
 
-public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
+public class ShoppingListItemServiceTests : IAsyncLifetime
 {
     private readonly string _tempDbPath;
     private readonly LocalDatabase _database;
-    private readonly ShoppingListItemService _service;
+    private readonly ShoppingListItemService _shoppingListService;
+    private readonly CategoryService _categoryService;
     private static readonly string[] AllowedCategories =
     [
         "Fresh Produce",
@@ -25,11 +26,12 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
         "Miscellaneous"
     ];
 
-    public ShoppingListItemAddEditServiceTests()
+    public ShoppingListItemServiceTests()
     {
         _tempDbPath = Path.Combine(Path.GetTempPath(), $"stokedup_test_{Guid.NewGuid():N}.db3");
         _database = new LocalDatabase(_tempDbPath);
-        _service = new ShoppingListItemService(_database);
+        _shoppingListService = new ShoppingListItemService(_database);
+        _categoryService = new CategoryService(_database);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -69,7 +71,7 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
                 unit: "count",
                 notes: "Brown eggs");
 
-            ShoppingListValidationResult result = _service.Validate(input);
+            ShoppingListValidationResult result = _shoppingListService.Validate(input);
 
             Assert.True(result.IsValid);
             Assert.Equal(string.Empty, result.ErrorMessage);
@@ -83,7 +85,7 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
         [InlineData("   ")]
         public void Validate_MissingName_Fails(string invalidName)
         {
-            var result = _service.Validate(
+            var result = _shoppingListService.Validate(
                 CreateValidInput(name: invalidName));
 
             Assert.False(result.IsValid);
@@ -99,7 +101,7 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
         [InlineData("Infinity")]
         public void Validate_InvalidQuantity_Fails(string invalidQuantity)
         {
-            var result = _service.Validate(
+            var result = _shoppingListService.Validate(
                 CreateValidInput(quantityText: invalidQuantity));
 
             Assert.False(result.IsValid);
@@ -113,7 +115,7 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
         [InlineData("10.0", 10)]
         public void Validate_ValidDecimalQuantity_ParsesCorrectly(string text, double expected)
         {
-            var result = _service.Validate(
+            var result = _shoppingListService.Validate(
                 CreateValidInput(quantityText: text));
 
             Assert.True(result.IsValid);
@@ -129,7 +131,7 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
             string name = new string('A', length);
             var input = CreateValidInput(name: name);
 
-            ShoppingListValidationResult result = _service.Validate(input);
+            ShoppingListValidationResult result = _shoppingListService.Validate(input);
 
             Assert.Equal(expectedValid, result.IsValid);
 
@@ -154,7 +156,7 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
         {
             var input = CreateValidInput(unit: unit);
 
-            var result = _service.Validate(input);
+            var result = _shoppingListService.Validate(input);
 
             Assert.Equal(expectedValid, result.IsValid);
             if (!expectedValid)
@@ -174,7 +176,7 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
             string unit = new string('a', length);
             var input = CreateValidInput(unit: unit);
 
-            ShoppingListValidationResult result = _service.Validate(input);
+            ShoppingListValidationResult result = _shoppingListService.Validate(input);
 
             Assert.Equal(expectedValid, result.IsValid);
 
@@ -199,7 +201,7 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
             string notes = new('n', length);
             var input = CreateValidInput(notes: notes);
 
-            ShoppingListValidationResult result = _service.Validate(input);
+            ShoppingListValidationResult result = _shoppingListService.Validate(input);
 
             Assert.Equal(expectedValid, result.IsValid);
 
@@ -217,7 +219,7 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
         [Fact]
         public void Validate_MissingCategory_FailsWithCategoryField()
         {
-            var result = _service.Validate(
+            var result = _shoppingListService.Validate(
                 CreateValidInput(category: null));
 
             Assert.False(result.IsValid);
@@ -236,10 +238,10 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
             category: "Frozen",
             notes: "");
 
-        ShoppingListValidationResult validation = _service.Validate(input);
+        ShoppingListValidationResult validation = _shoppingListService.Validate(input);
             Assert.True(validation.IsValid);
 
-            ShoppingListItemTable added = await _service.AddShoppingListItemAsync(input, validation.ParsedQuantity);
+            ShoppingListItemTable added = await _shoppingListService.AddShoppingListItemAsync(input, validation.ParsedQuantity);
 
             Assert.True(added.Id > 0);
             Assert.Equal("Chicken Breast", added.Name);
@@ -249,7 +251,7 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
             Assert.Equal("", added.Notes);
 
             // Verify persistence in SQLite
-            List<ShoppingListItemTable> savedItems = await _database.GetShoppingListItemsAsync();
+            List<ShoppingListItemTable> savedItems = await _shoppingListService.GetShoppingListItemsAsync();
             ShoppingListItemTable persisted = Assert.Single(savedItems);
             Assert.Equal(added.Id, persisted.Id);
             Assert.Equal("Chicken Breast", persisted.Name);
@@ -260,36 +262,50 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
     [Fact]
     public async Task UpdateShoppingListItemAsync_UpdatesExistingRecordAndPersistsInDatabase()
     {
-        var existing = new ShoppingListItemTable
-        {
-            Name = "Apples",
-            Quantity = 4,
-            Category = "Fresh Produce",
-        };
+        var allowedCategories = await _categoryService.GetCategoryNamesAsync();
 
-        await _database.AddShoppingListItemAsync(existing);
-        var newerItem = new ShoppingListItemTable
-        {
-            Name = "Newer item",
-            Quantity = 1,
-            Category = "Fresh Produce",
-        };
-        await _database.AddShoppingListItemAsync(newerItem);
+        var existingInput = new ShoppingListItemInput(
+           Name: "Apples",
+           QuantityText: "4",
+           Unit: "",
+           Category: "Fresh Produce",
+           Notes: "",
+           AllowedCategories: allowedCategories);
 
-        var updatedInput = CreateValidInput(
-            name: "Honeycrisp Apples",
-            quantityText: "6",
-            unit: "lbs",
-            category: "Fresh Produce",
-            notes: "Crisper drawer");
+        var existingValidation = _shoppingListService.Validate(existingInput);
+        Assert.True(existingValidation.IsValid);
 
-        ShoppingListValidationResult validation = _service.Validate(updatedInput);
+        ShoppingListItemTable existing = await _shoppingListService.AddShoppingListItemAsync(
+                existingInput, existingValidation.ParsedQuantity);
+
+        var newerItemInput = new ShoppingListItemInput(
+            Name: "Newer item",
+            QuantityText: "1",
+            Unit: "",
+            Category: "Fresh Produce",
+            Notes: "",
+            AllowedCategories: allowedCategories);
+
+        var newerItemValidation = _shoppingListService.Validate(newerItemInput);
+        Assert.True(newerItemValidation.IsValid);
+
+        ShoppingListItemTable newerItem = await _shoppingListService.AddShoppingListItemAsync(
+                newerItemInput, newerItemValidation.ParsedQuantity);
+
+        var updatedInput = new ShoppingListItemInput(
+            Name: "Honeycrisp Apples",
+            QuantityText: "6",
+            Unit: "lbs",
+            Category: "Fresh Produce",
+            Notes: "Crisper drawer",
+            AllowedCategories: allowedCategories);
+
+        ShoppingListValidationResult validation = _shoppingListService.Validate(updatedInput);
+
         Assert.True(validation.IsValid);
 
-        ShoppingListItemTable updated = await _service.UpdateShoppingListItemAsync(
-            existing,
-            updatedInput,
-            validation.ParsedQuantity);
+        ShoppingListItemTable updated = await _shoppingListService.UpdateShoppingListItemAsync(
+                existing, updatedInput, validation.ParsedQuantity);
 
         Assert.Same(existing, updated);
         Assert.Equal(existing.Id, updated.Id);
@@ -298,30 +314,57 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
         Assert.Equal("lbs", updated.Unit);
         Assert.Equal("Crisper drawer", updated.Notes);
 
-        // Verify updated values are persisted in SQLite
-        List<ShoppingListItemTable> savedItems = await _database.GetShoppingListItemsAsync();
+        List<ShoppingListItemTable> savedItems = await _shoppingListService.GetShoppingListItemsAsync();
+
         ShoppingListItemTable persisted = Assert.Single(savedItems, item => item.Id == existing.Id);
+
         Assert.Equal("Honeycrisp Apples", persisted.Name);
         Assert.Equal(6, persisted.Quantity);
         Assert.Equal("lbs", persisted.Unit);
         Assert.Equal("Crisper drawer", persisted.Notes);
+
+        ShoppingListItemTable unchanged = Assert.Single(savedItems, item => item.Id == newerItem.Id);
+
+        Assert.Equal("Newer item", unchanged.Name);
     }
 
     // STOK-245, STOK-250: Verify that editing a nonexistent item in the Shopping List fails cleanly and do not change in-memory object
     [Fact]
     public async Task UpdateShoppingListItemAsync_MissingRowLeavesExistingItemUnchanged()
     {
-        var existing = await _service.AddShoppingListItemAsync(
-            CreateValidInput(name: "Apples", unit: "lbs", category: "Fresh Produce",
-                    notes: "Crisp drawer"),
-            4);
-        var originalCategoryId = existing.CategoryId;
-        await _database.DeleteShoppingListItemAsync(existing.Id);
+        var allowedCategories = await _categoryService.GetCategoryNamesAsync();
 
-        var updatedInput = CreateValidInput(name: "Frozen Apples", unit: "bag", category: "Frozen",
-            notes: "Freezer");
+        var existingInput = new ShoppingListItemInput(
+           Name: "Apples",
+           QuantityText: "4",
+           Unit: "lbs",
+           Category: "Fresh Produce",
+           Notes: "Crisp drawer",
+           AllowedCategories: allowedCategories);
+
+        var validation = _shoppingListService.Validate(existingInput);
+        Assert.True(validation.IsValid);
+
+        ShoppingListItemTable existing =
+            await _shoppingListService.AddShoppingListItemAsync(existingInput, validation.ParsedQuantity);
+
+        var originalCategoryId = existing.CategoryId;
+
+        await _shoppingListService.DeleteShoppingListItemAsync(existing.Id);
+
+        var updatedInput = new ShoppingListItemInput(
+            Name: "Frozen Apples",
+            QuantityText: "6",
+            Unit: "bag",
+            Category: "Frozen",
+            Notes: "Freezer",
+            AllowedCategories: allowedCategories);
+
         await Assert.ThrowsAsync<KeyNotFoundException>(
-            () => _service.UpdateShoppingListItemAsync(existing, updatedInput, 6));
+            () => _shoppingListService.UpdateShoppingListItemAsync(
+                existing,
+                updatedInput,
+                6));
 
         Assert.Equal("Apples", existing.Name);
         Assert.Equal(4, existing.Quantity);
@@ -329,24 +372,53 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
         Assert.Equal(originalCategoryId, existing.CategoryId);
         Assert.Equal("Fresh Produce", existing.Category);
         Assert.Equal("Crisp drawer", existing.Notes);
-        Assert.Empty(await _database.GetShoppingListItemsAsync());
+
+        Assert.Empty(await _shoppingListService.GetShoppingListItemsAsync());
     }
 
     // STOK-245, STOK-250: Verify that deleting an existing item in the Shopping List removes the correct record from SQLite database
     [Fact]
     public async Task DeleteShoppingListItemAsync_RemovesRecordFromDatabase()
     {
-        ShoppingListItemTable item1 = await _service.AddShoppingListItemAsync(
-            CreateValidInput(name: "Milk", category: "Dairy"),
-            1);
-        ShoppingListItemTable item2 = await _service.AddShoppingListItemAsync(
-            CreateValidInput(name: "Bread", category: "Grain"),
-            2);
+        var allowedCategories = await _categoryService.GetCategoryNamesAsync();
 
-        await _database.DeleteShoppingListItemAsync(item1.Id);
+        var firstInput = new ShoppingListItemInput(
+            Name: "Milk",
+            QuantityText: "1",
+            Unit: "",
+            Category: "Dairy",
+            Notes: "",
+            AllowedCategories: allowedCategories);
 
-        List<ShoppingListItemTable> remaining = await _database.GetShoppingListItemsAsync();
+        var firstValidation = _shoppingListService.Validate(firstInput);
+        Assert.True(firstValidation.IsValid);
+
+        ShoppingListItemTable item1 = await _shoppingListService.AddShoppingListItemAsync(
+                firstInput, firstValidation.ParsedQuantity);
+
+        var secondInput = new ShoppingListItemInput(
+            Name: "Bread",
+            QuantityText: "2",
+            Unit: "",
+            Category: "Grain",
+            Notes: "",
+            AllowedCategories: allowedCategories);
+
+        var secondValidation = _shoppingListService.Validate(secondInput);
+        Assert.True(secondValidation.IsValid);
+
+        ShoppingListItemTable item2 =
+            await _shoppingListService.AddShoppingListItemAsync(
+                secondInput,
+                secondValidation.ParsedQuantity);
+
+        await _shoppingListService.DeleteShoppingListItemAsync(item1.Id);
+
+        List<ShoppingListItemTable> remaining =
+            await _shoppingListService.GetShoppingListItemsAsync();
+
         ShoppingListItemTable onlyLeft = Assert.Single(remaining);
+
         Assert.Equal(item2.Id, onlyLeft.Id);
         Assert.Equal("Bread", onlyLeft.Name);
         Assert.Equal("Grain", onlyLeft.Category);
