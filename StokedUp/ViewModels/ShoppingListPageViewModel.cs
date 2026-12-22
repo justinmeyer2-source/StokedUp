@@ -1,6 +1,7 @@
 using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 

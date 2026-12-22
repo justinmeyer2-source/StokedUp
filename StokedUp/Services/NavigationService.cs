@@ -2,6 +2,7 @@ using StokedUp.Models;
 using Microsoft.Extensions.DependencyInjection;
 using StokedUp.ViewModels;
 using StokedUp.Views;
+using StokedUp.Services.Interfaces;
 
 namespace StokedUp.Services
 {

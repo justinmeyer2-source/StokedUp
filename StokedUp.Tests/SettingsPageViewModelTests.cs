@@ -2,6 +2,7 @@
 using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using StokedUp.ViewModels;
 
 namespace StokedUp.Tests;
@@ -10,7 +11,7 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.db3");
     private readonly LocalDatabase _database;
-    private readonly CategoryService _categoryService;
+    private readonly RecordingCategoryService _categoryService;
 
     private readonly Dialogs _dialogs = new();
     private readonly SettingsService _settingsService = new();
@@ -19,11 +20,29 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     public SettingsPageViewModelTests()
     {
         _database = new LocalDatabase(_path);
-        _categoryService = new CategoryService(_database);
+        _categoryService = new RecordingCategoryService(new CategoryService(_database));
         _page = new SettingsPageViewModel(_categoryService, null!, _dialogs, _settingsService);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
+
+    private sealed class RecordingCategoryService(ICategoryService inner) : ICategoryService
+    {
+        public List<int> DeleteRequests { get; } = [];
+
+        public Task<bool> DeleteCategoryAsync(int categoryId)
+        {
+            DeleteRequests.Add(categoryId);
+            return inner.DeleteCategoryAsync(categoryId);
+        }
+
+        public Task<List<CategoryTable>> GetCategoryRecordsAsync() => inner.GetCategoryRecordsAsync();
+        public Task<List<string>> GetCategoryNamesAsync() => inner.GetCategoryNamesAsync();
+        public Task<(string Name, bool WasCreated)> AddCategoryAsync(string name) => inner.AddCategoryAsync(name);
+        public Task UpdateCategoryAsync(CategoryTable category) => inner.UpdateCategoryAsync(category);
+        public Task UpdateCategoryOrderAsync(IReadOnlyList<CategoryTable> categories) =>
+            inner.UpdateCategoryOrderAsync(categories);
+    }
 
     public async Task DisposeAsync()
     {
@@ -83,6 +102,22 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     public async Task AddCategory_AddsNewCategoryAndDisplaysSuccess()
     {
         await LoadCategoriesAsync();
+
+        Console.WriteLine($"Test database path: {_path}");
+
+        var existingCategories = await _categoryService.GetCategoryRecordsAsync();
+
+        foreach (var category in existingCategories)
+        {
+            Console.WriteLine(
+                $"Category: {category.Name}, Key: {category.NameKey}, ID: {category.Id}");
+        }
+
+        //var existingCategories = await _categoryService.GetCategoryRecordsAsync();
+
+        Assert.DoesNotContain(
+            existingCategories,
+            category => category.NameKey == "bakery");
 
         _dialogs.PromptResult = "Bakery";
 

@@ -1,6 +1,7 @@
 ﻿using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -8,6 +9,7 @@ namespace StokedUp.ViewModels;
 
 public class AddEditStokpileItemPageViewModel : BaseViewModel
 {
+    private readonly IItemDuplicateService _duplicates;
     private readonly ICategoryService _categoryService;
     private readonly INavigationService _navigationService;
     private readonly IStokpileItemService _itemService;
@@ -24,10 +26,12 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
     public ICommand BackToCancelCommand { get; }
 
 
-    public AddEditStokpileItemPageViewModel(ICategoryService categoryService, INavigationService navigationService, IStokpileItemService stokpileItemService, IDialogService dialogs)
+    public AddEditStokpileItemPageViewModel(ICategoryService categoryService, INavigationService navigationService,
+        IStokpileItemService stokpileItemService, IDialogService dialogs, IItemDuplicateService duplicates)
     {
         _categoryService = categoryService;
         _navigationService = navigationService;
+        _duplicates = duplicates;
         _itemService = stokpileItemService;
         _dialogs = dialogs;
 
@@ -194,7 +198,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
                 return;
             }
 
-            var category = await _categoryService.AddCategoryAsync(name);
+            var (category, _) = await _categoryService.AddCategoryAsync(name);
 
             await LoadCategoriesAsync();
 
@@ -271,40 +275,23 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
 
         bool isAdding = _stokpileItemEdit == null;
 
-        // Detect when an existing item's name changes.
-        bool isNameChanged = !isAdding &&
-            !string.Equals(
-                _stokpileItemEdit!.Name.Trim(),
-                input.Name.Trim(),
-                StringComparison.OrdinalIgnoreCase);
-
         await ExecuteBusyAsync(async () =>
         {
-            if (isAdding || isNameChanged)
+            var matches = await _duplicates.FindMatchingStokpileItemsAsync(
+                input.Name, _stokpileItemEdit?.Name, excludedStokpileId: _stokpileItemEdit?.Id);
+
+            if (matches.Count > 0)
             {
-                // Check for matching Stokpile items
-                var matchingItems = await _itemService
-                .FindMatchingStokpileItemsAsync(input.Name);
-
-                // Exclude the item currently being edited.
-                matchingItems = matchingItems
-                    .Where(item => item.Id != _stokpileItemEdit?.Id)
-                    .ToList();
-
-                if (matchingItems.Count > 0)
-                {
-                    string action = isAdding ? "adding" : "updating";
-
-                    bool confirm = await _dialogs.ConfirmAsync(
+                string action = isAdding ? "adding" : "updating";
+                bool confirm = await _dialogs.ConfirmAsync(
                     "Duplicate Grocery Item",
-                    $"You may already have {matchingItems[0].Name} in your Stokpile. " +
+                    $"You may already have {matches[0].Name} in your Stokpile. " +
                     $"Would you like to continue {action} this item in your Stokpile?",
                     "Continue",
                     "Cancel");
 
-                    if (!confirm)
-                        return;
-                }
+                if (!confirm)
+                    return;
             }
 
             if (isAdding)

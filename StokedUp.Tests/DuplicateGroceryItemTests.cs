@@ -9,7 +9,7 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
 {
     private readonly string _tempDbPath;
     private readonly LocalDatabase _database;
-    private readonly ShoppingListItemService _shoppingListService;
+    private readonly ItemDuplicateService _duplicates;
     private readonly StokpileItemService _stokpileService;
     private readonly CategoryService _categoryService;
 
@@ -20,9 +20,27 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
             $"stokedup_duplicate_test_{Guid.NewGuid():N}.db3");
 
         _database = new LocalDatabase(_tempDbPath);
-        _shoppingListService = new ShoppingListItemService(_database);
+        _duplicates = new ItemDuplicateService(_database);
         _stokpileService = new StokpileItemService(_database);
         _categoryService = new CategoryService(_database);
+    }
+
+    [Fact]
+    public async Task UnchangedName_SkipsWarningEvenWhenAnotherItemMatches()
+    {
+        await AddStokpileItemAsync("Milk");
+        Assert.Empty(await _duplicates.FindMatchingStokpileItemsAsync(" MILK ", "Milk"));
+    }
+
+    [Fact]
+    public async Task Rename_ExcludesOnlyTheEditedStokpileRow()
+    {
+        var first = await AddStokpileItemAsync("Milk");
+        var second = await AddStokpileItemAsync("Milk");
+
+        var matches = await _duplicates.FindMatchingStokpileItemsAsync("milk", "Bread", first.Id);
+        Assert.Equal(second.Id, Assert.Single(matches).Id);
+        Assert.Equal(2, (await _duplicates.FindMatchingStokpileItemsAsync("milk", "Bread")).Count);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -63,7 +81,7 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
 
         var existing = await AddStokpileItemAsync("Milk");
 
-        var matches = await _shoppingListService.FindMatchingStokpileItemsAsync("Milk");
+        var matches = await _duplicates.FindMatchingStokpileItemsAsync("Milk");
 
         var match = Assert.Single(matches);
 
@@ -81,7 +99,7 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
     {
         await AddStokpileItemAsync("Milk");
 
-        var matches = await _shoppingListService.FindMatchingStokpileItemsAsync(enteredName);
+        var matches = await _duplicates.FindMatchingStokpileItemsAsync(enteredName);
 
         var match = Assert.Single(matches);
 
@@ -100,7 +118,7 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
     {
         var existing = await AddStokpileItemAsync(storedName);
 
-        var matches = await _shoppingListService.FindMatchingStokpileItemsAsync(enteredName);
+        var matches = await _duplicates.FindMatchingStokpileItemsAsync(enteredName);
 
         var match = Assert.Single(matches);
 
@@ -113,7 +131,7 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
     {
         await AddStokpileItemAsync("Milk");
 
-        var matches = await _shoppingListService.FindMatchingStokpileItemsAsync("Bread");
+        var matches = await _duplicates.FindMatchingStokpileItemsAsync("Bread");
 
         Assert.Empty(matches);
     }
@@ -129,7 +147,7 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
     {
         await AddStokpileItemAsync("Milk");
 
-        var matches = await _shoppingListService.FindMatchingStokpileItemsAsync(enteredName);
+        var matches = await _duplicates.FindMatchingStokpileItemsAsync(enteredName);
 
         Assert.Empty(matches);
     }
@@ -144,7 +162,7 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
     {
         await AddStokpileItemAsync("Milk");
 
-        var matches = await _shoppingListService.FindMatchingStokpileItemsAsync(enteredName);
+        var matches = await _duplicates.FindMatchingStokpileItemsAsync(enteredName);
 
         Assert.Empty(matches);
     }
@@ -158,7 +176,7 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
 
         await AddStokpileItemAsync("Eggs");
 
-        var matches = await _shoppingListService.FindMatchingStokpileItemsAsync("milk");
+        var matches = await _duplicates.FindMatchingStokpileItemsAsync("milk");
 
         Assert.Equal(2, matches.Count);
 
@@ -172,7 +190,7 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
     {
         var existing = await AddStokpileItemAsync("Cow's Milk");
 
-        var matches = await _shoppingListService.FindMatchingStokpileItemsAsync("Cow's Milk");
+        var matches = await _duplicates.FindMatchingStokpileItemsAsync("Cow's Milk");
 
         var match = Assert.Single(matches);
 
@@ -184,18 +202,18 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
     [Fact]
     public async Task FindMatchingStokpileItemsAsync_EmptyStokpile_ReturnsEmpty()
     {
-        var matches = await _shoppingListService.FindMatchingStokpileItemsAsync("Milk");
+        var matches = await _duplicates.FindMatchingStokpileItemsAsync("Milk");
 
         Assert.Empty(matches);
     }
 
     // STOK-277: Verify that the Shopping List service returns duplicates.
     [Fact]
-    public async Task ShoppingListService_DuplicateExists_ReturnsMatch()
+    public async Task DuplicateService_DuplicateExists_ReturnsMatch()
     {
         var existing = await AddStokpileItemAsync("Milk");
 
-        var matches = await _shoppingListService.FindMatchingStokpileItemsAsync("milk");
+        var matches = await _duplicates.FindMatchingStokpileItemsAsync("milk");
 
         var match = Assert.Single(matches);
 
@@ -205,11 +223,11 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
 
     // STOK-277: Verify that the Shopping List service handles no matches.
     [Fact]
-    public async Task ShoppingListService_NoDuplicate_ReturnsEmpty()
+    public async Task DuplicateService_NoDuplicate_ReturnsEmpty()
     {
         await AddStokpileItemAsync("Milk");
 
-        var matches = await _shoppingListService.FindMatchingStokpileItemsAsync("Bread");
+        var matches = await _duplicates.FindMatchingStokpileItemsAsync("Bread");
 
         Assert.Empty(matches);
     }
@@ -233,7 +251,7 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
 
         Assert.True(validation.IsValid);
 
-        await _stokpileService.AddStokpileItemAsync(input,validation.ParsedQuantity);
+        await _stokpileService.AddStokpileItemAsync(input, validation.ParsedQuantity);
 
         var items = await _stokpileService.GetStokpileItemsAsync();
 

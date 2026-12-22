@@ -1,6 +1,7 @@
 using StokedUp.Constants;
 using StokedUp.Data;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using StokedUp.ViewModels;
 using StokedUp.Views;
 using System.Diagnostics;
@@ -18,12 +19,15 @@ public static class MauiProgram
         builder.Services.AddSingleton<INavigationService, NavigationService>();
         builder.Services.AddSingleton(_ => new LocalDatabase(AppDatabase.DatabasePath,
                                                                   AppDatabase.Flags));
+        builder.Services.AddSingleton<ILocalDatabase>(sp =>
+           sp.GetRequiredService<LocalDatabase>());
 
         //register UI services
         builder.Services.AddSingleton<IDialogService, MauiDialogService>();
         builder.Services.AddSingleton<IStokpileItemService, StokpileItemService>();
         builder.Services.AddSingleton<IShoppingListItemService, ShoppingListItemService>();
         builder.Services.AddSingleton<IItemTransferService, ItemTransferService>();
+        builder.Services.AddSingleton<IItemDuplicateService, ItemDuplicateService>();
         builder.Services.AddSingleton<ICategoryService, CategoryService>();
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
         //builder.Services.AddSingleton<IThemeService, ThemeService>();

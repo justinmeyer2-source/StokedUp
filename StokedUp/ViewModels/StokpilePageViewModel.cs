@@ -1,6 +1,7 @@
 ﻿using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -9,6 +10,7 @@ namespace StokedUp.ViewModels;
 public class StokpilePageViewModel : MainPagesViewModel
 {
     private readonly IStokpileItemService _stokpileItemService;
+    private readonly ICategoryService _categoryService;
     private readonly IItemTransferService _itemTransferService;
     private readonly IDialogService _dialogs;
 
@@ -115,13 +117,14 @@ public class StokpilePageViewModel : MainPagesViewModel
     public ICommand SearchCommand { get; }
 
     // Existing database service.
-    public StokpilePageViewModel(IStokpileItemService stokpileItemService,
+    public StokpilePageViewModel(IStokpileItemService stokpileItemService, ICategoryService categoryService,
                                     IItemTransferService itemTransferService,
                                     INavigationService navigationService,
                                     IDialogService dialogs)
                                     : base(navigationService)
     {
         _stokpileItemService = stokpileItemService;
+        _categoryService = categoryService;
         _itemTransferService = itemTransferService;
         _dialogs = dialogs;
 
@@ -161,7 +164,7 @@ public class StokpilePageViewModel : MainPagesViewModel
 
         await ExecuteBusyAsync(async () =>
         {
-            var categories = await _stokpileItemService.GetCategoriesAsync();
+            var categories = await _categoryService.GetCategoryNamesAsync();
             var items = await _stokpileItemService.GetStokpileItemsAsync();
 
             LoadCategories(categories);

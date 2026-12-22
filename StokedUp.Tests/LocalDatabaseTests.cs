@@ -1,6 +1,7 @@
 ﻿using SQLite;
 using StokedUp.Data;
 using StokedUp.Models;
+using StokedUp.Services;
 
 namespace StokedUp.Tests;
 
@@ -9,10 +10,16 @@ public class LocalDatabaseTests : IAsyncLifetime
     private readonly string _path;
     private readonly LocalDatabase _database;
 
+    private readonly CategoryService _categories;
+
+    private async Task<string> AddCategoryAsync(string name) =>
+        (await _categories.AddCategoryAsync(name)).Name;
+
     public LocalDatabaseTests()
     {
         _path = Path.Combine(Path.GetTempPath(), $"stokedup-db-{Guid.NewGuid():N}.db3");
         _database = new LocalDatabase(_path);
+        _categories = new CategoryService(_database);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -39,7 +46,7 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task AddCategoryAsync_TrimsAndReturnsCanonicalName()
     {
-        var name = await _database.AddCategoryAsync("  Spices  ");
+        var name = await AddCategoryAsync("  Spices  ");
 
         Assert.Equal("Spices", name);
 
@@ -50,8 +57,8 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task AddCategoryAsync_Duplicate_IsIdempotent()
     {
-        var first = await _database.AddCategoryAsync("Herbs");
-        var second = await _database.AddCategoryAsync("  herbs  ");
+        var first = await AddCategoryAsync("Herbs");
+        var second = await AddCategoryAsync("  herbs  ");
 
         Assert.Equal(first, second);
 
@@ -212,7 +219,7 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task AddCategoryAsync_NewCategory_SetsDefaultExpiration()
     {
-        var name = await _database.AddCategoryAsync("Bakery");
+        var name = await AddCategoryAsync("Bakery");
 
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == name);
@@ -224,15 +231,15 @@ public class LocalDatabaseTests : IAsyncLifetime
     public async Task AddCategoryAsync_BlankName_Throws()
     {
         await Assert.ThrowsAsync<ArgumentException>(
-            () => _database.AddCategoryAsync("   "));
+            () => AddCategoryAsync("   "));
     }
 
     [Fact]
     public async Task AddCategoryAsync_DuplicateWithDifferentCase_ReturnsExistingName()
     {
-        await _database.AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Bakery");
 
-        var result = await _database.AddCategoryAsync("  BAKERY  ");
+        var result = await AddCategoryAsync("  BAKERY  ");
 
         Assert.Equal("Bakery", result);
 
@@ -244,9 +251,9 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task GetCategoryRecordsAsync_ReturnsCategoriesInSortOrder()
     {
-        await _database.AddCategoryAsync("Bakery");
-        await _database.AddCategoryAsync("Seafood");
-        await _database.AddCategoryAsync("Snacks");
+        await AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Seafood");
+        await AddCategoryAsync("Snacks");
 
         var categories = await _database.GetCategoryRecordsAsync();
 
@@ -266,14 +273,14 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task UpdateCategoryAsync_RenamesCategory()
     {
-        await _database.AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Bakery");
 
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == "Bakery");
 
         category.Name = "Baked Goods";
 
-        await _database.UpdateCategoryAsync(category);
+        await _categories.UpdateCategoryAsync(category);
 
         var updated = await _database.GetCategoryRecordsAsync();
 
@@ -284,14 +291,14 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task UpdateCategoryAsync_TrimsNameAndUpdatesNameKey()
     {
-        await _database.AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Bakery");
 
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == "Bakery");
 
         category.Name = "  Baked Goods  ";
 
-        await _database.UpdateCategoryAsync(category);
+        await _categories.UpdateCategoryAsync(category);
 
         var updated = (await _database.GetCategoryRecordsAsync())
             .Single(c => c.Id == category.Id);
@@ -303,7 +310,7 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task UpdateCategoryAsync_UpdatesDefaultExpiration()
     {
-        await _database.AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Bakery");
 
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == "Bakery");
@@ -311,7 +318,7 @@ public class LocalDatabaseTests : IAsyncLifetime
         var expirationDate = DateTime.Today.AddDays(30);
         category.DefaultCategoryExpiration = expirationDate;
 
-        await _database.UpdateCategoryAsync(category);
+        await _categories.UpdateCategoryAsync(category);
 
         var updated = (await _database.GetCategoryRecordsAsync())
             .Single(c => c.Id == category.Id);
@@ -322,7 +329,7 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task UpdateCategoryAsync_PastExpirationDate_Throws()
     {
-        await _database.AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Bakery");
 
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == "Bakery");
@@ -330,7 +337,7 @@ public class LocalDatabaseTests : IAsyncLifetime
         category.DefaultCategoryExpiration = DateTime.Today.AddDays(-1);
 
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
-            () => _database.UpdateCategoryAsync(category));
+            () => _categories.UpdateCategoryAsync(category));
     }
 
     [Fact]
@@ -345,13 +352,13 @@ public class LocalDatabaseTests : IAsyncLifetime
         };
 
         await Assert.ThrowsAsync<KeyNotFoundException>(
-            () => _database.UpdateCategoryAsync(category));
+            () => _categories.UpdateCategoryAsync(category));
     }
 
     [Fact]
     public async Task UpdateCategoryAsync_BlankName_Throws()
     {
-        await _database.AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Bakery");
 
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == "Bakery");
@@ -359,18 +366,18 @@ public class LocalDatabaseTests : IAsyncLifetime
         category.Name = "   ";
 
         await Assert.ThrowsAsync<ArgumentException>(
-            () => _database.UpdateCategoryAsync(category));
+            () => _categories.UpdateCategoryAsync(category));
     }
 
     [Fact]
     public async Task DeleteCategoryAsync_UnusedCategory_DeletesCategory()
     {
-        await _database.AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Bakery");
 
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == "Bakery");
 
-        await _database.DeleteCategoryAsync(category.Id);
+        await _categories.DeleteCategoryAsync(category.Id);
 
         var remaining = await _database.GetCategoryRecordsAsync();
 
@@ -380,7 +387,7 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task DeleteCategoryAsync_CategoryUsedByStokpileItem_DoesNotDelete()
     {
-        await _database.AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Bakery");
 
         var item = new StokpileItemTable
         {
@@ -396,7 +403,7 @@ public class LocalDatabaseTests : IAsyncLifetime
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == "Bakery");
 
-        await _database.DeleteCategoryAsync(category.Id);
+        await _categories.DeleteCategoryAsync(category.Id);
 
         var remaining = await _database.GetCategoryRecordsAsync();
 
@@ -406,7 +413,7 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task DeleteCategoryAsync_CategoryUsedByShoppingListItem_DoesNotDelete()
     {
-        await _database.AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Bakery");
 
         var item = new ShoppingListItemTable
         {
@@ -421,7 +428,7 @@ public class LocalDatabaseTests : IAsyncLifetime
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == "Bakery");
 
-        await _database.DeleteCategoryAsync(category.Id);
+        await _categories.DeleteCategoryAsync(category.Id);
 
         var remaining = await _database.GetCategoryRecordsAsync();
 
@@ -431,21 +438,21 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task DeleteCategoryAsync_NonexistentCategory_ReturnsFalse()
     {
-        var result = await _database.DeleteCategoryAsync(-1);
+        var result = await _categories.DeleteCategoryAsync(-1);
         Assert.False(result);
     }
 
     [Fact]
     public async Task DeleteCategoryAsync_CompactsSortOrder()
     {
-        await _database.AddCategoryAsync("Bakery");
-        await _database.AddCategoryAsync("Seafood");
-        await _database.AddCategoryAsync("Snacks");
+        await AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Seafood");
+        await AddCategoryAsync("Snacks");
 
         var categories = await _database.GetCategoryRecordsAsync();
         var category = categories.Single(c => c.Name == "Seafood");
 
-        var deleted = await _database.DeleteCategoryAsync(category.Id);
+        var deleted = await _categories.DeleteCategoryAsync(category.Id);
 
         Assert.True(deleted);
 
@@ -457,9 +464,9 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task UpdateCategoryOrderAsync_SavesNewOrder()
     {
-        await _database.AddCategoryAsync("Bakery");
-        await _database.AddCategoryAsync("Seafood");
-        await _database.AddCategoryAsync("Snacks");
+        await AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Seafood");
+        await AddCategoryAsync("Snacks");
 
         var categories = await _database.GetCategoryRecordsAsync();
 
@@ -467,7 +474,7 @@ public class LocalDatabaseTests : IAsyncLifetime
             .OrderByDescending(c => c.Id)
             .ToList();
 
-        await _database.UpdateCategoryOrderAsync(reordered);
+        await _categories.UpdateCategoryOrderAsync(reordered);
 
         var saved = await _database.GetCategoryRecordsAsync();
 
@@ -477,13 +484,13 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task UpdateCategoryOrderAsync_UpdatesSortOrderValues()
     {
-        await _database.AddCategoryAsync("Bakery");
-        await _database.AddCategoryAsync("Seafood");
+        await AddCategoryAsync("Bakery");
+        await AddCategoryAsync("Seafood");
 
         var categories = await _database.GetCategoryRecordsAsync();
         var reordered = categories.AsEnumerable().Reverse().ToList();
 
-        await _database.UpdateCategoryOrderAsync(reordered);
+        await _categories.UpdateCategoryOrderAsync(reordered);
 
         for (int i = 0; i < reordered.Count; i++)
         {
@@ -495,6 +502,6 @@ public class LocalDatabaseTests : IAsyncLifetime
     public async Task UpdateCategoryOrderAsync_NullList_Throws()
     {
         await Assert.ThrowsAsync<ArgumentNullException>(
-            () => _database.UpdateCategoryOrderAsync(null!));
+            () => _categories.UpdateCategoryOrderAsync(null!));
     }
 }

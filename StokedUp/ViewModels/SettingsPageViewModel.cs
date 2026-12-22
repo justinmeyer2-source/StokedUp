@@ -2,6 +2,7 @@
 using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -175,10 +176,7 @@ namespace StokedUp.ViewModels
                 if (string.IsNullOrWhiteSpace(name))
                     return;
 
-                bool alreadyExists = (await _categoryService.GetCategoryRecordsAsync())
-                    .Any(category => category.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-
-                string categoryName = await _categoryService.AddCategoryAsync(name);
+                var (categoryName, wasCreated) = await _categoryService.AddCategoryAsync(name);
                 var categories = await _categoryService.GetCategoryRecordsAsync();
 
                 Categories.Clear();
@@ -187,9 +185,9 @@ namespace StokedUp.ViewModels
                     Categories.Add(category);
 
                 // Display a temporary success notification.
-                string message = alreadyExists
-                    ? $"Category '{categoryName}' already exists."
-                    : $"Category '{categoryName}' was added.";
+                string message = wasCreated
+                    ? $"Category '{categoryName}' was added."
+                    : $"Category '{categoryName}' already exists.";
 
                 await _dialogs.ShowSuccessAsync(message);
             },
@@ -279,8 +277,6 @@ namespace StokedUp.ViewModels
                         $"'{category.Name}' cannot be deleted because it is assigned to existing Stokpile or Shopping List items. Remove or reassign those items before deleting this category.");
                     return;
                 }
-
-                await _categoryService.DeleteCategoryAsync(category.Id);
 
                 Categories.Remove(category);
 

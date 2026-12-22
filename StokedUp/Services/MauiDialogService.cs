@@ -1,5 +1,6 @@
 using StokedUp.Controls;
 using Microsoft.Maui.ApplicationModel;
+using StokedUp.Services.Interfaces;
 
 namespace StokedUp.Services;
 

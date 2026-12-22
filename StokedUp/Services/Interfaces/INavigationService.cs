@@ -1,7 +1,7 @@
 using StokedUp.Models;
 using StokedUp.ViewModels;
 
-namespace StokedUp.Services;
+namespace StokedUp.Services.Interfaces;
 
 public interface INavigationService
 {

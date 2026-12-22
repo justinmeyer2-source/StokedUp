@@ -65,8 +65,9 @@ public class CategoryMigrationTests
             Assert.Equal(items[0].CategoryId, items[1].CategoryId);
             Assert.Equal(new DateTime(2030, 1, 2), items[0].ExpirationDate);
             Assert.Equal("Fresh", items[0].Notes);
-            Assert.Equal("Herbs", await database.AddCategoryAsync(" HERBS "));
-            Assert.Equal("Spices", await database.AddCategoryAsync(" Spices "));
+            var service = new CategoryService(database);
+            Assert.Equal("Herbs", (await service.AddCategoryAsync(" HERBS ")).Name);
+            Assert.Equal("Spices", (await service.AddCategoryAsync(" Spices ")).Name);
 
             await database.CloseAsync();
             Assert.Contains("Spices", await database.GetCategoriesAsync());
@@ -162,7 +163,7 @@ public class CategoryMigrationTests
             var categories = await database.GetCategoriesAsync();
             Assert.Equal("Épices", Assert.Single(categories, name => name.Equals("épices", StringComparison.OrdinalIgnoreCase)));
             Assert.Contains("Teas", categories);
-            Assert.Equal("Épices", await database.AddCategoryAsync("  épices  "));
+            Assert.Equal("Épices", (await new CategoryService(database).AddCategoryAsync("  épices  ")).Name);
 
             var items = (await database.GetStokpileItemsAsync()).OrderBy(item => item.Id).ToList();
             Assert.Equal(new[] { 7, 9 }, items.Select(item => item.Id));

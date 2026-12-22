@@ -1,4 +1,5 @@
 ﻿using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Windows.Input;
 
 namespace StokedUp.ViewModels
