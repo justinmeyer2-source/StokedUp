@@ -41,7 +41,7 @@
                 <Grid Padding="20,16"
                           ColumnDefinitions="*,Auto"
                           ColumnSpacing="16">
-                    <Label Text="Change Expiration&#x0a;Alert Time"
+                    <Label Text="Approaching Expiration&#x0a;Alert Time"
                                TextColor="Black"
                                FontSize="{OnIdiom Phone=16, Tablet=18}"
                                VerticalOptions="Center"
