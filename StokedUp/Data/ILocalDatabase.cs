@@ -1,0 +1,24 @@
+using StokedUp.Models;
+
+namespace StokedUp.Data;
+
+public interface ILocalDatabase
+{
+    Task<List<StokpileItemTable>> GetStokpileItemsAsync();
+    Task<List<StokpileItemTable>> FindMatchingStokpileItemsAsync(string name);
+    Task AddStokpileItemAsync(StokpileItemTable item);
+    Task UpdateStokpileItemAsync(StokpileItemTable item);
+    Task DeleteStokpileItemAsync(int id);
+
+    Task<List<ShoppingListItemTable>> GetShoppingListItemsAsync();
+    Task AddShoppingListItemAsync(ShoppingListItemTable item);
+    Task UpdateShoppingListItemAsync(ShoppingListItemTable item);
+    Task DeleteShoppingListItemAsync(int id);
+
+    Task<List<string>> GetCategoriesAsync();
+    Task<List<CategoryTable>> GetCategoryRecordsAsync();
+    Task<(string Name, bool WasCreated)> GetOrAddCategoryAsync(string name, DateTime defaultExpiration);
+    Task UpdateCategoryAsync(CategoryTable category);
+    // The callback must finish synchronously and cannot retain the transaction.
+    Task<T> RunInTransactionAsync<T>(Func<ILocalTransaction, T> operation);
+}

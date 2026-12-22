@@ -1,5 +1,6 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:services="clr-namespace:StokedUp.Services"
              x:Class="StokedUp.Controls.NavigationBar"
              x:Name="Root">
 
@@ -23,7 +24,7 @@
             <Border.GestureRecognizers>
                 <TapGestureRecognizer 
                     Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}"
-                    CommandParameter="Stokpile"/>
+                    CommandParameter="{x:Static services:MainDestination.Stokpile}"/>
             </Border.GestureRecognizers>
             <Label x:Name="LblStokpile"
                    Text="Stokpile"
@@ -47,7 +48,7 @@
             <Border.GestureRecognizers>
                 <TapGestureRecognizer 
                     Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}"
-                    CommandParameter="ShoppingList"/>
+                    CommandParameter="{x:Static services:MainDestination.ShoppingList}"/>
             </Border.GestureRecognizers>
             <Label x:Name="LblShoppingList"
                    Text="Shopping&#x0a;List"
@@ -72,7 +73,7 @@
             <Border.GestureRecognizers>
                 <TapGestureRecognizer 
                     Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}"
-                    CommandParameter="ExpirationAlerts"/>
+                    CommandParameter="{x:Static services:MainDestination.ExpirationAlerts}"/>
             </Border.GestureRecognizers>
             <Label x:Name="LblExpirationAlerts"
                    Text="Expiration&#x0a;Alerts"
@@ -97,7 +98,7 @@
             <Border.GestureRecognizers>
                 <TapGestureRecognizer 
                     Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}"
-                    CommandParameter="Settings"/>
+                    CommandParameter="{x:Static services:MainDestination.Settings}"/>
             </Border.GestureRecognizers>
             <Label x:Name="LblSettings"
                    Text="Settings"

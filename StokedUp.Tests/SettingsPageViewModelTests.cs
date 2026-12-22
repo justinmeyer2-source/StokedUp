@@ -10,20 +10,39 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.db3");
     private readonly LocalDatabase _database;
-    private readonly CategoryService _categoryService;
+    private readonly RecordingCategoryService _categoryService;
 
     private readonly Dialogs _dialogs = new();
     private readonly SettingsService _settingsService = new();
+    private readonly DisplayService _display = new();
     private readonly SettingsPageViewModel _page;
 
     public SettingsPageViewModelTests()
     {
         _database = new LocalDatabase(_path);
-        _categoryService = new CategoryService(_database);
-        _page = new SettingsPageViewModel(_categoryService, null!, _dialogs, _settingsService);
+        _categoryService = new RecordingCategoryService(new CategoryService(_database));
+        _page = new SettingsPageViewModel(_categoryService, null!, _dialogs, _settingsService, _display);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
+
+    private sealed class RecordingCategoryService(ICategoryService inner) : ICategoryService
+    {
+        public List<int> DeleteRequests { get; } = [];
+
+        public Task<bool> DeleteCategoryAsync(int categoryId)
+        {
+            DeleteRequests.Add(categoryId);
+            return inner.DeleteCategoryAsync(categoryId);
+        }
+
+        public Task<List<CategoryTable>> GetCategoryRecordsAsync() => inner.GetCategoryRecordsAsync();
+        public Task<List<string>> GetCategoryNamesAsync() => inner.GetCategoryNamesAsync();
+        public Task<(string Name, bool WasCreated)> AddCategoryAsync(string name) => inner.AddCategoryAsync(name);
+        public Task UpdateCategoryAsync(CategoryTable category) => inner.UpdateCategoryAsync(category);
+        public Task UpdateCategoryOrderAsync(IReadOnlyList<CategoryTable> categories) =>
+            inner.UpdateCategoryOrderAsync(categories);
+    }
 
     public async Task DisposeAsync()
     {
@@ -98,13 +117,15 @@ public class SettingsPageViewModelTests : IAsyncLifetime
             category => category.Name == "Bakery");
     }
 
-    [Fact]
-    public async Task AddCategory_DuplicateDisplaysExistingCategoryMessage()
+    [Theory]
+    [InlineData("bakery")]
+    [InlineData("  BAKERY  ")]
+    public async Task AddCategory_DuplicateDisplaysExistingCategoryMessage(string input)
     {
         await AddCategoryAsync("Bakery");
         await LoadCategoriesAsync();
 
-        _dialogs.PromptResult = "bakery";
+        _dialogs.PromptResult = input;
 
         _page.AddCategoryCommand.Execute(null);
         await WaitForIdleAsync();
@@ -255,6 +276,7 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         _page.DeleteCategoryCommand.Execute(category);
         await WaitForIdleAsync();
 
+        Assert.Equal(category.Id, Assert.Single(_categoryService.DeleteRequests));
         Assert.DoesNotContain(_page.Categories, item => item.Name == "Bakery");
 
         var categories = await _categoryService.GetCategoryRecordsAsync();
@@ -277,6 +299,7 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         _page.DeleteCategoryCommand.Execute(category);
         await WaitForIdleAsync();
 
+        Assert.Empty(_categoryService.DeleteRequests);
         Assert.Contains(_page.Categories, item => item.Name == "Bakery");
 
         var categories = await _categoryService.GetCategoryRecordsAsync();
@@ -418,8 +441,30 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FullScreen_PersistsAndAppliesOnlyChanges(bool initial)
+    {
+        _settingsService.FullScreen = initial;
+        Assert.Equal(initial, _page.FullScreen);
+        _page.FullScreen = initial;
+        Assert.Empty(_display.Changes);
+
+        Assert.PropertyChanged(_page, nameof(_page.FullScreen), () => _page.FullScreen = !initial);
+        Assert.Equal(!initial, _settingsService.FullScreen);
+        Assert.Equal(!initial, Assert.Single(_display.Changes));
+    }
+
+    private sealed class DisplayService : IDisplayService
+    {
+        public List<bool> Changes { get; } = [];
+        public void ApplyFullScreen(bool enabled) => Changes.Add(enabled);
+    }
+
     private sealed class SettingsService : ISettingsService
     {
+        public bool FullScreen { get; set; } = true;
         public IReadOnlyList<string> ExpirationAlertOptions { get; } =
             ["1 day", "3 days", "5 days", "7 days"];
 

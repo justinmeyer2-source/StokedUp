@@ -96,7 +96,7 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
 
         Assert.True(Assert.Single(shoppingItems).IsChecked);
 
-        var stokpileItems = await _shoppingListItemService.FindMatchingStokpileItemsAsync("Milk");
+        var stokpileItems = await _database.FindMatchingStokpileItemsAsync("Milk");
 
         Assert.Empty(stokpileItems);
     }
@@ -133,9 +133,9 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
 
         Assert.Equal("Butter", Assert.Single(_page.ShoppingListItems).Item.Name);
 
-        var milkMatches = await _shoppingListItemService.FindMatchingStokpileItemsAsync("Milk");
+        var milkMatches = await _database.FindMatchingStokpileItemsAsync("Milk");
 
-        var creamMatches = await _shoppingListItemService.FindMatchingStokpileItemsAsync("Cream");
+        var creamMatches = await _database.FindMatchingStokpileItemsAsync("Cream");
 
         Assert.Single(milkMatches);
         Assert.Single(creamMatches);
@@ -171,7 +171,7 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
 
         Assert.True(Assert.Single(shoppingItems).IsChecked);
 
-        var stokpileItems = await _shoppingListItemService.FindMatchingStokpileItemsAsync("Milk");
+        var stokpileItems = await _database.FindMatchingStokpileItemsAsync("Milk");
 
         Assert.Empty(stokpileItems);
 

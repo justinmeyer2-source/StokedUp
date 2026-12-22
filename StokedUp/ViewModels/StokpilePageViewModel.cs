@@ -9,6 +9,7 @@ namespace StokedUp.ViewModels;
 public class StokpilePageViewModel : MainPagesViewModel
 {
     private readonly IStokpileItemService _stokpileItemService;
+    private readonly ICategoryService _categoryService;
     private readonly IItemTransferService _itemTransferService;
     private readonly IDialogService _dialogs;
 
@@ -116,12 +117,14 @@ public class StokpilePageViewModel : MainPagesViewModel
 
     // Existing database service.
     public StokpilePageViewModel(IStokpileItemService stokpileItemService,
+                                    ICategoryService categoryService,
                                     IItemTransferService itemTransferService,
                                     INavigationService navigationService,
                                     IDialogService dialogs)
                                     : base(navigationService)
     {
         _stokpileItemService = stokpileItemService;
+        _categoryService = categoryService;
         _itemTransferService = itemTransferService;
         _dialogs = dialogs;
 
@@ -161,7 +164,7 @@ public class StokpilePageViewModel : MainPagesViewModel
 
         await ExecuteBusyAsync(async () =>
         {
-            var categories = await _stokpileItemService.GetCategoriesAsync();
+            var categories = await _categoryService.GetCategoryNamesAsync();
             var items = await _stokpileItemService.GetStokpileItemsAsync();
 
             LoadCategories(categories);
@@ -286,7 +289,7 @@ public class StokpilePageViewModel : MainPagesViewModel
     {
         await ExecuteBusyAsync(async () =>
         {
-            await NavigationService.PushAddEditStokpileItemPageAsync();
+            await NavigationService.OpenStokpileEditorAsync();
         },
         "Unable to open Add Stokpile Item page."); //null value means item being added
     }
@@ -298,7 +301,7 @@ public class StokpilePageViewModel : MainPagesViewModel
 
         await ExecuteBusyAsync(async () =>
         {
-            await NavigationService.PushAddEditStokpileItemPageAsync(itemViewModel.Item);
+            await NavigationService.OpenStokpileEditorAsync(itemViewModel.Item);
         },
         "Unable to open Edit Stokpile Item page."); //existing value means item has data and is being edited
     }

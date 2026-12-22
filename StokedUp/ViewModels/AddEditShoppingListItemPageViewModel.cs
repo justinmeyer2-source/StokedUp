@@ -6,8 +6,9 @@ using System.Windows.Input;
 
 namespace StokedUp.ViewModels;
 
-public class AddEditShoppingListItemPageViewModel : BaseViewModel
+public class AddEditShoppingListItemPageViewModel : BaseViewModel, IItemEditor
 {
+    private readonly IItemDuplicateService _duplicates;
     private readonly ICategoryService _categoryService;
     private readonly INavigationService _navigationService;
 
@@ -26,10 +27,12 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel
     public ICommand BackToCancelCommand { get; }
 
 
-    public AddEditShoppingListItemPageViewModel(ICategoryService categoryService, INavigationService navigationService, IShoppingListItemService shoppingListItemService, IDialogService dialogs)
+    public AddEditShoppingListItemPageViewModel(ICategoryService categoryService, INavigationService navigationService, IShoppingListItemService shoppingListItemService, IDialogService dialogs,
+        IItemDuplicateService duplicates)
     {
         _categoryService = categoryService;
         _navigationService = navigationService;
+        _duplicates = duplicates;
         _itemService = shoppingListItemService;
         _dialogs = dialogs;
 
@@ -181,7 +184,7 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel
                 return;
             }
 
-            var category = await _categoryService.AddCategoryAsync(name);
+            var (category, _) = await _categoryService.AddCategoryAsync(name);
 
             await LoadCategoriesAsync();
 
@@ -252,42 +255,23 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel
 
         bool isAdding = _shoppingListItemEdit == null;
 
-        // STOK-176: Detect when an existing item's name changes.
-        bool isNameChanged = !isAdding &&
-            !string.Equals(
-                _shoppingListItemEdit!.Name.Trim(),
-                input.Name.Trim(),
-                StringComparison.OrdinalIgnoreCase);
-
         await ExecuteBusyAsync(async () =>
         {
-            // STOK-176: Check for duplicates when adding or renaming an item.
-            if (isAdding || isNameChanged)
+            var matches = await _duplicates.FindMatchingStokpileItemsAsync(
+                input.Name, _shoppingListItemEdit?.Name);
+
+            if (matches.Count > 0)
             {
-                // STOK-269, STOK-270, STOK-271:
-                // Check for matching Stokpile items.
-                var matchingItems = await _itemService
-                    .FindMatchingStokpileItemsAsync(input.Name);
+                string action = isAdding ? "adding" : "updating";
+                bool confirm = await _dialogs.ConfirmAsync(
+                    "Duplicate Grocery Item",
+                    $"You may already have {matches[0].Name} in your Stokpile. " +
+                    $"Would you like to continue {action} this item in your Shopping List?",
+                    "Continue",
+                    "Cancel");
 
-                if (matchingItems.Count > 0)
-                {
-                    string action = isAdding ? "adding" : "updating";
-
-                    // STOK-272, STOK-273, STOK-274:
-                    // Display duplicate warning.
-                    bool confirm = await _dialogs.ConfirmAsync(
-                        "Duplicate Grocery Item",
-                        $"You may already have {matchingItems[0].Name} in your Stokpile. " +
-                        $"Would you like to continue {action} this item in your Shopping List?",
-                        "Continue",
-                        "Cancel");
-
-                    // STOK-276: Cancel saving if the user declines.
-                    if (!confirm)
-                    {
-                        return;
-                    }
-                }
+                if (!confirm)
+                    return;
             }
 
             if (isAdding)
@@ -311,7 +295,7 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel
             ClearForm();
 
             // Return to the Shopping List page.
-            await _navigationService.PopAddEditShoppingListItemPageAsync(this);
+            await _navigationService.CloseEditorAsync(this);
 
             // Display the notification on the destination page.
             await _dialogs.ShowSuccessAsync(successMessage);
@@ -334,7 +318,7 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel
     }
 
     private Task CancelAsync() => ExecuteBusyAsync(
-        () => _navigationService.PopAddEditShoppingListItemPageAsync(this),
+        () => _navigationService.CloseEditorAsync(this),
 
         "Unable to close the item form.");
 }

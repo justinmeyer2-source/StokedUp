@@ -132,7 +132,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
     {
         await ExecuteBusyAsync(async () =>
         {
-            await NavigationService.PushAddEditShoppingListItemPageAsync();
+            await NavigationService.OpenShoppingListEditorAsync();
         },
         "Unable to open Add Shopping List Item page."); //null value means item being added
     }
@@ -144,7 +144,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
         await ExecuteBusyAsync(async () =>
         {
-            await NavigationService.PushAddEditShoppingListItemPageAsync(itemViewModel.Item);
+            await NavigationService.OpenShoppingListEditorAsync(itemViewModel.Item);
         },
         "Unable to open Edit Shopping List Item page."); //existing value means item has data and is being edited
     }

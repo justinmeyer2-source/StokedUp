@@ -12,6 +12,7 @@ namespace StokedUp.ViewModels
         private readonly ICategoryService _categoryService;
         private readonly IDialogService _dialogs;
         private readonly ISettingsService _settingsService;
+        private readonly IDisplayService _displayService;
 
         //ThemeService here//
 
@@ -65,6 +66,20 @@ namespace StokedUp.ViewModels
             }
         }
 
+        public bool FullScreen
+        {
+            get => _settingsService.FullScreen;
+            set
+            {
+                if (_settingsService.FullScreen == value)
+                    return;
+
+                _settingsService.FullScreen = value;
+                _displayService.ApplyFullScreen(value);
+                OnPropertyChanged();
+            }
+        }
+
         //Bound to SettingsXAML toggle
         public bool SendExpirationNotifications
         {
@@ -87,12 +102,14 @@ namespace StokedUp.ViewModels
         public SettingsPageViewModel(ICategoryService categoryService,
                                         INavigationService navigationService,
                                         IDialogService dialogs,
-                                        ISettingsService settingsService)
+                                        ISettingsService settingsService,
+                                        IDisplayService displayService)
                                         : base(navigationService)
         {
             _categoryService = categoryService;
             _dialogs = dialogs;
             _settingsService = settingsService;
+            _displayService = displayService;
 
             //Ensure defaults are written/readable immediately on first launch
             _expirationAlertDays = _settingsService.ExpirationAlertDays;
@@ -175,10 +192,7 @@ namespace StokedUp.ViewModels
                 if (string.IsNullOrWhiteSpace(name))
                     return;
 
-                bool alreadyExists = (await _categoryService.GetCategoryRecordsAsync())
-                    .Any(category => category.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-
-                string categoryName = await _categoryService.AddCategoryAsync(name);
+                var (categoryName, wasCreated) = await _categoryService.AddCategoryAsync(name);
                 var categories = await _categoryService.GetCategoryRecordsAsync();
 
                 Categories.Clear();
@@ -187,9 +201,9 @@ namespace StokedUp.ViewModels
                     Categories.Add(category);
 
                 // Display a temporary success notification.
-                string message = alreadyExists
-                    ? $"Category '{categoryName}' already exists."
-                    : $"Category '{categoryName}' was added.";
+                string message = wasCreated
+                    ? $"Category '{categoryName}' was added."
+                    : $"Category '{categoryName}' already exists.";
 
                 await _dialogs.ShowSuccessAsync(message);
             },
@@ -279,8 +293,6 @@ namespace StokedUp.ViewModels
                         $"'{category.Name}' cannot be deleted because it is assigned to existing Stokpile or Shopping List items. Remove or reassign those items before deleting this category.");
                     return;
                 }
-
-                await _categoryService.DeleteCategoryAsync(category.Id);
 
                 Categories.Remove(category);
 

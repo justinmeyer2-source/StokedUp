@@ -4,7 +4,7 @@ using StokedUp.Services;
 
 namespace StokedUp.Tests;
 
-public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
+public class ShoppingListItemServiceTests : IAsyncLifetime
 {
     private readonly string _tempDbPath;
     private readonly LocalDatabase _database;
@@ -26,7 +26,7 @@ public class ShoppingListItemAddEditServiceTests : IAsyncLifetime
         "Miscellaneous"
     ];
 
-    public ShoppingListItemAddEditServiceTests()
+    public ShoppingListItemServiceTests()
     {
         _tempDbPath = Path.Combine(Path.GetTempPath(), $"stokedup_test_{Guid.NewGuid():N}.db3");
         _database = new LocalDatabase(_tempDbPath);

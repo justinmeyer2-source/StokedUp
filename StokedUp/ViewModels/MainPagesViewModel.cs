@@ -15,9 +15,9 @@ namespace StokedUp.ViewModels
         {
             NavigationService = navigationService;
 
-            NavigateCommand = new Command<string>(
-                async page => await NavigationService.NavigateToAsync(page),
-                page => !IsBusy && !string.IsNullOrWhiteSpace(page));
+            NavigateCommand = new Command<MainDestination>(
+                async destination => await NavigationService.NavigateToAsync(destination),
+                _ => !IsBusy);
         }
     }
 }

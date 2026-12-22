@@ -390,6 +390,20 @@ public class StokpileItemTransferTests : IAsyncLifetime
             earliestTransferDate.AddDays(expirationDays), latestTransferDate.AddDays(expirationDays));
     }
 
+    [Fact]
+    public async Task IgnoredShoppingListInsert_PreservesStokpileItem()
+    {
+        var item = await AddStokpileItemAsync();
+        using (var connection = new SQLite.SQLiteConnection(_databasePath))
+            connection.Execute("CREATE TRIGGER IgnoreInsert BEFORE INSERT ON ShoppingListItems BEGIN SELECT RAISE(IGNORE); END");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _itemTransferService.MoveStokpileItemToShoppingListAsync(item.Id));
+
+        Assert.Equal(item.Id, Assert.Single(await _stokpileService.GetStokpileItemsAsync()).Id);
+        Assert.Empty(await _shoppingListService.GetShoppingListItemsAsync());
+    }
+
     // STOK-330: Verify successful transfer.
     [Fact]
     public async Task MoveStokpileItem_ValidItem_TransfersSuccessfully()

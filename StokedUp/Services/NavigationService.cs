@@ -1,6 +1,5 @@
 using StokedUp.Models;
 using Microsoft.Extensions.DependencyInjection;
-using StokedUp.ViewModels;
 using StokedUp.Views;
 
 namespace StokedUp.Services
@@ -14,92 +13,62 @@ namespace StokedUp.Services
                 ? Application.Current.Windows[0].Page as NavigationPage
                 : null;
 
-        public async Task NavigateToAsync(string pageName)
+        public async Task NavigateToAsync(MainDestination destination)
         {
-            if (CurrentNavigationPage == null)
+            var navigation = CurrentNavigationPage?.Navigation;
+            if (navigation?.NavigationStack.FirstOrDefault() is not Page root)
                 return;
 
-            Page rootPage = CurrentNavigationPage.Navigation.NavigationStack[0];
-
-            //do not navigate to page if already selected
-            if (rootPage.GetType().Name == $"{pageName}Page")
-                return;
-
-            Page? page = pageName switch
+            Page? page = destination switch
             {
-                "Stokpile" =>
+                MainDestination.Stokpile when root is not StokpilePage =>
                     _serviceProvider.GetRequiredService<StokpilePage>(),
-
-                "ShoppingList" =>
+                MainDestination.ShoppingList when root is not ShoppingListPage =>
                     _serviceProvider.GetRequiredService<ShoppingListPage>(),
-
-                "ExpirationAlerts" =>
+                MainDestination.ExpirationAlerts when root is not ExpirationAlertsPage =>
                     _serviceProvider.GetRequiredService<ExpirationAlertsPage>(),
-
-                "Settings" =>
+                MainDestination.Settings when root is not SettingsPage =>
                     _serviceProvider.GetRequiredService<SettingsPage>(),
-
                 _ => null
             };
 
-            if (page == null)
-                return;
-
-            //replace root page instead of stacking main pages
-            NavigationPage.SetHasNavigationBar(page, false);
-
-            CurrentNavigationPage.Navigation.InsertPageBefore(page, rootPage);
-
-            await CurrentNavigationPage.Navigation.PopToRootAsync();
-        }
-
-        //push secondary pages onto navigation stack
-        public async Task PushAsync(Page page)
-        {
-            if (CurrentNavigationPage == null)
+            if (page is null)
                 return;
 
             NavigationPage.SetHasNavigationBar(page, false);
-
-            await CurrentNavigationPage.Navigation.PushAsync(page);
+            navigation.InsertPageBefore(page, root);
+            await navigation.PopToRootAsync();
         }
 
-        public async Task PushAddEditStokpileItemPageAsync(StokpileItemTable? stokpileItemToEdit = null)
+        public async Task OpenStokpileEditorAsync(StokpileItemTable? item = null)
         {
-
             var page = _serviceProvider.GetRequiredService<AddEditStokpileItemPage>();
-
-            await page.InitializeAsync(stokpileItemToEdit);
-
+            await page.InitializeAsync(item);
             await PushAsync(page);
         }
 
-        public async Task PopAddEditStokpileItemPageAsync(AddEditStokpileItemPageViewModel viewModel)
+        public async Task OpenShoppingListEditorAsync(ShoppingListItemTable? item = null)
         {
-            var navigationPage = CurrentNavigationPage;
-            if (navigationPage?.CurrentPage is AddEditStokpileItemPage page &&
-                ReferenceEquals(page.BindingContext, viewModel) &&
-                navigationPage.Navigation.NavigationStack.Count > 1)
-            {
-                await navigationPage.PopAsync();
-            }
-        }
-
-        public async Task PushAddEditShoppingListItemPageAsync(ShoppingListItemTable? shoppingListItemToEdit = null)
-        {
-
             var page = _serviceProvider.GetRequiredService<AddEditShoppingListItemPage>();
-
-            await page.InitializeAsync(shoppingListItemToEdit);
-
+            await page.InitializeAsync(item);
             await PushAsync(page);
         }
 
-        public async Task PopAddEditShoppingListItemPageAsync(AddEditShoppingListItemPageViewModel viewModel)
+        private static async Task PushAsync(Page page)
+        {
+            if (CurrentNavigationPage is not { } navigationPage)
+                return;
+
+            NavigationPage.SetHasNavigationBar(page, false);
+            await navigationPage.Navigation.PushAsync(page);
+        }
+
+        public async Task CloseEditorAsync(IItemEditor editor)
         {
             var navigationPage = CurrentNavigationPage;
-            if (navigationPage?.CurrentPage is AddEditShoppingListItemPage page &&
-                ReferenceEquals(page.BindingContext, viewModel) &&
+            // A delayed save must never dismiss a newer editor or the root page.
+            if (navigationPage?.CurrentPage is (AddEditStokpileItemPage or AddEditShoppingListItemPage) &&
+                ReferenceEquals(navigationPage.CurrentPage.BindingContext, editor) &&
                 navigationPage.Navigation.NavigationStack.Count > 1)
             {
                 await navigationPage.PopAsync();
