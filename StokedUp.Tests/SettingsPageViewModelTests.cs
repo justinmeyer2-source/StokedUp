@@ -10,7 +10,7 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.db3");
     private readonly LocalDatabase _database;
-    private readonly ICategoryService _categoryService;
+    private readonly CategoryService _categoryService;
 
     private readonly Dialogs _dialogs = new();
     private readonly SettingsService _settingsService = new();
