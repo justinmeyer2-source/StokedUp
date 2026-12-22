@@ -34,4 +34,18 @@ public partial class AppHeader : ContentView
     {
         InitializeComponent();
     }
+
+    protected override void OnSizeAllocated(double width, double height)
+    {
+        base.OnSizeAllocated(width, height);
+        if (width <= 0)
+            return;
+
+        bool spacious = width >= 600 && Window?.Height >= 480;
+        Logo.IsVisible = width >= 400;
+        Logo.WidthRequest = Logo.HeightRequest = spacious ? 96 : 44;
+        Heading.FontSize = spacious ? 34 : 20;
+        Heading.Margin = spacious ? TitleMargin : Thickness.Zero;
+        HeaderGrid.Padding = spacious ? new Thickness(20, 10, 20, 12) : new Thickness(8, 4);
+    }
 }

@@ -60,6 +60,14 @@
 
                 <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
 
+                <Grid Padding="20,16" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <Label Text="Full screen" TextColor="Black" VerticalOptions="Center"
+                           FontSize="{OnIdiom Phone=16, Tablet=18}" />
+                    <Switch x:Name="FullScreenSwitch" Grid.Column="1"
+                            SemanticProperties.Description="Hide Android status and navigation bars" />
+                </Grid>
+                <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+
                 <!--Change app theme-->
                 <Grid Padding="20,16"
                           ColumnDefinitions="*,Auto"
