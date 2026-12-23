@@ -1,4 +1,4 @@
-﻿using StokedUp.Data;
+using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
 
@@ -51,181 +51,181 @@ public class ShoppingListItemServiceTests : IAsyncLifetime
         string unit = "gallon",
         string? category = "Dairy",
         string notes = "Keep refrigerated")
-        {
-            return new ShoppingListItemInput(
-                Name: name,
-                QuantityText: quantityText,
-                Unit: unit,
-                Category: category,
-                Notes: notes,
-                AllowedCategories: AllowedCategories);
-        }
-
-        // STOK-245, STOK-250: Verifies all inputs are valid
-        [Fact]
-        public void Validate_ValidInput_SucceedsAndParsesQuantity()
-        {
-            var input = CreateValidInput(
-                name: "Organic Eggs",
-                quantityText: "12",
-                unit: "count",
-                notes: "Brown eggs");
-
-            ShoppingListValidationResult result = _shoppingListService.Validate(input);
-
-            Assert.True(result.IsValid);
-            Assert.Equal(string.Empty, result.ErrorMessage);
-            Assert.Equal(12, result.ParsedQuantity);
-            Assert.Equal(ShoppingListValidationField.None, result.ErrorField);
+    {
+        return new ShoppingListItemInput(
+            Name: name,
+            QuantityText: quantityText,
+            Unit: unit,
+            Category: category,
+            Notes: notes,
+            AllowedCategories: AllowedCategories);
     }
 
-        // STOK-245, STOK-250: Verify lacking item name results in error
-        [Theory]
-        [InlineData("")]
-        [InlineData("   ")]
-        public void Validate_MissingName_Fails(string invalidName)
+    // STOK-245, STOK-250: Verifies all inputs are valid
+    [Fact]
+    public void Validate_ValidInput_SucceedsAndParsesQuantity()
+    {
+        var input = CreateValidInput(
+            name: "Organic Eggs",
+            quantityText: "12",
+            unit: "count",
+            notes: "Brown eggs");
+
+        ShoppingListValidationResult result = _shoppingListService.Validate(input);
+
+        Assert.True(result.IsValid);
+        Assert.Equal(string.Empty, result.ErrorMessage);
+        Assert.Equal(12, result.ParsedQuantity);
+        Assert.Equal(ShoppingListValidationField.None, result.ErrorField);
+    }
+
+    // STOK-245, STOK-250: Verify lacking item name results in error
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Validate_MissingName_Fails(string invalidName)
+    {
+        var result = _shoppingListService.Validate(
+            CreateValidInput(name: invalidName));
+
+        Assert.False(result.IsValid);
+        Assert.Equal("Please enter an item name.", result.ErrorMessage);
+    }
+
+    // STOK-245, STOK-250: Verify invalid quantity results in error
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-3")]
+    [InlineData("abc")]
+    [InlineData("NaN")]
+    [InlineData("Infinity")]
+    public void Validate_InvalidQuantity_Fails(string invalidQuantity)
+    {
+        var result = _shoppingListService.Validate(
+            CreateValidInput(quantityText: invalidQuantity));
+
+        Assert.False(result.IsValid);
+        Assert.Equal("Quantity must be a valid number greater than 0.", result.ErrorMessage);
+    }
+
+    // STOK-245, STOK-250: Verify quantity field can use decimals
+    [Theory]
+    [InlineData("2.5", 2.5)]
+    [InlineData("  3  ", 3)]
+    [InlineData("10.0", 10)]
+    public void Validate_ValidDecimalQuantity_ParsesCorrectly(string text, double expected)
+    {
+        var result = _shoppingListService.Validate(
+            CreateValidInput(quantityText: text));
+
+        Assert.True(result.IsValid);
+        Assert.Equal(expected, result.ParsedQuantity);
+    }
+
+    // STOK-245, STOK-250: Verify that the item name cannot exceed 100 characters
+    [Theory]
+    [InlineData(100, true)]
+    [InlineData(101, false)]
+    public void Validate_ItemNameLength_Enforces100CharacterLimit(int length, bool expectedValid)
+    {
+        string name = new string('A', length);
+        var input = CreateValidInput(name: name);
+
+        ShoppingListValidationResult result = _shoppingListService.Validate(input);
+
+        Assert.Equal(expectedValid, result.IsValid);
+
+        if (!expectedValid)
         {
-            var result = _shoppingListService.Validate(
-                CreateValidInput(name: invalidName));
-
-            Assert.False(result.IsValid);
-            Assert.Equal("Please enter an item name.", result.ErrorMessage);
+            Assert.Equal("Item name cannot exceed 100 characters.", result.ErrorMessage);
         }
-
-        // STOK-245, STOK-250: Verify invalid quantity results in error
-        [Theory]
-        [InlineData("0")]
-        [InlineData("-3")]
-        [InlineData("abc")]
-        [InlineData("NaN")]
-        [InlineData("Infinity")]
-        public void Validate_InvalidQuantity_Fails(string invalidQuantity)
+        else
         {
-            var result = _shoppingListService.Validate(
-                CreateValidInput(quantityText: invalidQuantity));
-
-            Assert.False(result.IsValid);
-            Assert.Equal("Quantity must be a valid number greater than 0.", result.ErrorMessage);
+            Assert.Equal(string.Empty, result.ErrorMessage);
         }
+    }
 
-        // STOK-245, STOK-250: Verify quantity field can use decimals
-        [Theory]
-        [InlineData("2.5", 2.5)]
-        [InlineData("  3  ", 3)]
-        [InlineData("10.0", 10)]
-        public void Validate_ValidDecimalQuantity_ParsesCorrectly(string text, double expected)
+    // STOK-245, STOK-250: Verify that the unit field only allows letters, spaces, periods, commas, and slashes
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("fl. oz./bottle", true)]
+    [InlineData("  kilograms  ", true)]
+    [InlineData("kg2", false)]
+    [InlineData("lb@", false)]
+    public void Validate_Unit_EnforcesAllowedCharacters(string unit, bool expectedValid)
+    {
+        var input = CreateValidInput(unit: unit);
+
+        var result = _shoppingListService.Validate(input);
+
+        Assert.Equal(expectedValid, result.IsValid);
+        if (!expectedValid)
         {
-            var result = _shoppingListService.Validate(
-                CreateValidInput(quantityText: text));
-
-            Assert.True(result.IsValid);
-            Assert.Equal(expected, result.ParsedQuantity);
+            Assert.Equal(ShoppingListValidationField.Unit, result.ErrorField);
+            Assert.Equal("Unit can only contain letters, spaces, periods, commas, and slashes.", result.ErrorMessage);
         }
+    }
 
-        // STOK-245, STOK-250: Verify that the item name cannot exceed 100 characters
-        [Theory]
-        [InlineData(100, true)]
-        [InlineData(101, false)]
-        public void Validate_ItemNameLength_Enforces100CharacterLimit(int length, bool expectedValid)
+    // STOK-245, STOK-250: Verify that the unit field cannot exceed 15 characters
+
+    [Theory]
+    [InlineData(15, true)]
+    [InlineData(16, false)]
+    public void Validate_Unit_DoesNotExceed15Characters(int length, bool expectedValid)
+    {
+        string unit = new string('a', length);
+        var input = CreateValidInput(unit: unit);
+
+        ShoppingListValidationResult result = _shoppingListService.Validate(input);
+
+        Assert.Equal(expectedValid, result.IsValid);
+
+        if (!expectedValid)
         {
-            string name = new string('A', length);
-            var input = CreateValidInput(name: name);
-
-            ShoppingListValidationResult result = _shoppingListService.Validate(input);
-
-            Assert.Equal(expectedValid, result.IsValid);
-
-            if (!expectedValid)
-            {
-                Assert.Equal("Item name cannot exceed 100 characters.", result.ErrorMessage);
-            }
-            else
-            {
-                Assert.Equal(string.Empty, result.ErrorMessage);
-            }
+            Assert.Equal(ShoppingListValidationField.Unit, result.ErrorField);
+            Assert.Equal("Unit cannot exceed 15 characters.", result.ErrorMessage);
         }
-
-        // STOK-245, STOK-250: Verify that the unit field only allows letters, spaces, periods, commas, and slashes
-        [Theory]
-        [InlineData("", true)]
-        [InlineData("fl. oz./bottle", true)]
-        [InlineData("  kilograms  ", true)]
-        [InlineData("kg2", false)]
-        [InlineData("lb@", false)]
-        public void Validate_Unit_EnforcesAllowedCharacters(string unit, bool expectedValid)
+        else
         {
-            var input = CreateValidInput(unit: unit);
-
-            var result = _shoppingListService.Validate(input);
-
-            Assert.Equal(expectedValid, result.IsValid);
-            if (!expectedValid)
-            {
-                Assert.Equal(ShoppingListValidationField.Unit, result.ErrorField);
-                Assert.Equal("Unit can only contain letters, spaces, periods, commas, and slashes.", result.ErrorMessage);
-            }
+            Assert.Equal(string.Empty, result.ErrorMessage);
+            Assert.Equal(ShoppingListValidationField.None, result.ErrorField);
         }
+    }
 
-        // STOK-245, STOK-250: Verify that the unit field cannot exceed 15 characters
+    // STOK-245, STOK-250: Verify that notes field cannot exceed 500 characters
+    [Theory]
+    [InlineData(500, true)]
+    [InlineData(501, false)]
+    public void Validate_NotesLength_Enforces500CharacterLimit(int length, bool expectedValid)
+    {
+        string notes = new('n', length);
+        var input = CreateValidInput(notes: notes);
 
-        [Theory]
-        [InlineData(15, true)]
-        [InlineData(16, false)]
-        public void Validate_Unit_DoesNotExceed15Characters(int length, bool expectedValid)
+        ShoppingListValidationResult result = _shoppingListService.Validate(input);
+
+        Assert.Equal(expectedValid, result.IsValid);
+
+        if (!expectedValid)
         {
-            string unit = new string('a', length);
-            var input = CreateValidInput(unit: unit);
-
-            ShoppingListValidationResult result = _shoppingListService.Validate(input);
-
-            Assert.Equal(expectedValid, result.IsValid);
-
-            if (!expectedValid)
-            {
-                Assert.Equal(ShoppingListValidationField.Unit, result.ErrorField);
-                Assert.Equal("Unit cannot exceed 15 characters.", result.ErrorMessage);
-            }
-            else
-            {
-                Assert.Equal(string.Empty, result.ErrorMessage);
-                Assert.Equal(ShoppingListValidationField.None, result.ErrorField);
-            }
+            Assert.Equal("Notes cannot exceed 500 characters.", result.ErrorMessage);
         }
-
-        // STOK-245, STOK-250: Verify that notes field cannot exceed 500 characters
-        [Theory]
-        [InlineData(500, true)]
-        [InlineData(501, false)]
-        public void Validate_NotesLength_Enforces500CharacterLimit(int length, bool expectedValid)
+        else
         {
-            string notes = new('n', length);
-            var input = CreateValidInput(notes: notes);
-
-            ShoppingListValidationResult result = _shoppingListService.Validate(input);
-
-            Assert.Equal(expectedValid, result.IsValid);
-
-            if (!expectedValid)
-            {
-                Assert.Equal("Notes cannot exceed 500 characters.", result.ErrorMessage);
-            }
-            else
-            {
-                Assert.Equal(string.Empty, result.ErrorMessage);
-            }
+            Assert.Equal(string.Empty, result.ErrorMessage);
         }
+    }
 
-        // STOK-245, STOK-250: Verify that no category selected results in error
-        [Fact]
-        public void Validate_MissingCategory_FailsWithCategoryField()
-        {
-            var result = _shoppingListService.Validate(
-                CreateValidInput(category: null));
+    // STOK-245, STOK-250: Verify that no category selected results in error
+    [Fact]
+    public void Validate_MissingCategory_FailsWithCategoryField()
+    {
+        var result = _shoppingListService.Validate(
+            CreateValidInput(category: null));
 
-            Assert.False(result.IsValid);
-            Assert.Equal(ShoppingListValidationField.Category, result.ErrorField);
-            Assert.Equal("Please select a valid category.", result.ErrorMessage);
-        }
+        Assert.False(result.IsValid);
+        Assert.Equal(ShoppingListValidationField.Category, result.ErrorField);
+        Assert.Equal("Please select a valid category.", result.ErrorMessage);
+    }
 
     // STOK-245: Verify that adding an item to the Shopping List is saved to SQLite database and saved
     [Fact]
@@ -239,24 +239,24 @@ public class ShoppingListItemServiceTests : IAsyncLifetime
             notes: "");
 
         ShoppingListValidationResult validation = _shoppingListService.Validate(input);
-            Assert.True(validation.IsValid);
+        Assert.True(validation.IsValid);
 
-            ShoppingListItemTable added = await _shoppingListService.AddShoppingListItemAsync(input, validation.ParsedQuantity);
+        ShoppingListItemTable added = await _shoppingListService.AddShoppingListItemAsync(input, validation.ParsedQuantity);
 
-            Assert.True(added.Id > 0);
-            Assert.Equal("Chicken Breast", added.Name);
-            Assert.Equal(2.5, added.Quantity);
-            Assert.Equal("lbs", added.Unit);
-            Assert.Equal("Frozen", added.Category);
-            Assert.Equal("", added.Notes);
+        Assert.True(added.Id > 0);
+        Assert.Equal("Chicken Breast", added.Name);
+        Assert.Equal(2.5, added.Quantity);
+        Assert.Equal("lbs", added.Unit);
+        Assert.Equal("Frozen", added.Category);
+        Assert.Equal("", added.Notes);
 
-            // Verify persistence in SQLite
-            List<ShoppingListItemTable> savedItems = await _shoppingListService.GetShoppingListItemsAsync();
-            ShoppingListItemTable persisted = Assert.Single(savedItems);
-            Assert.Equal(added.Id, persisted.Id);
-            Assert.Equal("Chicken Breast", persisted.Name);
-            Assert.Equal(2.5, persisted.Quantity);
-        }
+        // Verify persistence in SQLite
+        List<ShoppingListItemTable> savedItems = await _shoppingListService.GetShoppingListItemsAsync();
+        ShoppingListItemTable persisted = Assert.Single(savedItems);
+        Assert.Equal(added.Id, persisted.Id);
+        Assert.Equal("Chicken Breast", persisted.Name);
+        Assert.Equal(2.5, persisted.Quantity);
+    }
 
     // STOK-245, STOK-250: Verify that editing an existing item in the Shopping List saves changes to SQLite database
     [Fact]
