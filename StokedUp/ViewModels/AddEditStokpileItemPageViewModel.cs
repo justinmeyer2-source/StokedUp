@@ -1,12 +1,13 @@
-﻿using StokedUp.Data;
+using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
 namespace StokedUp.ViewModels;
 
-public class AddEditStokpileItemPageViewModel : BaseViewModel, IItemEditor
+public class AddEditStokpileItemPageViewModel : BaseViewModel
 {
     private readonly IItemDuplicateService _duplicates;
     private readonly ICategoryService _categoryService;
@@ -25,8 +26,8 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel, IItemEditor
     public ICommand BackToCancelCommand { get; }
 
 
-    public AddEditStokpileItemPageViewModel(ICategoryService categoryService, INavigationService navigationService, IStokpileItemService stokpileItemService, IDialogService dialogs,
-        IItemDuplicateService duplicates)
+    public AddEditStokpileItemPageViewModel(ICategoryService categoryService, INavigationService navigationService,
+        IStokpileItemService stokpileItemService, IDialogService dialogs, IItemDuplicateService duplicates)
     {
         _categoryService = categoryService;
         _navigationService = navigationService;
@@ -312,7 +313,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel, IItemEditor
             ClearForm();
 
             // Return to the Stokpile page.
-            await _navigationService.CloseEditorAsync(this);
+            await _navigationService.PopAddEditStokpileItemPageAsync(this);
 
             // Display the notification on the destination page.
             await _dialogs.ShowSuccessAsync(successMessage);
@@ -336,6 +337,6 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel, IItemEditor
     }
 
     private Task CancelAsync() => ExecuteBusyAsync(
-        () => _navigationService.CloseEditorAsync(this),
+        () => _navigationService.PopAddEditStokpileItemPageAsync(this),
         "Unable to close the item form.");
 }
