@@ -1,6 +1,7 @@
-﻿using StokedUp.Data;
+using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -116,8 +117,7 @@ public class StokpilePageViewModel : MainPagesViewModel
     public ICommand SearchCommand { get; }
 
     // Existing database service.
-    public StokpilePageViewModel(IStokpileItemService stokpileItemService,
-                                    ICategoryService categoryService,
+    public StokpilePageViewModel(IStokpileItemService stokpileItemService, ICategoryService categoryService,
                                     IItemTransferService itemTransferService,
                                     INavigationService navigationService,
                                     IDialogService dialogs)
@@ -289,7 +289,7 @@ public class StokpilePageViewModel : MainPagesViewModel
     {
         await ExecuteBusyAsync(async () =>
         {
-            await NavigationService.OpenStokpileEditorAsync();
+            await NavigationService.PushAddEditStokpileItemPageAsync();
         },
         "Unable to open Add Stokpile Item page."); //null value means item being added
     }
@@ -301,7 +301,7 @@ public class StokpilePageViewModel : MainPagesViewModel
 
         await ExecuteBusyAsync(async () =>
         {
-            await NavigationService.OpenStokpileEditorAsync(itemViewModel.Item);
+            await NavigationService.PushAddEditStokpileItemPageAsync(itemViewModel.Item);
         },
         "Unable to open Edit Stokpile Item page."); //existing value means item has data and is being edited
     }
