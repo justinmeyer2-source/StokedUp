@@ -3,28 +3,29 @@
              x:Class="StokedUp.Controls.AppHeader"
              x:Name="Root">
 
-    <Grid x:Name="HeaderGrid" ColumnDefinitions="Auto,*,Auto"
-          Padding="8,4"
-          ColumnSpacing="6"
+    <Grid ColumnDefinitions="Auto,*,Auto"
+          Padding="{OnIdiom Phone='12,6,12,8', Tablet='20,10,20,12'}"
+          ColumnSpacing="{OnIdiom Phone=8, Tablet=16}"
           VerticalOptions="Start">
 
         <!-- Logo -->
-        <Image x:Name="Logo" Source="stoked_up_logo.png"
-               HeightRequest="44"
-               WidthRequest="44"
+        <Image Source="stoked_up_logo.png"
+               HeightRequest="{OnIdiom Phone=70, Tablet=96}"
+               WidthRequest="{OnIdiom Phone=70, Tablet=96}"
                Aspect="AspectFit"
                VerticalOptions="Center"
                HorizontalOptions="Start"/>
 
         <!-- Page Title -->
-        <Label x:Name="Heading" Grid.Column="1"
+        <Label Grid.Column="1"
                Text="{Binding Title, Source={x:Reference Root}}"
-               FontSize="20"
+               FontSize="{OnIdiom Phone=26, Tablet=34}"
                FontAttributes="Bold"
                HorizontalOptions="Center"
                VerticalOptions="Center"
                LineBreakMode="WordWrap"
-               HorizontalTextAlignment="Center"/>
+               MaxLines="2"
+               Margin="{Binding TitleMargin, Source={x:Reference Root}}"/>
 
         <!-- Top right content (page-specific) -->
         <ContentView Grid.Column="2"
