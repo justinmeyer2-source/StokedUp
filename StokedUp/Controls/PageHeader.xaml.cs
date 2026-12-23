@@ -34,17 +34,4 @@ public partial class AppHeader : ContentView
     {
         InitializeComponent();
     }
-
-    protected override void OnSizeAllocated(double width, double height)
-    {
-        base.OnSizeAllocated(width, height);
-        if (width <= 0)
-            return;
-
-        var metrics = Services.LayoutMetrics.For(width, Window?.Height ?? 0);
-        Logo.WidthRequest = Logo.HeightRequest = metrics.Logo;
-        Heading.FontSize = metrics.Title;
-        Heading.Margin = width >= 600 ? TitleMargin : Thickness.Zero;
-        HeaderGrid.Padding = new Thickness(metrics.Gutter, metrics.Gutter / 2);
-    }
 }
