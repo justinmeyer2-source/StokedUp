@@ -17,7 +17,7 @@ public interface ILocalDatabase
 
     Task<List<string>> GetCategoriesAsync();
     Task<List<CategoryTable>> GetCategoryRecordsAsync();
-    Task<(string Name, bool WasCreated)> GetOrAddCategoryAsync(string name, DateTime defaultExpiration);
+    Task<(string Name, bool WasCreated)> GetOrAddCategoryAsync(string name, int defaultCategoryExpirationDays);
     Task UpdateCategoryAsync(CategoryTable category);
     // The callback must finish synchronously and cannot retain the transaction.
     Task<T> RunInTransactionAsync<T>(Func<ILocalTransaction, T> operation);

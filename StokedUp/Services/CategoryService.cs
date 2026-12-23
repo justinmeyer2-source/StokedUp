@@ -28,7 +28,7 @@ public sealed class CategoryService : ICategoryService
     public Task<(string Name, bool WasCreated)> AddCategoryAsync(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return _database.GetOrAddCategoryAsync(name.Trim(), DateTime.Today.AddDays(14));
+        return _database.GetOrAddCategoryAsync(name.Trim(), 14);
     }
 
     // Update a category's name or default expiration date.
@@ -36,9 +36,9 @@ public sealed class CategoryService : ICategoryService
     {
         ArgumentNullException.ThrowIfNull(category);
         ArgumentException.ThrowIfNullOrWhiteSpace(category.Name);
-        if (category.DefaultCategoryExpiration.Date < DateTime.Today)
+        if (category.DefaultCategoryExpirationDays <= 0)
             throw new ArgumentOutOfRangeException(nameof(category),
-                "Default category expiration cannot be in the past.");
+                "Default category expiration must be greater than 0 days.");
 
         return _database.UpdateCategoryAsync(category);
     }

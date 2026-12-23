@@ -29,14 +29,22 @@ public partial class SettingsPage : ContentPage
         BindingContext = _viewModel;
     }
 
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+
+        _viewModel.RefreshCategoryExpirationDates();
+    }
+
     // STOK-419: Save changes to a category's default expiration date.
     private async void OnCategoryExpirationDateSelected(object? sender, DateChangedEventArgs e)
     {
-        if (_isDragging || e.OldDate == e.NewDate || sender is not DatePicker datePicker ||
+        if (_isDragging || e.OldDate == e.NewDate || e.NewDate is not DateTime selectedDate ||
+            sender is not DatePicker datePicker ||
             datePicker.BindingContext is not CategoryTable category)
             return;
 
-        await _viewModel.SaveCategoryExpirationAsync(category);
+        await _viewModel.SaveCategoryExpirationAsync(category, selectedDate);
     }
 
     // STOK-421: Identify the category being dragged and begin automatic scrolling.
@@ -59,7 +67,7 @@ public partial class SettingsPage : ContentPage
     }
 
     // STOK-421: Determine the new category position during drag-and-drop.
-    private async void OnCategoryDragOver(object? sender, DragEventArgs e)
+    private void OnCategoryDragOver(object? sender, DragEventArgs e)
     {
         if (!_isDragging || sender is not Border targetBorder ||
             targetBorder.BindingContext is not CategoryTable targetCategory)

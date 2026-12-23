@@ -223,7 +223,7 @@
                                                        Margin="0"/>
 
                                             <!-- Category-specific expiration DatePicker -->
-                                            <DatePicker Date="{Binding DefaultCategoryExpiration, Mode=TwoWay}"
+                                            <DatePicker Date="{Binding DefaultCategoryExpirationDate, Mode=TwoWay}"
                                                             MinimumDate="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
                                                                           Path=BindingContext.MinimumDefaultCategoryExpiration}"
                                                             DateSelected="OnCategoryExpirationDateSelected"

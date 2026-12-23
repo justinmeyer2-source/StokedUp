@@ -7,7 +7,7 @@ public interface ILocalTransaction
     StokpileItemTable? FindStokpileItem(int id);
     bool ShoppingListNameExists(string name);
     List<ShoppingListItemTable> GetCheckedShoppingListItems();
-    Dictionary<int, DateTime> GetCategoryExpirations();
+    Dictionary<int, int> GetCategoryExpirationDays();
     bool InsertShoppingListItem(ShoppingListItemTable item);
     bool InsertStokpileItem(StokpileItemTable item);
     bool DeleteShoppingListItem(int id);

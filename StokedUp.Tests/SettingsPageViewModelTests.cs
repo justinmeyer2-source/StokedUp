@@ -327,15 +327,15 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
         var category = Assert.Single(_page.Categories, item => item.Name == "Dairy");
 
-        var expiration = DateTime.Today.AddDays(30);
-        category.DefaultCategoryExpiration = expiration;
+        var expirationDate = DateTime.Today.AddDays(30);
 
-        await _page.SaveCategoryExpirationAsync(category);
+        await _page.SaveCategoryExpirationAsync(category, expirationDate);
 
         var savedCategory = Assert.Single(await _categoryService.GetCategoryRecordsAsync(),
             item => item.Id == category.Id);
 
-        Assert.Equal(expiration, savedCategory.DefaultCategoryExpiration);
+        Assert.Equal(30, savedCategory.DefaultCategoryExpirationDays);
+        Assert.Equal(expirationDate, category.DefaultCategoryExpirationDate);
         Assert.Empty(_dialogs.Alerts);
     }
 
