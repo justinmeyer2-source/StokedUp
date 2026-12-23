@@ -1,12 +1,13 @@
-﻿using StokedUp.Data;
+using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
 namespace StokedUp.ViewModels;
 
-public class AddEditShoppingListItemPageViewModel : BaseViewModel, IItemEditor
+public class AddEditShoppingListItemPageViewModel : BaseViewModel
 {
     private readonly IItemDuplicateService _duplicates;
     private readonly ICategoryService _categoryService;
@@ -27,8 +28,8 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel, IItemEditor
     public ICommand BackToCancelCommand { get; }
 
 
-    public AddEditShoppingListItemPageViewModel(ICategoryService categoryService, INavigationService navigationService, IShoppingListItemService shoppingListItemService, IDialogService dialogs,
-        IItemDuplicateService duplicates)
+    public AddEditShoppingListItemPageViewModel(ICategoryService categoryService, INavigationService navigationService, 
+        IShoppingListItemService shoppingListItemService, IDialogService dialogs, IItemDuplicateService duplicates)
     {
         _categoryService = categoryService;
         _navigationService = navigationService;
@@ -276,15 +277,14 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel, IItemEditor
 
             if (isAdding)
             {
-                    // STOK-275: Continue adding the item.
-                    await _itemService.AddShoppingListItemAsync(
-                        input, validation.ParsedQuantity);
+                // STOK-275: Continue adding the item.
+                await _itemService.AddShoppingListItemAsync(
+                    input, validation.ParsedQuantity);
             }
             else
             {
-                    // Save changes to the existing item.
-                    await _itemService.UpdateShoppingListItemAsync(
-                        _shoppingListItemEdit!, input, validation.ParsedQuantity);
+                // Save changes to the existing item.
+                await _itemService.UpdateShoppingListItemAsync(_shoppingListItemEdit!, input, validation.ParsedQuantity);
             }
 
             // Determine the appropriate success message.
@@ -295,7 +295,7 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel, IItemEditor
             ClearForm();
 
             // Return to the Shopping List page.
-            await _navigationService.CloseEditorAsync(this);
+            await _navigationService.PopAddEditShoppingListItemPageAsync(this);
 
             // Display the notification on the destination page.
             await _dialogs.ShowSuccessAsync(successMessage);
@@ -318,7 +318,7 @@ public class AddEditShoppingListItemPageViewModel : BaseViewModel, IItemEditor
     }
 
     private Task CancelAsync() => ExecuteBusyAsync(
-        () => _navigationService.CloseEditorAsync(this),
+        () => _navigationService.PopAddEditShoppingListItemPageAsync(this),
 
         "Unable to close the item form.");
 }
