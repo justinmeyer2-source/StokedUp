@@ -1,7 +1,8 @@
-﻿using StokedUp.Constants;
+using StokedUp.Constants;
 using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -12,7 +13,6 @@ namespace StokedUp.ViewModels
         private readonly ICategoryService _categoryService;
         private readonly IDialogService _dialogs;
         private readonly ISettingsService _settingsService;
-        private readonly IDisplayService _displayService;
 
         //ThemeService here//
 
@@ -66,20 +66,6 @@ namespace StokedUp.ViewModels
             }
         }
 
-        public bool FullScreen
-        {
-            get => _settingsService.FullScreen;
-            set
-            {
-                if (_settingsService.FullScreen == value)
-                    return;
-
-                _settingsService.FullScreen = value;
-                _displayService.ApplyFullScreen(value);
-                OnPropertyChanged();
-            }
-        }
-
         //Bound to SettingsXAML toggle
         public bool SendExpirationNotifications
         {
@@ -102,14 +88,12 @@ namespace StokedUp.ViewModels
         public SettingsPageViewModel(ICategoryService categoryService,
                                         INavigationService navigationService,
                                         IDialogService dialogs,
-                                        ISettingsService settingsService,
-                                        IDisplayService displayService)
+                                        ISettingsService settingsService)
                                         : base(navigationService)
         {
             _categoryService = categoryService;
             _dialogs = dialogs;
             _settingsService = settingsService;
-            _displayService = displayService;
 
             //Ensure defaults are written/readable immediately on first launch
             _expirationAlertDays = _settingsService.ExpirationAlertDays;
@@ -172,7 +156,11 @@ namespace StokedUp.ViewModels
                 Categories.Clear();
 
                 foreach (var category in categories)
+                {
+                    category.DefaultCategoryExpirationDate = 
+                        DateTime.Today.AddDays(category.DefaultCategoryExpirationDays);
                     Categories.Add(category);
+                }
             },
             "Unable to load categories.");
 
@@ -198,7 +186,11 @@ namespace StokedUp.ViewModels
                 Categories.Clear();
 
                 foreach (var category in categories)
+                {
+                    category.DefaultCategoryExpirationDate =
+                        DateTime.Today.AddDays(category.DefaultCategoryExpirationDays);
                     Categories.Add(category);
+                }
 
                 // Display a temporary success notification.
                 string message = wasCreated
@@ -304,16 +296,54 @@ namespace StokedUp.ViewModels
         }
 
         // STOK-419: Save a category's updated default expiration date to SQLite.
-        public async Task SaveCategoryExpirationAsync(CategoryTable? category)
+        public async Task SaveCategoryExpirationAsync(CategoryTable? category, DateTime selectedDate)
         {
             if (category == null)
                 return;
 
             await ExecuteBusyAsync(async () =>
             {
-                await _categoryService.UpdateCategoryAsync(category);
+                DateTime expirationDate = selectedDate.Date;
+
+                if (expirationDate < DateTime.Today)
+                    throw new ArgumentOutOfRangeException(
+                        nameof(selectedDate),
+                        "Default expiration date cannot be in the past.");
+
+                int previousDays = category.DefaultCategoryExpirationDays;
+                DateTime previousDate = DateTime.Today.AddDays(previousDays);
+
+                // Calculate the new number of days from today's date.
+                int newDays = (expirationDate - DateTime.Today).Days;
+
+                try
+                {
+                    category.DefaultCategoryExpirationDays = newDays;
+
+                    await _categoryService.UpdateCategoryAsync(category);
+
+                    category.DefaultCategoryExpirationDate = expirationDate;
+                }
+                catch
+                {
+                    category.DefaultCategoryExpirationDays = previousDays;
+                    category.DefaultCategoryExpirationDate = previousDate;
+
+                    throw;
+                }
             },
             "Unable to save category settings.");
+        }
+
+        public void RefreshCategoryExpirationDates()
+        {
+            foreach (var category in Categories)
+            {
+                category.DefaultCategoryExpirationDate =
+                    DateTime.Today.AddDays(category.DefaultCategoryExpirationDays);
+            }
+
+            OnPropertyChanged(nameof(MinimumDefaultCategoryExpiration));
         }
 
         // STOK-421: Reorder categories using drag and drop
