@@ -140,6 +140,13 @@ namespace StokedUp.Data
                 connection.Execute("PRAGMA user_version = 8");
             }
 
+            if (schemaVersion < 9)
+            {
+                MigrateCategoryExpirationDays(connection);
+
+                connection.Execute("PRAGMA user_version = 9");
+            }
+
             /* Insert predefined categories only when the database is first created, which allows
             them to be deleted in Manage Categories setting. */
             if (schemaVersion == 0)
@@ -384,6 +391,43 @@ namespace StokedUp.Data
                 """);
         }
 
+        private static void MigrateCategoryExpirationDays(SQLiteConnection connection)
+        {
+            connection.Execute("""
+                ALTER TABLE Categories
+                ADD COLUMN DefaultCategoryExpirationDays INTEGER NOT NULL DEFAULT 14
+                """);
+
+            var categories = connection.Query<CategoryExpirationMigrationRow>(
+                """
+                SELECT Id, NameKey, DefaultCategoryExpiration AS ExpirationTicks
+                FROM Categories
+                """);
+
+            foreach (var category in categories)
+            {
+
+                int expirationDays = GetInitialCategoryExpirations(category.NameKey);
+
+                if (category.ExpirationTicks > DateTime.MinValue.Ticks &&
+                    category.ExpirationTicks <= DateTime.MaxValue.Ticks)
+                {
+                    DateTime expirationDate = new DateTime(category.ExpirationTicks).Date;
+
+                    if (expirationDate > DateTime.Today)
+                    {
+                        expirationDays = (expirationDate - DateTime.Today).Days;
+                    }
+                }
+
+                connection.Execute("""
+                    UPDATE Categories
+                    SET DefaultCategoryExpirationDays = ?
+                    WHERE Id = ?
+                    """, expirationDays, category.Id);
+            }
+        }
+
         private static string GetCategoryKey(string name) => name.Trim().ToUpperInvariant();
 
         private static CategoryTable GetOrCreateCategory(SQLiteConnection connection, string name)
@@ -393,14 +437,23 @@ namespace StokedUp.Data
 
             var columns = connection.GetTableInfo("Categories");
 
+            bool hasDefaultCategoryExpirationDays = columns.Any(column =>
+                column.Name == "DefaultCategoryExpirationDays");
+
             bool hasCategoryExpiration = columns.Any(column => column.Name == "DefaultCategoryExpiration");
 
             bool hasSortOrder = columns.Any(column => column.Name == "SortOrder");
 
             var categoryExpirationDate = DateTime.Today.AddDays(GetInitialCategoryExpirations(key));
 
-
-            if (hasCategoryExpiration && hasSortOrder)
+            if (hasDefaultCategoryExpirationDays && hasSortOrder)
+            {
+                connection.Execute("""
+                    INSERT OR IGNORE INTO Categories (Name, NameKey, DefaultCategoryExpirationDays, SortOrder)
+                    VALUES (?, ?, ?, (SELECT COALESCE(MAX(SortOrder), -1) + 1 FROM Categories))
+                    """, name, key, GetInitialCategoryExpirations(key));
+            }
+            else if (hasCategoryExpiration && hasSortOrder)
             {
                 connection.Execute("""
                     INSERT OR IGNORE INTO Categories (Name, NameKey, DefaultCategoryExpiration, SortOrder)
@@ -514,8 +567,8 @@ namespace StokedUp.Data
             public List<ShoppingListItemTable> GetCheckedShoppingListItems() =>
                 connection.Table<ShoppingListItemTable>().Where(item => item.IsChecked).ToList();
 
-            public Dictionary<int, DateTime> GetCategoryExpirations() =>
-                connection.Table<CategoryTable>().ToDictionary(c => c.Id, c => c.DefaultCategoryExpiration);
+            public Dictionary<int, int> GetCategoryExpirationDays() =>
+                connection.Table<CategoryTable>().ToDictionary(c => c.Id, c => c.DefaultCategoryExpirationDays);
 
             public bool InsertShoppingListItem(ShoppingListItemTable item) => connection.Insert(item) == 1;
             public bool InsertStokpileItem(StokpileItemTable item) => connection.Insert(item) == 1;
@@ -606,9 +659,15 @@ namespace StokedUp.Data
 
         // STOK-400: Add a new category record to SQLite.
         public async Task<(string Name, bool WasCreated)> GetOrAddCategoryAsync(
-            string name, DateTime defaultExpiration)
+            string name, int defaultCategoryExpirationDays)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+            if (defaultCategoryExpirationDays <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(defaultCategoryExpirationDays),
+                    "Default expiration must be greater than zero days.");
+            }
 
             await InitializeAsync();
 
@@ -621,9 +680,9 @@ namespace StokedUp.Data
             await _database!.RunInTransactionAsync(connection =>
             {
                 wasCreated = connection.Execute("""
-                INSERT OR IGNORE INTO Categories (Name, NameKey, DefaultCategoryExpiration, SortOrder)
+                INSERT OR IGNORE INTO Categories (Name, NameKey, DefaultCategoryExpirationDays, SortOrder)
                 VALUES (?, ?, ?, (SELECT COALESCE(MAX(SortOrder), -1) + 1 FROM Categories))
-                """, name, nameKey, defaultExpiration.Ticks) == 1;
+                """, name, nameKey, defaultCategoryExpirationDays) == 1;
 
                 storedName = connection.ExecuteScalar<string>(
                     "SELECT Name FROM Categories WHERE NameKey = ?", nameKey)
@@ -639,6 +698,13 @@ namespace StokedUp.Data
             ArgumentNullException.ThrowIfNull(category);
             ArgumentException.ThrowIfNullOrWhiteSpace(category.Name);
 
+            if (category.DefaultCategoryExpirationDays <= 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(category),
+                    "Default expiration must be greater than zero days.");
+            }
+
             await InitializeAsync();
 
             var name = category.Name.Trim();
@@ -646,9 +712,9 @@ namespace StokedUp.Data
 
             var updatedRows = await _database!.ExecuteAsync("""
                 UPDATE Categories
-                SET Name = ?, NameKey = ?, DefaultCategoryExpiration = ?
+                SET Name = ?, NameKey = ?, DefaultCategoryExpirationDays = ?
                 WHERE Id = ?
-                """, name, nameKey, category.DefaultCategoryExpiration.Ticks, category.Id);
+                """, name, nameKey, category.DefaultCategoryExpirationDays, category.Id);
 
             if (updatedRows == 0)
                 throw new KeyNotFoundException($"Category {category.Id} no longer exists.");
@@ -737,6 +803,13 @@ namespace StokedUp.Data
 
             if (updatedRows == 0)
                 throw new KeyNotFoundException($"Shopping List item {item.Id} no longer exists.");
+        }
+
+        private sealed class CategoryExpirationMigrationRow
+        {
+            public int Id { get; set; }
+            public string NameKey { get; set; } = string.Empty;
+            public long ExpirationTicks { get; set; }
         }
     }
 }
