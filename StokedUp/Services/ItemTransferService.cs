@@ -1,4 +1,4 @@
-﻿using StokedUp.Data;
+using StokedUp.Data;
 using StokedUp.Models;
 
 namespace StokedUp.Services;
@@ -54,7 +54,7 @@ public sealed class ItemTransferService : IItemTransferService
             if (items.Count == 0)
                 return transferredIds;
 
-            var expirations = tx.GetCategoryExpirations();
+            var expirations = tx.GetCategoryExpirationDays();
             foreach (var item in items)
             {
                 var destination = new StokpileItemTable
@@ -64,7 +64,7 @@ public sealed class ItemTransferService : IItemTransferService
                     Unit = item.Unit,
                     CategoryId = item.CategoryId,
                     Notes = item.Notes,
-                    ExpirationDate = expirations[item.CategoryId]
+                    ExpirationDate = DateTime.Today.AddDays(expirations[item.CategoryId])
                 };
 
                 if (!tx.InsertStokpileItem(destination) || !tx.DeleteShoppingListItem(item.Id))
