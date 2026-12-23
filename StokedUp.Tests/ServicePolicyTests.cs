@@ -14,13 +14,15 @@ public class ServicePolicyTests
         var earliest = DateTime.Today.AddDays(14);
         await new CategoryService(_db).AddCategoryAsync("  Bakery  ");
         Assert.Equal("Bakery", _db.CategoryName);
-        Assert.InRange(_db.Expiration, earliest, DateTime.Today.AddDays(14));
+        Assert.Equal(14, _db.ExpirationDays);
     }
 
-    [Fact]
-    public async Task PastExpiration_IsRejectedBeforeWriting()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task InvalidExpirationDays_IsRejectedBeforeWriting(int expirationDays)
     {
-        var category = new CategoryTable { Name = "Dairy", DefaultCategoryExpiration = DateTime.Today.AddDays(-1) };
+        var category = new CategoryTable { Name = "Dairy", DefaultCategoryExpirationDays = expirationDays };
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => new CategoryService(_db).UpdateCategoryAsync(category));
         Assert.Equal(0, _db.Updates);
     }
@@ -79,7 +81,7 @@ public class ServicePolicyTests
     private sealed class FakeDatabase : ILocalDatabase, ILocalTransaction
     {
         public string? CategoryName;
-        public DateTime Expiration;
+        public int ExpirationDays;
         public int Updates, Lookups, Transactions, Inserts;
         public bool Referenced, Exists;
         public bool InsertSucceeds = true;
@@ -98,10 +100,10 @@ public class ServicePolicyTests
         public Task DeleteShoppingListItemAsync(int id) => throw new NotSupportedException();
         public Task<List<string>> GetCategoriesAsync() => throw new NotSupportedException();
         public Task<List<CategoryTable>> GetCategoryRecordsAsync() => throw new NotSupportedException();
-        public Task<(string Name, bool WasCreated)> GetOrAddCategoryAsync(string name, DateTime defaultExpiration)
+        public Task<(string Name, bool WasCreated)> GetOrAddCategoryAsync(string name, int defaultCategoryExpirationDays)
         {
             CategoryName = name;
-            Expiration = defaultExpiration;
+            ExpirationDays = defaultCategoryExpirationDays;
             return Task.FromResult((name, true));
         }
         public Task UpdateCategoryAsync(CategoryTable category) { Updates++; return Task.CompletedTask; }
@@ -109,7 +111,7 @@ public class ServicePolicyTests
         public StokpileItemTable? FindStokpileItem(int id) => new() { Id = id, Name = "Milk" };
         public bool ShoppingListNameExists(string name) => Exists;
         public List<ShoppingListItemTable> GetCheckedShoppingListItems() => throw new NotSupportedException();
-        public Dictionary<int, DateTime> GetCategoryExpirations() => throw new NotSupportedException();
+        public Dictionary<int, int> GetCategoryExpirationDays() => throw new NotSupportedException();
         public bool InsertShoppingListItem(ShoppingListItemTable item) { Inserts++; return InsertSucceeds; }
         public bool InsertStokpileItem(StokpileItemTable item) => throw new NotSupportedException();
         public bool DeleteShoppingListItem(int id) => throw new NotSupportedException();
