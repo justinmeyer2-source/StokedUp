@@ -1,4 +1,5 @@
-﻿using StokedUp.Services;
+using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Windows.Input;
 
 namespace StokedUp.ViewModels
@@ -15,9 +16,9 @@ namespace StokedUp.ViewModels
         {
             NavigationService = navigationService;
 
-            NavigateCommand = new Command<MainDestination>(
-                async destination => await NavigationService.NavigateToAsync(destination),
-                _ => !IsBusy);
+            NavigateCommand = new Command<string>(
+                async page => await NavigationService.NavigateToAsync(page),
+                page => !IsBusy && !string.IsNullOrWhiteSpace(page));
         }
     }
 }
