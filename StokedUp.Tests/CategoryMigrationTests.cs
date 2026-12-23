@@ -7,7 +7,7 @@ namespace StokedUp.Tests;
 
 public class CategoryMigrationTests
 {
-    private const int ExpectedSchemaVersion = 8;
+    private const int ExpectedSchemaVersion = 9;
 
     [Fact]
     public async Task FailedMigrationReleasesFileAndAllowsRetry()
@@ -234,6 +234,9 @@ public class CategoryMigrationTests
 
                 using var previous = new SQLiteConnection(path);
                 previous.Execute($"PRAGMA user_version = {version}");
+
+                if (version < 9)
+                    previous.Execute("ALTER TABLE Categories DROP COLUMN DefaultCategoryExpirationDays");
                 if (version < 8)
                     previous.Execute("ALTER TABLE Categories DROP COLUMN SortOrder");
                 if (version < 7)

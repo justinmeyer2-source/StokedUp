@@ -251,7 +251,7 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
 
         Assert.True(validation.IsValid);
 
-        await _stokpileService.AddStokpileItemAsync(input,validation.ParsedQuantity);
+        await _stokpileService.AddStokpileItemAsync(input, validation.ParsedQuantity);
 
         var items = await _stokpileService.GetStokpileItemsAsync();
 

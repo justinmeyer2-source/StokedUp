@@ -1,6 +1,7 @@
 using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using StokedUp.ViewModels;
 using System.Xml.Linq;
 
@@ -36,13 +37,13 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
 
     private async Task AddAsync(string name, bool selected)
     {
-       var input = new ShoppingListItemInput(
-            Name: name,
-            QuantityText: "1",
-            Unit: "",
-            Category: "Dairy",
-            Notes: "",
-            AllowedCategories: ["Dairy"]);
+        var input = new ShoppingListItemInput(
+             Name: name,
+             QuantityText: "1",
+             Unit: "",
+             Category: "Dairy",
+             Notes: "",
+             AllowedCategories: ["Dairy"]);
 
         var validation = _shoppingListItemService.Validate(input);
 

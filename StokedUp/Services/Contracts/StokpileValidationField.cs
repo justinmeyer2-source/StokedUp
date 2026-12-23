@@ -1,4 +1,4 @@
-namespace StokedUp.Services;
+﻿namespace StokedUp.Services;
 
 // Identify the field responsible for a validation error.
 public enum StokpileValidationField

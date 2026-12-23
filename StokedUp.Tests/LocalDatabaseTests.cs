@@ -217,14 +217,19 @@ public class LocalDatabaseTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AddCategoryAsync_NewCategory_SetsDefaultExpiration()
+    public async Task AddCategoryAsync_NewCategory_SetsDefaultExpirationDays()
     {
         var name = await AddCategoryAsync("Bakery");
 
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == name);
 
-        Assert.Equal(DateTime.Today.AddDays(14), category.DefaultCategoryExpiration.Date);
+        Assert.Equal(14, category.DefaultCategoryExpirationDays);
+
+        // Verify the calculated display date.
+        Assert.Equal(
+            DateTime.Today.AddDays(14),
+            category.DefaultCategoryExpirationDate.Date);
     }
 
     [Fact]
@@ -308,33 +313,34 @@ public class LocalDatabaseTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task UpdateCategoryAsync_UpdatesDefaultExpiration()
+    public async Task UpdateCategoryAsync_UpdatesDefaultExpirationDays()
     {
         await AddCategoryAsync("Bakery");
 
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == "Bakery");
 
-        var expirationDate = DateTime.Today.AddDays(30);
-        category.DefaultCategoryExpiration = expirationDate;
+        category.DefaultCategoryExpirationDays = 30;
 
         await _categories.UpdateCategoryAsync(category);
 
         var updated = (await _database.GetCategoryRecordsAsync())
             .Single(c => c.Id == category.Id);
 
-        Assert.Equal(expirationDate, updated.DefaultCategoryExpiration.Date);
+        Assert.Equal(30, updated.DefaultCategoryExpirationDays);
     }
 
-    [Fact]
-    public async Task UpdateCategoryAsync_PastExpirationDate_Throws()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task UpdateCategoryAsync_InvalidExpirationDays_Throws(int expirationDays)
     {
         await AddCategoryAsync("Bakery");
 
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == "Bakery");
 
-        category.DefaultCategoryExpiration = DateTime.Today.AddDays(-1);
+        category.DefaultCategoryExpirationDays = expirationDays;
 
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
             () => _categories.UpdateCategoryAsync(category));
@@ -348,7 +354,7 @@ public class LocalDatabaseTests : IAsyncLifetime
             Id = -1,
             Name = "Bakery",
             NameKey = "BAKERY",
-            DefaultCategoryExpiration = DateTime.Today.AddDays(14)
+            DefaultCategoryExpirationDays = 14
         };
 
         await Assert.ThrowsAsync<KeyNotFoundException>(

@@ -79,18 +79,34 @@ public class StokpileItemTransferTests : IAsyncLifetime
 
         Assert.True(validation.IsValid);
 
-        var item = await _shoppingListService.AddShoppingListItemAsync(input, validation.ParsedQuantity);
+        return await _shoppingListService.AddShoppingListItemAsync(input, validation.ParsedQuantity);
+    }
 
+    private async Task MarkAsCheckedAsync(ShoppingListItemTable item)
+    {
         item.IsChecked = true;
         await _shoppingListService.UpdateShoppingListItemCheckedStatusAsync(item);
+    }
 
-        return item;
+    [Fact]
+    public async Task AddShoppingListItem_NewItem_IsUnchecked()
+    {
+        var item = await AddShoppingListItemAsync("Milk");
+
+        Assert.False(item.IsChecked);
+
+        var savedItem = Assert.Single(
+            await _shoppingListService.GetShoppingListItemsAsync());
+
+        Assert.False(savedItem.IsChecked);
     }
 
     [Fact]
     public async Task MoveCheckedShoppingListItems_MovesOnlyCheckedItemsAndPreservesTheirDetails()
     {
         var milk = await AddShoppingListItemAsync("Milk");
+        await MarkAsCheckedAsync(milk);
+
         var chicken = await AddShoppingListItemAsync("Chicken");
         chicken.Quantity = 1.5;
         chicken.Unit = "Pounds";
@@ -106,8 +122,7 @@ public class StokpileItemTransferTests : IAsyncLifetime
                 Notes: "Boneless",
                 AllowedCategories: await _categoryService.GetCategoryNamesAsync()), 1.5);
 
-        chicken.IsChecked = true;
-        await _shoppingListService.UpdateShoppingListItemCheckedStatusAsync(chicken);
+        await MarkAsCheckedAsync(chicken);
 
         var uncheckedInput = new ShoppingListItemInput(
             Name: "Oats",
@@ -148,6 +163,9 @@ public class StokpileItemTransferTests : IAsyncLifetime
     {
         var first = await AddShoppingListItemAsync("Milk");
         var second = await AddShoppingListItemAsync("Cheese");
+
+        await MarkAsCheckedAsync(first);  
+        await MarkAsCheckedAsync(second); 
 
         using (var connection = new SQLite.SQLiteConnection(_databasePath))
         {
@@ -205,12 +223,12 @@ public class StokpileItemTransferTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AllCheckedRowsPersistAfterReopeningWithConfiguredCategoryDate()
+    public async Task AllCheckedRowsPersistAfterReopeningWithConfiguredCategoryExpirationDays()
     {
         var existing = await AddStokpileItemAsync();
         await _categoryService.AddCategoryAsync("Bulk");
         var category = Assert.Single(await _categoryService.GetCategoryRecordsAsync(), c => c.Name == "Bulk");
-        category.DefaultCategoryExpiration = DateTime.Today.AddDays(43);
+        category.DefaultCategoryExpirationDays = 43;
         await _categoryService.UpdateCategoryAsync(category);
 
         var oatsInput = new ShoppingListItemInput(
@@ -230,7 +248,8 @@ public class StokpileItemTransferTests : IAsyncLifetime
         oatsItem.IsChecked = true;
         await _shoppingListService.UpdateShoppingListItemCheckedStatusAsync(oatsItem);
 
-        await AddShoppingListItemAsync("Cream");
+        var cream = await AddShoppingListItemAsync("Cream");
+        await MarkAsCheckedAsync(cream);
 
         Assert.Equal(2,
             (await _itemTransferService.MoveCheckedShoppingListItemsToStokpileAsync()).Count);
@@ -246,7 +265,7 @@ public class StokpileItemTransferTests : IAsyncLifetime
 
         var oats = Assert.Single(items, i => i.Name == "Oats");
 
-        Assert.Equal(category.DefaultCategoryExpiration, oats.ExpirationDate);
+        Assert.Equal(DateTime.Today.AddDays(43), oats.ExpirationDate);
         Assert.Equal(0.75, oats.Quantity);
         Assert.Equal("kg", oats.Unit);
         Assert.Equal("", oats.Notes);
@@ -262,8 +281,8 @@ public class StokpileItemTransferTests : IAsyncLifetime
         var categories = await _categoryService.GetCategoryRecordsAsync();
         var bulk = Assert.Single(categories, c => c.Name == "Bulk");
         var dairy = Assert.Single(categories, c => c.Name == "Dairy");
-        var configuredDate = DateTime.Today.AddDays(47);
-        bulk.DefaultCategoryExpiration = configuredDate;
+
+        bulk.DefaultCategoryExpirationDays = 47;
         await _categoryService.UpdateCategoryAsync(bulk);
 
         var riceInput = new ShoppingListItemInput(
@@ -283,39 +302,59 @@ public class StokpileItemTransferTests : IAsyncLifetime
         rice.IsChecked = true;
         await _shoppingListService.UpdateShoppingListItemCheckedStatusAsync(rice);
 
-        await AddShoppingListItemAsync("Milk");
+        var milk = await AddShoppingListItemAsync("Milk");
+        await MarkAsCheckedAsync(milk);
 
         await _database.CloseAsync();
 
         using (var previous = new SQLite.SQLiteConnection(_databasePath))
         {
-            if (version < 8)
-                previous.Execute("ALTER TABLE Categories DROP COLUMN SortOrder");
+            previous.Execute("ALTER TABLE Categories DROP COLUMN DefaultCategoryExpirationDays");
 
-            if (version < 7)
+            if (version >= 7)
+            {
+                foreach (var category in categories)
+                {
+                    DateTime configuredDate = DateTime.Today.AddDays(
+                        category.DefaultCategoryExpirationDays);
+
+                    previous.Execute(
+                        """
+                        UPDATE Categories
+                        SET DefaultCategoryExpiration = ?
+                        WHERE Id = ?
+                        """, configuredDate.Ticks, category.Id);
+                }
+            }
+            else
+            {
                 previous.Execute(
                     "ALTER TABLE Categories DROP COLUMN DefaultCategoryExpiration");
+            }
+
+            if (version < 8)
+            {
+                previous.Execute("ALTER TABLE Categories DROP COLUMN SortOrder");
+            }
 
             previous.Execute($"PRAGMA user_version = {version}");
         }
 
-        var earliest = DateTime.Today;
         var upgraded = await _categoryService.GetCategoryRecordsAsync();
 
         var managed = Assert.Single(upgraded, c => c.Id == bulk.Id);
 
         if (version == 6)
         {
-            Assert.InRange(managed.DefaultCategoryExpiration, earliest.AddDays(14),
-                DateTime.Today.AddDays(14));
+            Assert.Equal(14, managed.DefaultCategoryExpirationDays);
         }
         else
         {
-            Assert.Equal(configuredDate, managed.DefaultCategoryExpiration);
+            Assert.Equal(47, managed.DefaultCategoryExpirationDays);
         }
 
         managed.Name = "Dry goods";
-        managed.DefaultCategoryExpiration = DateTime.Today.AddDays(32);
+        managed.DefaultCategoryExpirationDays = 32;
 
         await _categoryService.UpdateCategoryAsync(managed);
 
@@ -334,14 +373,15 @@ public class StokpileItemTransferTests : IAsyncLifetime
 
         Assert.Equal(bulk.Id, transferredRice.CategoryId);
         Assert.Equal("Dry goods", transferredRice.Category);
-        Assert.Equal(managed.DefaultCategoryExpiration, transferredRice.ExpirationDate);
+        Assert.Equal(DateTime.Today.AddDays(32), transferredRice.ExpirationDate);
 
-        var milk = Assert.Single(inventory, item => item.Name == "Milk");
+        var transferredMilk = Assert.Single(inventory, item => item.Name == "Milk");
 
-        Assert.Equal(dairy.Id, milk.CategoryId);
+        Assert.Equal(dairy.Id, transferredMilk.CategoryId);
 
-        Assert.Equal(upgraded.Single(c => c.Id == dairy.Id).DefaultCategoryExpiration,
-            milk.ExpirationDate);
+        Assert.Equal(
+            DateTime.Today.AddDays(dairy.DefaultCategoryExpirationDays),
+            transferredMilk.ExpirationDate);
 
         Assert.Equal(upgraded.Select(c => c.Id),
             (await _categoryService.GetCategoryRecordsAsync()).Select(c => c.Id));
@@ -350,21 +390,31 @@ public class StokpileItemTransferTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TransferUsesStoredCalendarDateEvenAfterItHasPassed()
+    public async Task TransferUsesConfiguredCategoryExpirationDays()
     {
         var milk = await AddShoppingListItemAsync("Milk");
-        var past = DateTime.Today.AddDays(-1);
-        using (var connection = new SQLite.SQLiteConnection(_databasePath))
-            connection.Execute("UPDATE Categories SET DefaultCategoryExpiration = ? WHERE Id = ?", past.Ticks, milk.CategoryId);
+        await MarkAsCheckedAsync(milk); 
+
+        var category = Assert.Single(
+            await _categoryService.GetCategoryRecordsAsync(),
+            c => c.Id == milk.CategoryId);
+
+        category.DefaultCategoryExpirationDays = 1;
+        await _categoryService.UpdateCategoryAsync(category);
 
         await _itemTransferService.MoveCheckedShoppingListItemsToStokpileAsync();
-        Assert.Equal(past, Assert.Single(await _stokpileService.GetStokpileItemsAsync()).ExpirationDate);
+
+        var transferred = Assert.Single(await _stokpileService.GetStokpileItemsAsync());
+
+        Assert.Equal(DateTime.Today.AddDays(1), transferred.ExpirationDate);
     }
 
     [Fact]
     public async Task FailedSourceDeleteRollsBackDestinationInsert()
     {
         var milk = await AddShoppingListItemAsync("Milk");
+        await MarkAsCheckedAsync(milk); 
+
         using (var connection = new SQLite.SQLiteConnection(_databasePath))
             connection.Execute("CREATE TRIGGER IgnoreDelete BEFORE DELETE ON ShoppingListItems BEGIN SELECT RAISE(IGNORE); END");
 

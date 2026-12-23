@@ -1,4 +1,4 @@
-namespace StokedUp.Services;
+﻿namespace StokedUp.Services;
 
 public sealed record ShoppingListValidationResult(
     bool IsValid,
