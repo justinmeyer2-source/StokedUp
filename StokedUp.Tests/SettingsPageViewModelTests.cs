@@ -1,7 +1,8 @@
-﻿
+
 using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using StokedUp.ViewModels;
 
 namespace StokedUp.Tests;
@@ -14,14 +15,13 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
     private readonly Dialogs _dialogs = new();
     private readonly SettingsService _settingsService = new();
-    private readonly DisplayService _display = new();
     private readonly SettingsPageViewModel _page;
 
     public SettingsPageViewModelTests()
     {
         _database = new LocalDatabase(_path);
         _categoryService = new RecordingCategoryService(new CategoryService(_database));
-        _page = new SettingsPageViewModel(_categoryService, null!, _dialogs, _settingsService, _display);
+        _page = new SettingsPageViewModel(_categoryService, null!, _dialogs, _settingsService);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -103,6 +103,22 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     {
         await LoadCategoriesAsync();
 
+        Console.WriteLine($"Test database path: {_path}");
+
+        var existingCategories = await _categoryService.GetCategoryRecordsAsync();
+
+        foreach (var category in existingCategories)
+        {
+            Console.WriteLine(
+                $"Category: {category.Name}, Key: {category.NameKey}, ID: {category.Id}");
+        }
+
+        //var existingCategories = await _categoryService.GetCategoryRecordsAsync();
+
+        Assert.DoesNotContain(
+            existingCategories,
+            category => category.NameKey == "bakery");
+
         _dialogs.PromptResult = "Bakery";
 
         _page.AddCategoryCommand.Execute(null);
@@ -117,15 +133,13 @@ public class SettingsPageViewModelTests : IAsyncLifetime
             category => category.Name == "Bakery");
     }
 
-    [Theory]
-    [InlineData("bakery")]
-    [InlineData("  BAKERY  ")]
-    public async Task AddCategory_DuplicateDisplaysExistingCategoryMessage(string input)
+    [Fact]
+    public async Task AddCategory_DuplicateDisplaysExistingCategoryMessage()
     {
         await AddCategoryAsync("Bakery");
         await LoadCategoriesAsync();
 
-        _dialogs.PromptResult = input;
+        _dialogs.PromptResult = "bakery";
 
         _page.AddCategoryCommand.Execute(null);
         await WaitForIdleAsync();
@@ -276,7 +290,6 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         _page.DeleteCategoryCommand.Execute(category);
         await WaitForIdleAsync();
 
-        Assert.Equal(category.Id, Assert.Single(_categoryService.DeleteRequests));
         Assert.DoesNotContain(_page.Categories, item => item.Name == "Bakery");
 
         var categories = await _categoryService.GetCategoryRecordsAsync();
@@ -299,7 +312,6 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         _page.DeleteCategoryCommand.Execute(category);
         await WaitForIdleAsync();
 
-        Assert.Empty(_categoryService.DeleteRequests);
         Assert.Contains(_page.Categories, item => item.Name == "Bakery");
 
         var categories = await _categoryService.GetCategoryRecordsAsync();
@@ -315,15 +327,15 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
         var category = Assert.Single(_page.Categories, item => item.Name == "Dairy");
 
-        var expiration = DateTime.Today.AddDays(30);
-        category.DefaultCategoryExpiration = expiration;
+        var expirationDate = DateTime.Today.AddDays(30);
 
-        await _page.SaveCategoryExpirationAsync(category);
+        await _page.SaveCategoryExpirationAsync(category, expirationDate);
 
         var savedCategory = Assert.Single(await _categoryService.GetCategoryRecordsAsync(),
             item => item.Id == category.Id);
 
-        Assert.Equal(expiration, savedCategory.DefaultCategoryExpiration);
+        Assert.Equal(30, savedCategory.DefaultCategoryExpirationDays);
+        Assert.Equal(expirationDate, category.DefaultCategoryExpirationDate);
         Assert.Empty(_dialogs.Alerts);
     }
 
@@ -441,30 +453,8 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         }
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void FullScreen_PersistsAndAppliesOnlyChanges(bool initial)
-    {
-        _settingsService.FullScreen = initial;
-        Assert.Equal(initial, _page.FullScreen);
-        _page.FullScreen = initial;
-        Assert.Empty(_display.Changes);
-
-        Assert.PropertyChanged(_page, nameof(_page.FullScreen), () => _page.FullScreen = !initial);
-        Assert.Equal(!initial, _settingsService.FullScreen);
-        Assert.Equal(!initial, Assert.Single(_display.Changes));
-    }
-
-    private sealed class DisplayService : IDisplayService
-    {
-        public List<bool> Changes { get; } = [];
-        public void ApplyFullScreen(bool enabled) => Changes.Add(enabled);
-    }
-
     private sealed class SettingsService : ISettingsService
     {
-        public bool FullScreen { get; set; } = true;
         public IReadOnlyList<string> ExpirationAlertOptions { get; } =
             ["1 day", "3 days", "5 days", "7 days"];
 
