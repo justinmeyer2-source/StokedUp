@@ -1,6 +1,7 @@
 using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -132,7 +133,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
     {
         await ExecuteBusyAsync(async () =>
         {
-            await NavigationService.OpenShoppingListEditorAsync();
+            await NavigationService.PushAddEditShoppingListItemPageAsync();
         },
         "Unable to open Add Shopping List Item page."); //null value means item being added
     }
@@ -144,7 +145,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
         await ExecuteBusyAsync(async () =>
         {
-            await NavigationService.OpenShoppingListEditorAsync(itemViewModel.Item);
+            await NavigationService.PushAddEditShoppingListItemPageAsync(itemViewModel.Item);
         },
         "Unable to open Edit Shopping List Item page."); //existing value means item has data and is being edited
     }
