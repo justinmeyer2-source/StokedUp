@@ -1,4 +1,4 @@
-﻿using StokedUp.Data;
+using StokedUp.Data;
 using StokedUp.Models;
 
 namespace StokedUp.Services;

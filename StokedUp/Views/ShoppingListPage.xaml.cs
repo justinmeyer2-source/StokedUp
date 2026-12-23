@@ -5,15 +5,12 @@ namespace StokedUp.Views;
 public partial class ShoppingListPage : ContentPage
 {
     private readonly ShoppingListPageViewModel _viewModel;
-    private readonly Thickness _headerPadding;
 
     private ShoppingListItemViewModel? _activeMenuItem;
 
     public ShoppingListPage(ShoppingListPageViewModel viewModel)
     {
         InitializeComponent();
-
-        _headerPadding = ShoppingListHeader.Padding;
 
         NavigationPage.SetHasNavigationBar(this, false);
 
@@ -28,21 +25,13 @@ public partial class ShoppingListPage : ContentPage
     {
         base.OnSizeAllocated(width, height);
 
-        // Optional compact layout for very short landscape heights
-        bool useCompactLayout = width > height && height < 400;
+        bool useCompactLayout = width >= 480 && height < 400;
 
-        if (HeaderAddButton?.IsVisible == useCompactLayout)
+        if (HeaderAddButton.IsVisible == useCompactLayout)
             return;
 
-        if (HeaderAddButton != null)
-            HeaderAddButton.IsVisible = useCompactLayout;
-
-        if (FloatingAddButton != null)
-            FloatingAddButton.IsVisible = !useCompactLayout;
-
-        ShoppingListHeader.Padding = useCompactLayout
-            ? new Thickness(12, 2)
-            : _headerPadding;
+        HeaderAddButton.IsVisible = useCompactLayout;
+        FloatingAddButton.IsVisible = !useCompactLayout;
     }
 
     protected override async void OnAppearing()
