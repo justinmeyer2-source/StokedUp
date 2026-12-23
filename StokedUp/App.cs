@@ -6,15 +6,7 @@ namespace StokedUp
     {
         protected override Window CreateWindow(IActivationState? activationState)
         {
-            var navigation = new NavigationPage(stokpilePage);
-#if ANDROID
-            static void DismissKeyboard(object? sender, NavigationEventArgs args) =>
-                (Platform.CurrentActivity as Platforms.Android.MainActivity)?.DismissKeyboard();
-            navigation.Pushed += DismissKeyboard;
-            navigation.Popped += DismissKeyboard;
-            navigation.PoppedToRoot += DismissKeyboard;
-#endif
-            return new Window(navigation);
+            return new Window(new NavigationPage(stokpilePage));
         }
     }
 }
