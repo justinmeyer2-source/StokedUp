@@ -1,10 +1,11 @@
-﻿using StokedUp.ViewModels;
+using StokedUp.ViewModels;
 
 namespace StokedUp.Views;
 
 public partial class StokpilePage : ContentPage
 {
     private readonly StokpilePageViewModel _viewModel;
+    private readonly Thickness _headerPadding;
     private readonly Thickness _categoryPadding;
 
     private StokpileItemViewModel? _activeMenuItem;
@@ -12,6 +13,7 @@ public partial class StokpilePage : ContentPage
     public StokpilePage(StokpilePageViewModel viewModel)
     {
         InitializeComponent();
+        _headerPadding = StokpileHeader.Padding;
         _categoryPadding = CategoryStrip.Padding;
 
         NavigationPage.SetHasNavigationBar(this, false);
@@ -27,14 +29,14 @@ public partial class StokpilePage : ContentPage
     {
         base.OnSizeAllocated(width, height);
 
-        SearchBar.WidthRequest = Services.LayoutMetrics.For(width, height).Search;
-        bool useCompactLayout = width >= 480 && height < 400;
+        bool useCompactLayout = width > height && height < 400;
 
         if (HeaderAddButton.IsVisible == useCompactLayout)
             return;
 
         HeaderAddButton.IsVisible = useCompactLayout;
         FloatingAddButton.IsVisible = !useCompactLayout;
+        StokpileHeader.Padding = useCompactLayout ? new Thickness(12, 2) : _headerPadding;
         CategoryStrip.Padding = useCompactLayout ? new Thickness(12, 2) : _categoryPadding;
     }
 
