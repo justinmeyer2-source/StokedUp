@@ -2,39 +2,328 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:StokedUp.Controls"
+             xmlns:models="clr-namespace:StokedUp.Models"
              xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
              x:Class="StokedUp.Views.ExpirationAlertsPage"
-             x:DataType="viewmodels:MainPagesViewModel"
+             x:DataType="viewmodels:ExpirationAlertsPageViewModel"
              Title="Expiration Alerts"
+             BackgroundColor="White"
              NavigationPage.HasNavigationBar="False">
 
-    <Grid RowDefinitions="Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,*,Auto"
+          Padding="0"
+          RowSpacing="0">
 
         <!--HEADER-->
         <controls:AppHeader x:Name="ExpirationAlertsHeader"
                     Grid.Row="0"
                     Title="Expiration Alerts"
-                    TitleMargin="0,0,60,0">
+                    TitleMargin="0,0,10,0">
             <controls:AppHeader.TrailingContent>
                 <HorizontalStackLayout Spacing="8"
-            VerticalOptions="Center">
+                            VerticalOptions="Center">
+                    
+                    <Border x:Name="ReadAllButton"
+                            Stroke="Black"
+                            StrokeThickness="2"
+                            BackgroundColor="LightGrey"
+                            StrokeShape="RoundRectangle 30"
+                            Padding="{OnIdiom Phone='6,4', Tablet='10,6'}"
+                            VerticalOptions="Center"
+                            SemanticProperties.Description="Mark all items to as read">
 
-                    <!--Trailing content (unique) goes here-->
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ReadAllAlertsCommand}"/>
+                        </Border.GestureRecognizers>
 
+                        <Label Text="Read All"
+                               FontSize="{OnIdiom Phone=15, Tablet=17}"
+                               TextColor="#247531"
+                               FontAttributes="Bold"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center"
+                               HorizontalTextAlignment="Center"
+                               LineBreakMode="WordWrap"
+                               InputTransparent="True"/>
+                    </Border>
+                    
                 </HorizontalStackLayout>
             </controls:AppHeader.TrailingContent>
         </controls:AppHeader>
 
         
-        <!--Separator here-->
+        <!--Separator-->
+        <BoxView Grid.Row="1"
+         HeightRequest="1.5"
+         Color="Black"
+         HorizontalOptions="Fill"/>
 
         
         <!-- Page content -->
-        <ContentView Grid.Row="1"/>
+        <ScrollView Grid.Row="2"
+                    Padding="{OnIdiom Phone='12,8,12,12', Tablet='16,10,16,16'}">
+            <VerticalStackLayout Spacing="18">
+
+                <!-- ========== SECTION 1: Expires within X days ========== -->
+                <Border Stroke="Black"
+                        StrokeThickness="1.5"
+                        BackgroundColor="White"
+                        Padding="0">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="6"/>
+                    </Border.StrokeShape>
+
+                    <VerticalStackLayout Spacing="0">
+
+                        <!-- Header row -->
+                        <Grid Padding="{OnIdiom Phone='14,12', Tablet='18,14'}"
+                              ColumnDefinitions="*,Auto"
+                              ColumnSpacing="12"
+                              BackgroundColor="#F5F5F5">
+                            <Label Text="{Binding ApproachingSectionTitle}"
+                                   FontSize="{OnIdiom Phone=18, Tablet=20}"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center"
+                                   LineBreakMode="WordWrap"/>
+                            <Label Grid.Column="1"
+                                   Text="{Binding ApproachingCountText}"
+                                   FontSize="{OnIdiom Phone=14, Tablet=16}"
+                                   TextColor="#555"
+                                   VerticalOptions="Center"
+                                   HorizontalOptions="End"/>
+                        </Grid>
+
+                        <!-- Divider under header -->
+                        <BoxView HeightRequest="1"
+                                 Color="#CCCCCC"
+                                 HorizontalOptions="Fill"/>
+
+                        <!-- Empty state for approaching -->
+                        <Label Text="No items expiring soon"
+                               IsVisible="{Binding ShowApproachingEmpty}"
+                               FontSize="{OnIdiom Phone=15, Tablet=17}"
+                               TextColor="Gray"
+                               HorizontalOptions="Center"
+                               Margin="0,20,0,20"/>
+
+                        <!-- Approaching items list -->
+                        <CollectionView ItemsSource="{Binding ApproachingItems}"
+                                        SelectionMode="None"
+                                        IsVisible="{Binding HasApproachingItems}"
+                                        Margin="0,4,0,8">
+                            <CollectionView.ItemsLayout>
+                                <LinearItemsLayout Orientation="Vertical" ItemSpacing="8"/>
+                            </CollectionView.ItemsLayout>
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="viewmodels:ExpirationAlertItemViewModel">
+                                    <!-- Single alert card -->
+                                    <Border Stroke="Black"
+                                            StrokeThickness="1.5"
+                                            BackgroundColor="White"
+                                            Padding="12,10"
+                                            StrokeShape="RoundRectangle 6"
+                                            Margin="{OnIdiom Phone='10,0,10,0', Tablet='14,0,14,0'}">
+
+                                        <!-- Greyscale when read -->
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border"
+                                                         Binding="{Binding IsRead}"
+                                                         Value="True">
+                                                <Setter Property="Opacity" Value="0.55"/>
+                                                <Setter Property="BackgroundColor" Value="#F0F0F0"/>
+                                            </DataTrigger>
+                                        </Border.Triggers>
+
+                                        <Grid ColumnDefinitions="Auto,*,Auto"
+                                              ColumnSpacing="10"
+                                              RowDefinitions="Auto,Auto,Auto">
+
+                                            <!-- Checkbox (read toggle - cannot uncheck) -->
+                                            <CheckBox Grid.RowSpan="3"
+                                                      IsChecked="{Binding IsRead}"
+                                                      Color="#247531"
+                                                      VerticalOptions="Center"
+                                                      HorizontalOptions="Start"
+                                                      IsEnabled="{Binding IsRead, Converter={StaticResource InvertedBoolConverter}}"
+                                                      CheckedChanged="OnAlertItemCheckedChanged"/>
+
+                                            <!-- LEFT: Name / Category / Expiration -->
+                                            <VerticalStackLayout Grid.Column="1"
+                                                                 Spacing="1"
+                                                                 VerticalOptions="Start">
+                                                <Label Text="{Binding Item.Name}"
+                                                       FontSize="{OnIdiom Phone=17, Tablet=19}"
+                                                       FontAttributes="Bold"
+                                                       LineBreakMode="TailTruncation"
+                                                       MaxLines="1"/>
+                                                <Label Text="{Binding Item.Category}"
+                                                       FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                       TextColor="#555"
+                                                       LineBreakMode="TailTruncation"
+                                                       MaxLines="1"/>
+                                                <Label Text="{Binding FormattedExpirationDate}"
+                                                       FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                       TextColor="#333"/>
+                                            </VerticalStackLayout>
+
+                                            <!-- RIGHT: Quantity + Unit -->
+                                            <VerticalStackLayout Grid.Column="2"
+                                                                 HorizontalOptions="End"
+                                                                 VerticalOptions="Start"
+                                                                 Spacing="0">
+                                                <Label Text="{Binding Item.Quantity}"
+                                                       FontSize="{OnIdiom Phone=14, Tablet=16}"
+                                                       HorizontalTextAlignment="End"/>
+                                                <Label Text="{Binding Item.Unit}"
+                                                       FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                       TextColor="#555"
+                                                       HorizontalTextAlignment="End"/>
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!--SECTION 2: EXPIRED-->
+                <Border Stroke="Black"
+                        StrokeThickness="1.5"
+                        BackgroundColor="White"
+                        Padding="0">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="6"/>
+                    </Border.StrokeShape>
+
+                    <VerticalStackLayout Spacing="0">
+
+                        <!--Header row with warning indicator-->
+                        <Grid Padding="{OnIdiom Phone='14,12', Tablet='18,14'}"
+                              ColumnDefinitions="Auto,*,Auto"
+                              ColumnSpacing="8"
+                              BackgroundColor="#FFF0F0">
+                            <Label Text="!"
+                                   FontSize="{OnIdiom Phone=22, Tablet=26}"
+                                   FontAttributes="Bold"
+                                   TextColor="#B00020"
+                                   VerticalOptions="Center"/>
+                            <Label Grid.Column="1"
+                                   Text="Expired"
+                                   FontSize="{OnIdiom Phone=18, Tablet=20}"
+                                   FontAttributes="Bold"
+                                   TextColor="#B00020"
+                                   VerticalOptions="Center"/>
+                            <Label Grid.Column="2"
+                                   Text="{Binding ExpiredCountText}"
+                                   FontSize="{OnIdiom Phone=14, Tablet=16}"
+                                   TextColor="#555"
+                                   VerticalOptions="Center"
+                                   HorizontalOptions="End"/>
+                        </Grid>
+
+                        <!--Divider under header-->
+                        <BoxView HeightRequest="1"
+                                 Color="#CCCCCC"
+                                 HorizontalOptions="Fill"/>
+
+                        <!-- Empty state for expired -->
+                        <Label Text="No expired items"
+                               IsVisible="{Binding ShowExpiredEmpty}"
+                               FontSize="{OnIdiom Phone=15, Tablet=17}"
+                               TextColor="Gray"
+                               HorizontalOptions="Center"
+                               Margin="0,20,0,20"/>
+
+                        <!--EXPIRED ITEMS-->
+                        <CollectionView ItemsSource="{Binding ExpiredItems}"
+                                        SelectionMode="None"
+                                        IsVisible="{Binding HasExpiredItems}"
+                                        Margin="0,4,0,8">
+                            <CollectionView.ItemsLayout>
+                                <LinearItemsLayout Orientation="Vertical" ItemSpacing="8"/>
+                            </CollectionView.ItemsLayout>
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="viewmodels:ExpirationAlertItemViewModel">
+                                    <Border Stroke="Black"
+                                            StrokeThickness="1.5"
+                                            BackgroundColor="White"
+                                            Padding="12,10"
+                                            StrokeShape="RoundRectangle 6"
+                                            Margin="{OnIdiom Phone='10,0,10,0', Tablet='14,0,14,0'}">
+
+                                        <!--Greyscale when read-->
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border"
+                                                         Binding="{Binding IsRead}"
+                                                         Value="True">
+                                                <Setter Property="Opacity" Value="0.55"/>
+                                                <Setter Property="BackgroundColor" Value="#F0F0F0"/>
+                                            </DataTrigger>
+                                        </Border.Triggers>
+
+                                        <Grid ColumnDefinitions="Auto,*,Auto"
+                                              ColumnSpacing="10"
+                                              RowDefinitions="Auto,Auto,Auto">
+
+                                            <!--Checkbox (read toggle - cannot uncheck)-->
+                                            <CheckBox Grid.RowSpan="3"
+                                                      IsChecked="{Binding IsRead}"
+                                                      Color="DimGray"
+                                                      VerticalOptions="Center"
+                                                      HorizontalOptions="Start"
+                                                      IsEnabled="{Binding IsRead, Converter={StaticResource InvertedBoolConverter}}"
+                                                      CheckedChanged="OnAlertItemCheckedChanged"/>
+
+                                            <!--LEFT: Name / Category / Expiration-->
+                                            <VerticalStackLayout Grid.Column="1"
+                                                                 Spacing="1"
+                                                                 VerticalOptions="Start">
+                                                <Label Text="{Binding Item.Name}"
+                                                       FontSize="{OnIdiom Phone=17, Tablet=19}"
+                                                       FontAttributes="Bold"
+                                                       LineBreakMode="TailTruncation"
+                                                       MaxLines="1"/>
+                                                <Label Text="{Binding Item.Category}"
+                                                       FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                       TextColor="#555"
+                                                       LineBreakMode="TailTruncation"
+                                                       MaxLines="1"/>
+                                                <Label Text="{Binding FormattedExpirationDate}"
+                                                       FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                       TextColor="#B00020"/>
+                                            </VerticalStackLayout>
+
+                                            <!--RIGHT: Quantity + Unit-->
+                                            <VerticalStackLayout Grid.Column="2"
+                                                                 HorizontalOptions="End"
+                                                                 VerticalOptions="Start"
+                                                                 Spacing="0">
+                                                <Label Text="{Binding Item.Quantity}"
+                                                       FontSize="{OnIdiom Phone=14, Tablet=16}"
+                                                       HorizontalTextAlignment="End"/>
+                                                <Label Text="{Binding Item.Unit}"
+                                                       FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                       TextColor="#555"
+                                                       HorizontalTextAlignment="End"/>
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Bottom breathing room so last card isn't under the nav bar -->
+                <BoxView HeightRequest="{OnIdiom Phone=20, Tablet=30}"
+                         Color="Transparent"/>
+            </VerticalStackLayout>
+        </ScrollView>
 
         <!--BOTTOM NAV BAR-->
         <controls:NavigationBar
-            Grid.Row="2"
+            Grid.Row="3"
             SelectedTab="ExpirationAlerts"
             NavigateCommand="{Binding NavigateCommand}"/>
 

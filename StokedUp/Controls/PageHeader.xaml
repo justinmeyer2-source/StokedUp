@@ -25,6 +25,7 @@
                VerticalOptions="Center"
                LineBreakMode="WordWrap"
                MaxLines="2"
+               HorizontalTextAlignment="{Binding HeaderTextAlignment, Source={x:Reference Root}}"
                Margin="{Binding TitleMargin, Source={x:Reference Root}}"/>
 
         <!-- Top right content (page-specific) -->

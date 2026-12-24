@@ -38,6 +38,8 @@ public static class MauiProgram
         builder.Services.AddTransient<ShoppingListPageViewModel>();
         builder.Services.AddTransient<AddEditShoppingListItemPageViewModel>();
         builder.Services.AddTransient<SettingsPageViewModel>();
+        builder.Services.AddTransient<ExpirationAlertsPageViewModel>();
+        builder.Services.AddTransient<ExpirationAlertItemViewModel>();
         builder.Services.AddTransient<MainPagesViewModel>();
 
         //register Views
