@@ -2,27 +2,308 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:StokedUp.Controls"
+             xmlns:models="clr-namespace:StokedUp.Models"
              xmlns:viewmodels="clr-namespace:StokedUp.ViewModels"
              x:Class="StokedUp.Views.SettingsPage"
-             x:DataType="viewmodels:MainPagesViewModel"
+             x:DataType="viewmodels:SettingsPageViewModel"
              Title="Settings"
+             BackgroundColor="White"
              NavigationPage.HasNavigationBar="False">
 
-    <Grid RowDefinitions="Auto,*,Auto">
 
-        <Label Grid.Row="0"
-               Text="Settings"
-               FontSize="26"
-               FontAttributes="Bold"
-               TextColor="Black"
-               Margin="20,16"/>
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
 
-        <ContentView Grid.Row="1"/>
+        <!--HEADER-->
+        <controls:AppHeader x:Name="SettingsHeader"
+                            Grid.Row="0"
+                            Title="Settings"
+                            TitleMargin="0,0,60,0">
+            <controls:AppHeader.TrailingContent>
+                <HorizontalStackLayout Spacing="8"
+                    VerticalOptions="Center"/>
+            </controls:AppHeader.TrailingContent>
+        </controls:AppHeader>
 
-        <controls:NavigationBar
-            Grid.Row="2"
-            SelectedTab="Settings"
-            NavigateCommand="{Binding NavigateCommand}"/>
+
+        <!--Separator here-->
+        <BoxView Grid.Row="1"
+                 HeightRequest="1.5"
+                 Color="Black"
+                 HorizontalOptions="Fill"/>
+
+        <!--Page content-->
+        <ScrollView x:Name="CategoryScrollView"
+                    Grid.Row="2"
+                    Padding="0,8">
+            <VerticalStackLayout Spacing="0">
+
+                <!--Change expiration alert time preference-->
+                <Grid Padding="20,16"
+                          ColumnDefinitions="*,Auto"
+                          ColumnSpacing="16">
+                    <Label Text="Approaching Expiration&#x0a;Alert Time"
+                               TextColor="Black"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
+                               VerticalOptions="Center"
+                               LineBreakMode="WordWrap" />
+
+                    <Picker Grid.Column="1"
+                                Title="Select days"
+                                WidthRequest="120"
+                                HorizontalOptions="Center"
+                                HorizontalTextAlignment="Center"
+                                VerticalOptions="Fill"
+                                ItemsSource="{Binding ExpirationAlertOptions}"
+                                SelectedItem="{Binding SelectedExpirationAlertOption, Mode=TwoWay}"
+                                FontSize="{OnIdiom Phone=15, Tablet=17}" />
+                </Grid>
+
+                <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+
+                <Grid Padding="20,16" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <Label Text="Full screen" TextColor="Black" VerticalOptions="Center"
+                           FontSize="{OnIdiom Phone=16, Tablet=18}" />
+                    <Switch IsToggled="{Binding FullScreen, Mode=TwoWay}" Grid.Column="1"
+                            SemanticProperties.Description="Hide Android status and navigation bars" />
+                </Grid>
+                <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+
+                <!--Change app theme-->
+                <Grid Padding="20,16"
+                          ColumnDefinitions="*,Auto"
+                          ColumnSpacing="16">
+                    <Label Text="Screen Mode"
+                               TextColor="Black"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
+                               VerticalOptions="Center" />
+
+                    <Picker Grid.Column="1"
+                                Title="Select mode"
+                                TextColor="Black"
+                                WidthRequest="140"
+                                HorizontalOptions="Center"
+                                HorizontalTextAlignment="Center"
+                                VerticalOptions="Fill"
+                                ItemsSource="{Binding ThemeOptions}"
+                                SelectedItem="{Binding SelectedTheme}"
+                                FontSize="{OnIdiom Phone=15, Tablet=17}" />
+                </Grid>
+
+                <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+
+                <!--Manage Categories (tappable row to expand)-->
+                <Grid Padding="20,18"
+                          ColumnDefinitions="*,Auto"
+                          BackgroundColor="Transparent">
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ToggleCategoriesCommand}" />
+                    </Grid.GestureRecognizers>
+
+                    <Label Text="Manage Categories"
+                               TextColor="Black"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
+                               VerticalOptions="Center" />
+
+                    <Label Grid.Column="1"
+                               Text="▼"
+                               Margin="0,0,10,0"
+                               FontSize="{OnIdiom Phone=15, Tablet=17}"
+                               TextColor="Black"
+                               VerticalOptions="Center"
+                               HorizontalOptions="End">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label"
+                                         Binding="{Binding IsCategoriesExpanded}"
+                                         Value="True">
+                                <Setter Property="Text" Value="▲"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+                </Grid>
+
+                <VerticalStackLayout
+                        IsVisible="{Binding IsCategoriesExpanded}"
+                        Padding="20,0,20,16"
+                        Spacing="12">
+
+                    <!-- Category section heading and Add button -->
+                    <Grid ColumnDefinitions="*,Auto">
+
+                        <Label Text="Categories"
+                                   FontSize="{OnIdiom Phone=15, Tablet=17}"
+                                   FontAttributes="Bold"
+                                   TextColor="Black"
+                                   VerticalOptions="Center" />
+
+                        <Button Grid.Column="1"
+                                    Text="+ Add"
+                                    Command="{Binding AddCategoryCommand}"
+                                    FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                    Padding="12,6"
+                                    BackgroundColor="#007AFF"
+                                    TextColor="White" />
+                    </Grid>
+
+                    <!-- Category list -->
+                    <VerticalStackLayout
+                            BindableLayout.ItemsSource="{Binding Categories}"
+                            Spacing="8">
+
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:CategoryTable">
+
+                                <Border Padding="10,8"
+                                            StrokeThickness="1"
+                                            Stroke="#D0D0D0"
+                                            StrokeShape="RoundRectangle 10"
+                                            BackgroundColor="White">
+
+                                    <!-- Whole card receives the drop. -->
+                                    <Border.GestureRecognizers>
+                                        <DropGestureRecognizer
+                                            AllowDrop="True"
+                                            DragOver="OnCategoryDragOver"
+                                            Drop="OnCategoryDrop" />
+                                    </Border.GestureRecognizers>
+
+                                    <Grid ColumnDefinitions="Auto,*"
+                                          RowDefinitions="Auto,Auto">
+
+                                        <!-- Drag handle -->
+                                        <Label Grid.RowSpan="2"
+                                               Grid.Column="0"
+                                               Text="☰"
+                                               Margin="0,0,20,0"
+                                               FontSize="22"
+                                               TextColor="Gray"
+                                               VerticalOptions="Center"
+                                               VerticalTextAlignment="Center"
+                                               HorizontalOptions="Center">
+
+                                            <Label.GestureRecognizers>
+                                                <DragGestureRecognizer
+                                                        CanDrag="True"
+                                                        DragStarting="OnCategoryDragStarting" />
+                                            </Label.GestureRecognizers>
+
+                                        </Label>
+
+                                        <!-- Category Name -->
+                                        <Border Grid.Row="0"
+                                                Grid.Column="1"
+                                                Padding="10,5"
+                                                BackgroundColor="#F9FAFB"
+                                                StrokeThickness="1"
+                                                StrokeShape="RoundRectangle 6"
+                                                VerticalOptions="Center"
+                                                HorizontalOptions="Start">
+
+                                            <!--Inset shadow-->
+                                            <Border.Stroke>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                    <GradientStop Color="#B8BFC6" Offset="0.0" />
+                                                    <GradientStop Color="#E2E6EA" Offset="0.5" />
+                                                    <GradientStop Color="#E2E6EA" Offset="1.0" />
+                                                </LinearGradientBrush>
+                                            </Border.Stroke>
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer NumberOfTapsRequired="2"
+                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, 
+                                                                                Path=BindingContext.EditCategoryNameCommand}"
+                                                                      CommandParameter="{Binding .}" />
+                                            </Border.GestureRecognizers>
+                                            <Label Text="{Binding Name}"
+                                                   FontAttributes="Bold"
+                                                   FontSize="{OnIdiom Phone=15, Tablet=17}"
+                                                   TextColor="Black"
+                                                   VerticalOptions="Center" />
+                                        </Border>
+
+                                        <!-- Default category expiration setting -->
+                                        <VerticalStackLayout Grid.Row="1"
+                                                                 Grid.Column="1"
+                                                                 Margin="10,10,0,0"
+                                                                 Spacing="0">
+
+                                            <Label Text="Default Expiration Date:"
+                                                       FontSize="{OnIdiom Phone=12, Tablet=14}"
+                                                       TextColor="Black"
+                                                       Margin="0"/>
+
+                                            <!-- Category-specific expiration DatePicker -->
+                                            <DatePicker Date="{Binding DefaultCategoryExpirationDate, Mode=TwoWay}"
+                                                            MinimumDate="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                                          Path=BindingContext.MinimumDefaultCategoryExpiration}"
+                                                            DateSelected="OnCategoryExpirationDateSelected"
+                                                            FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                            Margin="0,-6,0,0"
+                                                            HorizontalOptions="Start" />
+
+                                        </VerticalStackLayout>
+
+                                        <!-- Delete category button -->
+                                        <Button Grid.RowSpan="2"
+                                                Grid.Column="2"
+                                                Text="Delete"
+                                                FontSize="{OnIdiom Phone=12, Tablet=14}"
+                                                Padding="10,5"
+                                                BackgroundColor="IndianRed"
+                                                TextColor="White"
+                                                VerticalOptions="Center"
+                                                HorizontalOptions="End"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                            Path=BindingContext.DeleteCategoryCommand}"
+                                                CommandParameter="{Binding .}" />
+
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+
+                <!--Toggle whether to send expiration notifications (only toggle for notifications outside app, alerts/items expired still appear in Expiration Alert page)-->
+                <Grid Padding="20,16"
+                          ColumnDefinitions="*,Auto"
+                          ColumnSpacing="16">
+                    <Label Text="Send Expiration&#x0a;Notifications"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
+                               TextColor="Black"
+                               VerticalOptions="Center"
+                               LineBreakMode="WordWrap" />
+
+                    <Switch Grid.Column="1"
+                                IsToggled="{Binding SendExpirationNotifications, Mode=TwoWay}"
+                                OnColor="#007AFF"
+                                VerticalOptions="Center"
+                                HorizontalOptions="End" />
+                </Grid>
+
+                <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+
+                <BoxView HeightRequest="{OnIdiom Phone=35, Tablet=55}"
+                             Color="Transparent"
+                             InputTransparent="True" />
+
+                <Label Text="Manage Categories functioning ONLY!&#x0a;&#x0a;Rest of features&#x0a;COMING SOON!"
+                           FontSize="{OnIdiom Phone=24, Tablet=26}"
+                           FontAttributes="Bold"
+                           HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center"
+                           VerticalOptions="Center"
+                           LineBreakMode="WordWrap"
+                           Padding="24,0"
+                           TextColor="Gray" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!--BOTTOM NAV BAR-->
+        <controls:NavigationBar Grid.Row="3"
+                                    SelectedTab="Settings"
+                                    NavigateCommand="{Binding NavigateCommand}"/>
 
     </Grid>
 </ContentPage>

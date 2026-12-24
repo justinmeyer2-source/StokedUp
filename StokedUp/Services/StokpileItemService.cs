@@ -3,55 +3,13 @@ using StokedUp.Models;
 
 namespace StokedUp.Services;
 
-public sealed record StokpileItemInput(
-    string Name,
-    string QuantityText,
-    string Unit,
-    string? Category,
-    DateTime ExpirationDate,
-    string Notes,
-    IReadOnlyCollection<string> AllowedCategories);
-
-// Identify the field responsible for a validation error.
-public enum StokpileValidationField
-{
-    None,
-    Name,
-    Quantity,
-    Unit,
-    Category,
-    ExpirationDate,
-    Notes
-}
-
-public sealed record StokpileValidationResult(
-    bool IsValid,
-    string ErrorMessage,
-    double ParsedQuantity,
-    StokpileValidationField ErrorField = StokpileValidationField.None)
-{
-    public static StokpileValidationResult Success(double quantity)
-        => new(true, string.Empty, quantity);
-
-    public static StokpileValidationResult Fail(
-        string errorMessage,
-        StokpileValidationField errorField = StokpileValidationField.None)
-        => new(false, errorMessage, 0, errorField);
-}
-
-public interface IStokpileItemService
-{
-    StokpileValidationResult Validate(StokpileItemInput input, DateTime? today = null);
-    Task<StokpileItemTable> AddStokpileItemAsync(StokpileItemInput input, double parsedQuantity);
-    Task<StokpileItemTable> UpdateStokpileItemAsync(StokpileItemTable existingItem, StokpileItemInput input, double parsedQuantity);
-}
 
 public class StokpileItemService : IStokpileItemService
 {
-    private readonly LocalDatabase _database;
+    private readonly ILocalDatabase _database;
 
 
-    public StokpileItemService(LocalDatabase database)
+    public StokpileItemService(ILocalDatabase database)
     {
         _database = database;
     }
@@ -112,6 +70,16 @@ public class StokpileItemService : IStokpileItemService
                 StokpileValidationField.Notes);
 
         return StokpileValidationResult.Success(quantity);
+    }
+
+    public Task<List<StokpileItemTable>> GetStokpileItemsAsync()
+    {
+        return _database.GetStokpileItemsAsync();
+    }
+
+    public Task DeleteStokpileItemAsync(int id)
+    {
+        return _database.DeleteStokpileItemAsync(id);
     }
 
     public async Task<StokpileItemTable> AddStokpileItemAsync(StokpileItemInput input, double parsedQuantity)

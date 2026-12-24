@@ -1,0 +1,36 @@
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="StokedUp.Controls.AppHeader"
+             x:Name="Root">
+
+    <Grid ColumnDefinitions="Auto,*,Auto"
+          Padding="{OnIdiom Phone='12,6,12,8', Tablet='20,10,20,12'}"
+          ColumnSpacing="{OnIdiom Phone=8, Tablet=16}"
+          VerticalOptions="Start">
+
+        <!-- Logo -->
+        <Image Source="stoked_up_logo.png"
+               HeightRequest="{OnIdiom Phone=70, Tablet=96}"
+               WidthRequest="{OnIdiom Phone=70, Tablet=96}"
+               Aspect="AspectFit"
+               VerticalOptions="Center"
+               HorizontalOptions="Start"/>
+
+        <!-- Page Title -->
+        <Label Grid.Column="1"
+               Text="{Binding Title, Source={x:Reference Root}}"
+               FontSize="{OnIdiom Phone=26, Tablet=34}"
+               FontAttributes="Bold"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               LineBreakMode="WordWrap"
+               MaxLines="2"
+               Margin="{Binding TitleMargin, Source={x:Reference Root}}"/>
+
+        <!-- Top right content (page-specific) -->
+        <ContentView Grid.Column="2"
+                     Content="{Binding TrailingContent, Source={x:Reference Root}}"
+                     VerticalOptions="Center"
+                     HorizontalOptions="End"/>
+    </Grid>
+</ContentView>

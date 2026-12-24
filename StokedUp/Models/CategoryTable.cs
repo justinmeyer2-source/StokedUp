@@ -1,4 +1,4 @@
-﻿using SQLite;
+using SQLite;
 
 namespace StokedUp.Models;
 
@@ -13,4 +13,13 @@ public class CategoryTable
 
     [NotNull, Unique]
     public string NameKey { get; set; } = string.Empty;
+
+    [NotNull]
+    public int DefaultCategoryExpirationDays { get; set; }
+
+    [Ignore]
+    public DateTime DefaultCategoryExpirationDate { get; set; } = DateTime.Today.AddDays(14);
+
+    [NotNull]
+    public int SortOrder { get; set; }
 }

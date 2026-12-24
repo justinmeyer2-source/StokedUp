@@ -1,4 +1,4 @@
-﻿using StokedUp.ViewModels;
+using StokedUp.ViewModels;
 
 namespace StokedUp.Views;
 
@@ -36,7 +36,6 @@ public partial class StokpilePage : ContentPage
 
         HeaderAddButton.IsVisible = useCompactLayout;
         FloatingAddButton.IsVisible = !useCompactLayout;
-        HeaderLogo.IsVisible = !useCompactLayout;
         StokpileHeader.Padding = useCompactLayout ? new Thickness(12, 2) : _headerPadding;
         CategoryStrip.Padding = useCompactLayout ? new Thickness(12, 2) : _categoryPadding;
     }
@@ -45,7 +44,7 @@ public partial class StokpilePage : ContentPage
     {
         base.OnAppearing();
         HideActionMenu();
-        await _viewModel.LoadItemsAsync();
+        await _viewModel.LoadStokpileItemsAsync();
     }
 
     protected override void OnDisappearing()

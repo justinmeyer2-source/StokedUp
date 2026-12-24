@@ -1,6 +1,7 @@
-﻿using StokedUp.Data;
+using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -8,10 +9,12 @@ namespace StokedUp.ViewModels;
 
 public class StokpilePageViewModel : MainPagesViewModel
 {
-    private readonly LocalDatabase _database;
+    private readonly IStokpileItemService _stokpileItemService;
+    private readonly ICategoryService _categoryService;
+    private readonly IItemTransferService _itemTransferService;
     private readonly IDialogService _dialogs;
 
-    // STOK-227, STOK-228, STOK-235:Retain all Stokpile items before filtering and sorting.
+    // STOK-227, STOK-228, STOK-235: Retain all Stokpile items before filtering and sorting.
     private readonly List<StokpileItemViewModel> _allStokpileItems = [];
 
     // STOK-226: Store the currently selected category.
@@ -114,10 +117,15 @@ public class StokpilePageViewModel : MainPagesViewModel
     public ICommand SearchCommand { get; }
 
     // Existing database service.
-    public StokpilePageViewModel(LocalDatabase database, INavigationService navigationService, IDialogService dialogs)
-        : base(navigationService)
+    public StokpilePageViewModel(IStokpileItemService stokpileItemService, ICategoryService categoryService,
+                                    IItemTransferService itemTransferService,
+                                    INavigationService navigationService,
+                                    IDialogService dialogs)
+                                    : base(navigationService)
     {
-        _database = database;
+        _stokpileItemService = stokpileItemService;
+        _categoryService = categoryService;
+        _itemTransferService = itemTransferService;
         _dialogs = dialogs;
 
         AddStokpileItemCommand = new Command(async () => await OpenAddStokpileItemPageAsync(),
@@ -131,7 +139,8 @@ public class StokpilePageViewModel : MainPagesViewModel
         DeleteStokpileItemCommand = new Command<StokpileItemViewModel>(async item => await DeleteStokpileItemAsync(item),
                                     item => !IsBusy && item != null);
 
-        RetryLoadCommand = new Command(async () => await LoadItemsAsync(), () => !IsBusy);
+        RetryLoadCommand = new Command(async () => await LoadStokpileItemsAsync(), () => !IsBusy);
+
         SearchCommand = new Command(() => ApplyFilterAndSort(), () => !IsBusy);
 
     }
@@ -148,15 +157,15 @@ public class StokpilePageViewModel : MainPagesViewModel
         if (NavigateCommand is Command navCmd) navCmd.ChangeCanExecute();
     }
 
-    public async Task LoadItemsAsync()
+    public async Task LoadStokpileItemsAsync()
     {
         if (IsBusy)
             return;
 
         await ExecuteBusyAsync(async () =>
         {
-            var categories = await _database.GetCategoriesAsync();
-            var items = await _database.GetStokpileItemsAsync();
+            var categories = await _categoryService.GetCategoryNamesAsync();
+            var items = await _stokpileItemService.GetStokpileItemsAsync();
 
             LoadCategories(categories);
 
@@ -188,17 +197,22 @@ public class StokpilePageViewModel : MainPagesViewModel
                 Categories.RemoveAt(i);
         }
 
-        //add categories that are not already displayed
-        foreach (var category in categoryNames)
-        {
-            if (!Categories.Any(existing => existing.Name == category))
-            {
-                Categories.Add(new CategoryFilter
+        // Rebuild the collection in the database's saved order.
+        var orderedCategories = categoryNames.Select(name => Categories.FirstOrDefault(
+                existing => existing.Name == name) ?? new CategoryFilter
                 {
-                    Name = category,
-                    IsSelected = category == _selectedCategory
-                });
-            }
+                    Name = name,
+                    IsSelected = name == _selectedCategory
+                })
+            .ToList();
+
+        Categories.Clear();
+
+        //add categories that are not already displayed
+        foreach (var category in orderedCategories)
+        {
+            category.IsSelected = category.Name == _selectedCategory;
+            Categories.Add(category);
         }
     }
 
@@ -292,7 +306,8 @@ public class StokpilePageViewModel : MainPagesViewModel
         "Unable to open Edit Stokpile Item page."); //existing value means item has data and is being edited
     }
 
-    private async Task DeleteStokpileItemAsync(StokpileItemViewModel? itemViewModel)
+    private async Task DeleteStokpileItemAsync(
+        StokpileItemViewModel? itemViewModel)
     {
         if (itemViewModel == null)
             return;
@@ -300,6 +315,7 @@ public class StokpilePageViewModel : MainPagesViewModel
         await ExecuteBusyAsync(
             async () =>
             {
+                // STOK-326: Identify the Stokpile item selected for deletion.
                 StokpileItemTable item = itemViewModel.Item;
 
                 // Confirm deletion.
@@ -312,18 +328,53 @@ public class StokpilePageViewModel : MainPagesViewModel
                 if (!confirm)
                     return;
 
-                //delete from database
-                await _database.DeleteStokpileItemAsync(item.Id);
+                // STOK-327: Ask whether to move the item to the Shopping List.
+                bool moveToShoppingList = await _dialogs.ConfirmAsync(
+                    "Move to Shopping List?",
+                    $"Would you like to add {item.Name} to your Shopping List before removing it from your Stokpile?",
+                    "Yes",
+                    "No");
 
-                // STOK-227, STOK-228, STOK-235: Keep the complete collection synchronized after deleting an item.
+                bool itemTransferred = false;
+
+                if (moveToShoppingList)
+                {
+                    // STOK-328, STOK-329, STOK-331:
+                    // Transfer the item without creating duplicates.
+                    itemTransferred = await _itemTransferService
+                        .MoveStokpileItemToShoppingListAsync(item.Id);
+                }
+                else
+                {
+                    // Delete without transferring.
+                    await _stokpileItemService.DeleteStokpileItemAsync(item.Id);
+                }
+
+                // STOK-227, STOK-228, STOK-235, STOK-332:
+                // Keep the complete collection synchronized.
                 _allStokpileItems.Remove(itemViewModel);
                 ApplyFilterAndSort();
 
-                await _dialogs.AlertAsync(
-                    "Deleted",
-                    "Grocery item removed from your Stokpile.");
+                if (moveToShoppingList && itemTransferred)
+                {
+                    await _dialogs.ShowSuccessAsync(
+                        $"{item.Name} was moved to your Shopping List.");
+                }
+                else if (moveToShoppingList)
+                {
+                    // STOK-331: Inform the user that the item already exists.
+                    await _dialogs.AlertAsync(
+                        "Item Already Exists",
+                        $"{item.Name} is already on your Shopping List. " +
+                        "The existing Shopping List item was kept, and the item was removed from your Stokpile.");
+                }
+                else
+                {
+                    // Display a temporary success notification.
+                    await _dialogs.ShowSuccessAsync(
+                        $"{item.Name} was removed from your Stokpile.");
+                }
             },
-            "Unable to delete grocery item.");
+            "Unable to delete or transfer grocery item.");
     }
-
 }

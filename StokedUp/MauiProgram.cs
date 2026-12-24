@@ -1,6 +1,7 @@
 using StokedUp.Constants;
 using StokedUp.Data;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using StokedUp.ViewModels;
 using StokedUp.Views;
 using System.Diagnostics;
@@ -18,20 +19,32 @@ public static class MauiProgram
         builder.Services.AddSingleton<INavigationService, NavigationService>();
         builder.Services.AddSingleton(_ => new LocalDatabase(AppDatabase.DatabasePath,
                                                                   AppDatabase.Flags));
+        builder.Services.AddSingleton<ILocalDatabase>(sp =>
+           sp.GetRequiredService<LocalDatabase>());
 
         //register UI services
         builder.Services.AddSingleton<IDialogService, MauiDialogService>();
-        builder.Services.AddTransient<IStokpileItemService, StokpileItemService>();
+        builder.Services.AddSingleton<IStokpileItemService, StokpileItemService>();
+        builder.Services.AddSingleton<IShoppingListItemService, ShoppingListItemService>();
+        builder.Services.AddSingleton<IItemTransferService, ItemTransferService>();
+        builder.Services.AddSingleton<IItemDuplicateService, ItemDuplicateService>();
+        builder.Services.AddSingleton<ICategoryService, CategoryService>();
+        builder.Services.AddSingleton<ISettingsService, SettingsService>();
+        //builder.Services.AddSingleton<IThemeService, ThemeService>();
 
         //register ViewModels
-        builder.Services.AddTransient<StokpilePageViewModel>();
+        builder.Services.AddSingleton<StokpilePageViewModel>();
         builder.Services.AddTransient<AddEditStokpileItemPageViewModel>();
+        builder.Services.AddTransient<ShoppingListPageViewModel>();
+        builder.Services.AddTransient<AddEditShoppingListItemPageViewModel>();
+        builder.Services.AddTransient<SettingsPageViewModel>();
         builder.Services.AddTransient<MainPagesViewModel>();
 
         //register Views
         builder.Services.AddTransient<StokpilePage>();
         builder.Services.AddTransient<AddEditStokpileItemPage>();
         builder.Services.AddTransient<ShoppingListPage>();
+        builder.Services.AddTransient<AddEditShoppingListItemPage>();
         builder.Services.AddTransient<ExpirationAlertsPage>();
         builder.Services.AddTransient<SettingsPage>();
 

@@ -7,6 +7,31 @@ namespace StokedUp.Tests;
 
 public class CategoryMigrationTests
 {
+    private const int ExpectedSchemaVersion = 9;
+
+    [Fact]
+    public async Task FailedMigrationReleasesFileAndAllowsRetry()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"stokedup-{Guid.NewGuid():N}.db3");
+        var database = new LocalDatabase(path);
+        try
+        {
+            // An incomplete v7 database cannot add SortOrder to the missing Categories table.
+            using (var broken = new SQLiteConnection(path))
+                broken.Execute("PRAGMA user_version = 7");
+
+            var error = await Assert.ThrowsAsync<SQLiteException>(() => database.GetCategoriesAsync());
+            Assert.Contains("Categories", error.Message);
+            File.Delete(path);
+            Assert.Contains("Dairy", await database.GetCategoriesAsync());
+        }
+        finally
+        {
+            await database.CloseAsync();
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public async Task LegacyItemsKeepTheirIdsAndResolveToSharedCategories()
     {
@@ -40,15 +65,16 @@ public class CategoryMigrationTests
             Assert.Equal(items[0].CategoryId, items[1].CategoryId);
             Assert.Equal(new DateTime(2030, 1, 2), items[0].ExpirationDate);
             Assert.Equal("Fresh", items[0].Notes);
-            Assert.Equal("Herbs", await database.AddCategoryAsync(" HERBS "));
-            Assert.Equal("Spices", await database.AddCategoryAsync(" Spices "));
+            var service = new CategoryService(database);
+            Assert.Equal("Herbs", (await service.AddCategoryAsync(" HERBS ")).Name);
+            Assert.Equal("Spices", (await service.AddCategoryAsync(" Spices ")).Name);
 
             await database.CloseAsync();
             Assert.Contains("Spices", await database.GetCategoriesAsync());
 
             using var inspector = new SQLiteConnection(path);
             inspector.Execute("PRAGMA foreign_keys = ON");
-            Assert.Equal(4, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(ExpectedSchemaVersion, inspector.ExecuteScalar<int>("PRAGMA user_version"));
             Assert.DoesNotContain(inspector.GetTableInfo("StokpileItems"), column => column.Name == "Category");
             Assert.Throws<SQLiteException>(() =>
                 inspector.Execute("DELETE FROM Categories WHERE Id = ?", items[0].CategoryId));
@@ -137,7 +163,7 @@ public class CategoryMigrationTests
             var categories = await database.GetCategoriesAsync();
             Assert.Equal("Épices", Assert.Single(categories, name => name.Equals("épices", StringComparison.OrdinalIgnoreCase)));
             Assert.Contains("Teas", categories);
-            Assert.Equal("Épices", await database.AddCategoryAsync("  épices  "));
+            Assert.Equal("Épices", (await new CategoryService(database).AddCategoryAsync("  épices  ")).Name);
 
             var items = (await database.GetStokpileItemsAsync()).OrderBy(item => item.Id).ToList();
             Assert.Equal(new[] { 7, 9 }, items.Select(item => item.Id));
@@ -165,7 +191,7 @@ public class CategoryMigrationTests
             Assert.Equal(hasDateAdded ? new[] { 7, 9 } : new[] { 9, 7 }, recentlyAdded.Select(item => item.Id));
 
             using var inspector = new SQLiteConnection(path);
-            Assert.Equal(4, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(ExpectedSchemaVersion, inspector.ExecuteScalar<int>("PRAGMA user_version"));
             Assert.DoesNotContain(inspector.GetTableInfo("Categories"), column => column.Name == "CategoryType");
             Assert.Equal(0, inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM pragma_foreign_key_check"));
         }
@@ -178,8 +204,15 @@ public class CategoryMigrationTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData(3)]
     [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
     public async Task PageTablesAreAvailableAfterInitialization(int? startingVersion)
     {
         var path = Path.Combine(Path.GetTempPath(), $"stokedup-{Guid.NewGuid():N}.db3");
@@ -202,6 +235,13 @@ public class CategoryMigrationTests
                 using var previous = new SQLiteConnection(path);
                 previous.Execute($"PRAGMA user_version = {version}");
 
+                if (version < 9)
+                    previous.Execute("ALTER TABLE Categories DROP COLUMN DefaultCategoryExpirationDays");
+                if (version < 8)
+                    previous.Execute("ALTER TABLE Categories DROP COLUMN SortOrder");
+                if (version < 7)
+                    previous.Execute("ALTER TABLE Categories DROP COLUMN DefaultCategoryExpiration");
+
                 if (version == 3)
                 {
                     previous.Execute("DROP TABLE ShoppingListItems");
@@ -211,11 +251,13 @@ public class CategoryMigrationTests
                 else
                 {
                     previous.Execute("""
-                        INSERT INTO ShoppingListItems (Id, Name, Quantity, CategoryId, IsChecked)
-                        SELECT 17, 'Eggs', 2, Id, 1 FROM Categories WHERE NameKey = 'DAIRY'
+                        INSERT INTO ShoppingListItems (Id, Name, Quantity, CategoryId, Notes, IsChecked)
+                        SELECT 17, 'Eggs', 2, Id, '', 1 FROM Categories WHERE NameKey = 'DAIRY'
                         """);
                     previous.Execute("UPDATE AppSettings SET SettingValue = 'false' WHERE SettingKey = ?",
                         AppSettingKeys.ExpirationAlertsEnabled);
+                    if (version < 5)
+                        previous.Execute("ALTER TABLE ShoppingListItems DROP COLUMN Notes");
                 }
             }
 
@@ -236,29 +278,73 @@ public class CategoryMigrationTests
             await database.GetCategoriesAsync();
 
             using var inspector = new SQLiteConnection(path);
-            Assert.Equal(4, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(ExpectedSchemaVersion, inspector.ExecuteScalar<int>("PRAGMA user_version"));
             Assert.Equal(0, inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM Notifications"));
-            Assert.Equal(startingVersion == 0 ? 1 : 0,
+            int expectedShoppingListCount =
+                startingVersion is null or 3 ? 0 : 1;
+
+            Assert.Equal(expectedShoppingListCount,
                 inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM ShoppingListItems"));
-            if (startingVersion == 0)
+
+            if (expectedShoppingListCount == 1)
             {
                 Assert.Equal(1, inspector.ExecuteScalar<int>("""
-                    SELECT COUNT(*) FROM ShoppingListItems AS item
-                    JOIN Categories AS category ON category.Id = item.CategoryId
-                    WHERE item.Id = 17 AND item.IsChecked = 1 AND category.Name = 'Dairy'
-                    """));
+                        SELECT COUNT(*)
+                        FROM ShoppingListItems AS item
+                        JOIN Categories AS category
+                            ON category.Id = item.CategoryId
+                        WHERE item.Id = 17
+                        AND item.Name = 'Eggs'
+                        AND item.IsChecked = 1
+                        AND category.Name = 'Dairy'
+                        """));
+
+                Assert.Equal("Eggs", inspector.ExecuteScalar<string>(
+                        "SELECT Name FROM ShoppingListItems WHERE Id = 17"));
+
+                Assert.Equal(1, inspector.ExecuteScalar<int>(
+                        "SELECT IsChecked FROM ShoppingListItems WHERE Id = 17"));
+
+                Assert.Equal("", inspector.ExecuteScalar<string>(
+                        "SELECT Notes FROM ShoppingListItems WHERE Id = 17"));
             }
 
+            // Verify the Shopping List category index exists.
             Assert.Equal(1, inspector.ExecuteScalar<int>("""
-                SELECT COUNT(*) FROM sqlite_master
-                WHERE type = 'index' AND name = 'IX_ShoppingListItems_CategoryId'
-                """));
+                    SELECT COUNT(*)
+                    FROM sqlite_master
+                    WHERE type = 'index'
+                    AND name = 'IX_ShoppingListItems_CategoryId'
+                    """));
+
+            // Verify default application settings exist.
             Assert.Equal(2, inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM AppSettings"));
-            Assert.Equal(startingVersion == 0 ? "false" : "true", inspector.ExecuteScalar<string>(
-                "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?", AppSettingKeys.ExpirationAlertsEnabled));
+
+            string expectedExpirationSetting =
+                startingVersion.HasValue && startingVersion != 3
+                    ? "false"
+                    : "true";
+
+            Assert.Equal(expectedExpirationSetting, inspector.ExecuteScalar<string>(
+                    "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",
+                    AppSettingKeys.ExpirationAlertsEnabled));
+
             Assert.Equal("5", inspector.ExecuteScalar<string>(
-                "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?", AppSettingKeys.ExpirationAlertDaysBefore));
-            Assert.Equal(0, inspector.ExecuteScalar<int>("SELECT COUNT(*) FROM pragma_foreign_key_check"));
+                    "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",
+                    AppSettingKeys.ExpirationAlertDaysBefore));
+
+            // Verify the Shopping List foreign key references Categories.
+            Assert.Equal(1, inspector.ExecuteScalar<int>("""
+                    SELECT COUNT(*)
+                    FROM pragma_foreign_key_list('ShoppingListItems')
+                    WHERE "table" = 'Categories'
+                    AND "from" = 'CategoryId'
+                    AND "to" = 'Id'
+                    """));
+
+            // Verify there are no foreign key violations.
+            Assert.Equal(0, inspector.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM pragma_foreign_key_check"));
         }
         finally
         {

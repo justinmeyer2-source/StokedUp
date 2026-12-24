@@ -35,6 +35,22 @@ public partial class NavigationBar : ContentView
         InitializeComponent();
 
         UpdateSelectedState(SelectedTab);
+        Loaded += OnNavigationBarLoaded;
+    }
+
+    private void OnNavigationBarLoaded(object? sender, EventArgs e)
+    {
+        UpdateSelectedState(SelectedTab ?? "Stokpile");
+    }
+
+    protected override void OnParentChanged()
+    {
+        base.OnParentChanged();
+
+        if (Parent != null)
+        {
+            UpdateSelectedState(SelectedTab ?? "Stokpile");
+        }
     }
 
     private static void OnSelectedTabChanged(BindableObject bindable, object oldValue, object newValue)

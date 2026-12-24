@@ -1,44 +1,47 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <IsPackable>false</IsPackable>
-  </PropertyGroup>
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="coverlet.collector" Version="10.1.1">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-	<PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
-    <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-  </ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="coverlet.collector" Version="10.1.1">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+		<PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
+		<PackageReference Include="xunit" Version="2.9.3" />
+		<PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+	</ItemGroup>
 
-  <ItemGroup>
-    <Using Include="Xunit" />
-  </ItemGroup>
+	<ItemGroup>
+		<Using Include="Xunit" />
+		<Using Include="Microsoft.Maui.Controls" />
+		<PackageReference Include="Microsoft.Maui.Controls.Core" Version="11.0.20" />
+		<Compile Include="../StokedUp/Services/Interfaces/*.cs" Link="Services/Interfaces/%(Filename).cs" />
+		<Compile Include="../StokedUp/Services/Contracts/*.cs" Link="Services/Contracts/%(Filename).cs" />
+		<Compile Include="../StokedUp/Services/*.cs"
+				 Exclude="../StokedUp/Services/MauiDialogService.cs;../StokedUp/Services/NavigationService.cs"
+					Link="Services/%(Filename).cs" />
+		<Compile Include="../StokedUp/ViewModels/BaseViewModel.cs;../StokedUp/ViewModels/MainPagesViewModel.cs;../StokedUp/ViewModels/ShoppingListPageViewModel.cs;../StokedUp/ViewModels/ShoppingListItemViewModel.cs;../StokedUp/ViewModels/AddEdit*PageViewModel.cs;../StokedUp/ViewModels/SettingsPageViewModel.cs" Link="ViewModels/%(Filename).cs" />
+	</ItemGroup>
 
-<!-- Independent testing -->
-<ItemGroup>
-    <Compile Include="../StokedUp/Services/StokpileFilterService.cs" Link="Services/StokpileFilterService.cs" />
-
-    <Compile Include="../StokedUp/Services/StokpileSortService.cs" Link="Services/StokpileSortService.cs" />
-	
-	<Compile Include="../StokedUp/Models/StokpileItemTable.cs" Link="Models/StokpileItemTable.cs" />
-
-	<Compile Include="../StokedUp/Models/CategoryTable.cs" Link="Models/CategoryTable.cs" />
-	
-	<Compile Include="../StokedUp/Data/LocalDatabase.cs" Link="Data/LocalDatabase.cs" />
-    <Compile Include="../StokedUp/Constants/AppKeySettings.cs" Link="Constants/AppKeySettings.cs" />
-	
-	<Compile Include="../StokedUp/Services/StokpileItemAddEditService.cs" Link="Services/StokpileItemAddEditService.cs" />
-</ItemGroup>
+	<!-- Independent testing -->
+	<ItemGroup>
+		<Compile Include="../StokedUp/Models/StokpileItemTable.cs" Link="Models/StokpileItemTable.cs" />
+		<Compile Include="../StokedUp/Models/ShoppingListItemTable.cs" Link="Models/ShoppingListItemTable.cs" />
+		<Compile Include="../StokedUp/Models/CategoryTable.cs" Link="Models/CategoryTable.cs" />
+		<Compile Include="../StokedUp/Data/ILocalDatabase.cs" Link="Data/ILocalDatabase.cs" />
+		<Compile Include="../StokedUp/Data/ILocalTransaction.cs" Link="Data/ILocalTransaction.cs" />
+		<Compile Include="../StokedUp/Data/LocalDatabase.cs" Link="Data/LocalDatabase.cs" />
+		<Compile Include="../StokedUp/Constants/AppKeySettings.cs" Link="Constants/AppKeySettings.cs" />
+	</ItemGroup>
 
 </Project>
