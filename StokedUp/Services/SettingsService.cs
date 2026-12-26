@@ -37,12 +37,6 @@ namespace StokedUp.Services
             }
         }
 
-        public bool FullScreen
-        {
-            get => Preferences.Default.Get(nameof(FullScreen), true);
-            set => Preferences.Default.Set(nameof(FullScreen), value);
-        }
-
         public bool SendExpirationNotifications
         {
             get => Preferences.Default.Get(SendExpirationNotificationsKey, DefaultSendExpirationNotifications);
