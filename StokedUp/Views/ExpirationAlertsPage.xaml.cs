@@ -5,7 +5,9 @@ namespace StokedUp.Views;
 
 public partial class ExpirationAlertsPage : ContentPage
 {
-    public ExpirationAlertsPage(MainPagesViewModel viewModel)
+    private readonly ExpirationAlertsPageViewModel _viewModel;
+
+    public ExpirationAlertsPage(ExpirationAlertsPageViewModel viewModel)
     {
         InitializeComponent();
         _viewModel = viewModel;

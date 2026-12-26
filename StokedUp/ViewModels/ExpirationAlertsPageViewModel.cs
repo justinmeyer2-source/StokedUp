@@ -41,5 +41,11 @@ namespace StokedUp.ViewModels
             /* ReadAllAlertsCommand = new Command(async () => await ReadAllAlertsAsync(),
                                     () => !IsBusy); */
         }
+
+        public void RefreshExpirationAlertSettings()
+        {
+            // TO DO: load threshold from settings, reload ApproachingItems / ExpiredItems, update titles & counts
+
+        }
     }
 }
