@@ -1,6 +1,7 @@
-﻿using StokedUp.Data;
+using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -8,7 +9,8 @@ namespace StokedUp.ViewModels;
 
 public class AddEditStokpileItemPageViewModel : BaseViewModel
 {
-    private readonly LocalDatabase _database;
+    private readonly IItemDuplicateService _duplicates;
+    private readonly ICategoryService _categoryService;
     private readonly INavigationService _navigationService;
     private readonly IStokpileItemService _itemService;
     private readonly IDialogService _dialogs;
@@ -24,10 +26,12 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
     public ICommand BackToCancelCommand { get; }
 
 
-    public AddEditStokpileItemPageViewModel(LocalDatabase database, INavigationService navigationService, IStokpileItemService stokpileItemService, IDialogService dialogs)
+    public AddEditStokpileItemPageViewModel(ICategoryService categoryService, INavigationService navigationService,
+        IStokpileItemService stokpileItemService, IDialogService dialogs, IItemDuplicateService duplicates)
     {
-        _database = database;
+        _categoryService = categoryService;
         _navigationService = navigationService;
+        _duplicates = duplicates;
         _itemService = stokpileItemService;
         _dialogs = dialogs;
 
@@ -167,7 +171,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
         try
         {
             CategoryOptions.Clear();
-            var categories = await _database.GetCategoriesAsync();
+            var categories = await _categoryService.GetCategoryNamesAsync();
 
             foreach (var category in categories)
                 CategoryOptions.Add(category);
@@ -194,12 +198,13 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
                 return;
             }
 
-            var category = await _database.AddCategoryAsync(name);
+            var (category, _) = await _categoryService.AddCategoryAsync(name);
 
             await LoadCategoriesAsync();
 
             Category = category;
-        }, "Could not add the category.");
+        },
+        "Could not add the category.");
     }
 
     private StokpileItemInput BuildInput() => new(
@@ -270,55 +275,48 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
 
         bool isAdding = _stokpileItemEdit == null;
 
-        // Detect when an existing item's name changes.
-        bool isNameChanged = !isAdding &&
-            !string.Equals(
-                _stokpileItemEdit!.Name.Trim(),
-                input.Name.Trim(),
-                StringComparison.OrdinalIgnoreCase);
-
         await ExecuteBusyAsync(async () =>
         {
-            if (isAdding || isNameChanged)
+            var matches = await _duplicates.FindMatchingStokpileItemsAsync(
+                input.Name, _stokpileItemEdit?.Name, excludedStokpileId: _stokpileItemEdit?.Id);
+
+            if (matches.Count > 0)
             {
-                // Check for matching Stokpile items
-                var matchingItems = await _itemService
-                .FindMatchingStokpileItemsAsync(input.Name);
-
-                // Exclude the item currently being edited.
-                matchingItems = matchingItems
-                    .Where(item => item.Id != _stokpileItemEdit?.Id)
-                    .ToList();
-
-                if (matchingItems.Count > 0)
-                {
-                    string action = isAdding ? "adding" : "updating";
-
-                    bool confirm = await _dialogs.ConfirmAsync(
+                string action = isAdding ? "adding" : "updating";
+                bool confirm = await _dialogs.ConfirmAsync(
                     "Duplicate Grocery Item",
-                    $"You may already have {matchingItems[0].Name} in your Stokpile. " +
-                    $"Would you like to continue {action} this item in your Shopping List?",
+                    $"You may already have {matches[0].Name} in your Stokpile. " +
+                    $"Would you like to continue {action} this item in your Stokpile?",
                     "Continue",
                     "Cancel");
 
-                    if (!confirm)
-                        return;
-                }
+                if (!confirm)
+                    return;
             }
 
             if (isAdding)
             {
-                await _itemService.AddStokpileItemAsync(input, validation.ParsedQuantity);
-                await _dialogs.AlertAsync("Success", "Item added to Stokpile!");
+                await _itemService.AddStokpileItemAsync(
+                    input, validation.ParsedQuantity);
             }
             else
             {
-                await _itemService.UpdateStokpileItemAsync(_stokpileItemEdit!, input, validation.ParsedQuantity);
-                await _dialogs.AlertAsync("Success", "Item updated!");
+                await _itemService.UpdateStokpileItemAsync(
+                    _stokpileItemEdit!, input, validation.ParsedQuantity);
             }
 
+            // Determine the appropriate success message.
+            string successMessage = isAdding
+                ? $"{input.Name} was added to Stokpile!"
+                : $"{input.Name} was updated!";
+
             ClearForm();
+
+            // Return to the Stokpile page.
             await _navigationService.PopAddEditStokpileItemPageAsync(this);
+
+            // Display the notification on the destination page.
+            await _dialogs.ShowSuccessAsync(successMessage);
         },
         isAdding
             ? "Unable to add Stokpile item."

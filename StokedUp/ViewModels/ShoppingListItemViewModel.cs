@@ -16,6 +16,7 @@ public class ShoppingListItemViewModel : BaseViewModel
         set => SetProperty(ref _isNotesExpanded, value);
     }
 
+    //STOK-404: Dropdown to view notes on each item
     public ICommand ToggleNotesCommand { get; }
 
     public ShoppingListItemViewModel(ShoppingListItemTable item)
@@ -28,6 +29,7 @@ public class ShoppingListItemViewModel : BaseViewModel
         });
     }
 
+    //STOK-260 & STOK-262: Detect when Shopping List item is checked off
     public bool IsChecked
     {
         get => Item.IsChecked;

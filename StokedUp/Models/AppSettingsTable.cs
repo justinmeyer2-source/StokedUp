@@ -11,5 +11,6 @@ public class AppSettingsTable
     [NotNull, Unique]
     public string SettingKey { get; set; } = string.Empty;
 
+    [NotNull]
     public string SettingValue { get; set; } = string.Empty;
 }

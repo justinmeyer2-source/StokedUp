@@ -1,7 +1,8 @@
-﻿using StokedUp.Constants;
+using StokedUp.Constants;
 using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -9,7 +10,7 @@ namespace StokedUp.ViewModels
 {
     public class SettingsPageViewModel : MainPagesViewModel
     {
-        private readonly LocalDatabase _database;
+        private readonly ICategoryService _categoryService;
         private readonly IDialogService _dialogs;
         private readonly ISettingsService _settingsService;
         private readonly IThemeService _themeService;
@@ -104,14 +105,14 @@ namespace StokedUp.ViewModels
         public ICommand DeleteCategoryCommand { get; }
         public ICommand EditCategoryNameCommand { get; }
 
-        public SettingsPageViewModel(LocalDatabase database,
+        public SettingsPageViewModel(ICategoryService categoryService,
                                      INavigationService navigationService,
                                      IDialogService dialogs,
                                      ISettingsService settingsService,
-                                     IThemeService themeService)
-                                    : base(navigationService)
+                                      IThemeService themeService)
+                                        : base(navigationService)
         {
-            _database = database;
+            _categoryService = categoryService;
             _dialogs = dialogs;
             _settingsService = settingsService;
             _themeService = themeService;
@@ -119,7 +120,7 @@ namespace StokedUp.ViewModels
             //Ensure defaults are written/readable immediately on first launch
             _expirationAlertDays = _settingsService.ExpirationAlertDays;
             _selectedExpirationAlertOption = _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
-            _selectedThemeOption = _themeService.CurrentTheme == AppThemeMode.Dark ? "Dark" : "Light";
+            _selectedThemeOption = _themeService.CurrentTheme == AppThemeMode.Dark ? "Dark" : "Light" : "System";
 
 
             //Commands
@@ -175,12 +176,16 @@ namespace StokedUp.ViewModels
         {
             await ExecuteBusyAsync(async () =>
             {
-                var categories = await _database.GetCategoryRecordsAsync();
+                var categories = await _categoryService.GetCategoryRecordsAsync();
 
                 Categories.Clear();
 
                 foreach (var category in categories)
+                {
+                    category.DefaultCategoryExpirationDate = 
+                        DateTime.Today.AddDays(category.DefaultCategoryExpirationDays);
                     Categories.Add(category);
+                }
             },
             "Unable to load categories.");
 
@@ -200,14 +205,24 @@ namespace StokedUp.ViewModels
                 if (string.IsNullOrWhiteSpace(name))
                     return;
 
-                await _database.AddCategoryAsync(name);
-
-                var categories = await _database.GetCategoryRecordsAsync();
+                var (categoryName, wasCreated) = await _categoryService.AddCategoryAsync(name);
+                var categories = await _categoryService.GetCategoryRecordsAsync();
 
                 Categories.Clear();
 
                 foreach (var category in categories)
+                {
+                    category.DefaultCategoryExpirationDate =
+                        DateTime.Today.AddDays(category.DefaultCategoryExpirationDays);
                     Categories.Add(category);
+                }
+
+                // Display a temporary success notification.
+                string message = wasCreated
+                    ? $"Category '{categoryName}' was added."
+                    : $"Category '{categoryName}' already exists.";
+
+                await _dialogs.ShowSuccessAsync(message);
             },
             "Unable to add category.");
         }
@@ -247,14 +262,18 @@ namespace StokedUp.ViewModels
 
                 try
                 {
-                    await _database.UpdateCategoryAsync(category);
+                    await _categoryService.UpdateCategoryAsync(category);
 
-                    var categories = await _database.GetCategoryRecordsAsync();
+                    var categories = await _categoryService.GetCategoryRecordsAsync();
 
                     Categories.Clear();
 
                     foreach (var updatedCategory in categories)
                         Categories.Add(updatedCategory);
+
+                    // Display a temporary success notification.
+                    await _dialogs.ShowSuccessAsync(
+                        $"Category '{originalName}' was renamed to '{name}'.");
                 }
                 catch
                 {
@@ -282,16 +301,9 @@ namespace StokedUp.ViewModels
                 if (!confirm)
                     return;
 
-                await _database.DeleteCategoryAsync(category.Id);
+                bool deleted = await _categoryService.DeleteCategoryAsync(category.Id);
 
-                var stokpileItems = await _database.GetStokpileItemsAsync();
-                var shoppingListItems = await _database.GetShoppingListItemsAsync();
-
-                bool isInUse =
-                    stokpileItems.Any(item => item.CategoryId == category.Id) ||
-                    shoppingListItems.Any(item => item.CategoryId == category.Id);
-
-                if (isInUse)
+                if (!deleted)
                 {
                     await _dialogs.AlertAsync(
                         "Cannot Delete Category",
@@ -301,31 +313,69 @@ namespace StokedUp.ViewModels
 
                 Categories.Remove(category);
 
-                await _dialogs.AlertAsync(
-                    "Deleted",
-                    $"{category.Name} was deleted.");
+                // Display a temporary success notification.
+                await _dialogs.ShowSuccessAsync(
+                    $"Category '{category.Name}' was deleted.");
             },
             "Unable to delete category.");
         }
 
         // STOK-419: Save a category's updated default expiration date to SQLite.
-        public async Task SaveCategoryExpirationAsync(CategoryTable? category)
+        public async Task SaveCategoryExpirationAsync(CategoryTable? category, DateTime selectedDate)
         {
             if (category == null)
                 return;
 
             await ExecuteBusyAsync(async () =>
             {
-                await _database.UpdateCategoryAsync(category);
+                DateTime expirationDate = selectedDate.Date;
+
+                if (expirationDate < DateTime.Today)
+                    throw new ArgumentOutOfRangeException(
+                        nameof(selectedDate),
+                        "Default expiration date cannot be in the past.");
+
+                int previousDays = category.DefaultCategoryExpirationDays;
+                DateTime previousDate = DateTime.Today.AddDays(previousDays);
+
+                // Calculate the new number of days from today's date.
+                int newDays = (expirationDate - DateTime.Today).Days;
+
+                try
+                {
+                    category.DefaultCategoryExpirationDays = newDays;
+
+                    await _categoryService.UpdateCategoryAsync(category);
+
+                    category.DefaultCategoryExpirationDate = expirationDate;
+                }
+                catch
+                {
+                    category.DefaultCategoryExpirationDays = previousDays;
+                    category.DefaultCategoryExpirationDate = previousDate;
+
+                    throw;
+                }
             },
             "Unable to save category settings.");
+        }
+
+        public void RefreshCategoryExpirationDates()
+        {
+            foreach (var category in Categories)
+            {
+                category.DefaultCategoryExpirationDate =
+                    DateTime.Today.AddDays(category.DefaultCategoryExpirationDays);
+            }
+
+            OnPropertyChanged(nameof(MinimumDefaultCategoryExpiration));
         }
 
         // STOK-421: Reorder categories using drag and drop
         public async Task ReorderCategoryAsync(int draggedCategoryId, int newIndex)
         {
             var draggedCategory = Categories.FirstOrDefault(category => category.Id == draggedCategoryId);
-           
+
             if (draggedCategory == null)
                 return;
 
@@ -340,7 +390,7 @@ namespace StokedUp.ViewModels
 
                 try
                 {
-                    await _database.UpdateCategoryOrderAsync(Categories.ToList());
+                    await _categoryService.UpdateCategoryOrderAsync(Categories.ToList());
                 }
                 catch
                 {
@@ -356,7 +406,7 @@ namespace StokedUp.ViewModels
         {
             await ExecuteBusyAsync(async () =>
             {
-                await _database.UpdateCategoryOrderAsync(
+                await _categoryService.UpdateCategoryOrderAsync(
                     Categories.ToList());
             },
             "Unable to rearrange categories.");

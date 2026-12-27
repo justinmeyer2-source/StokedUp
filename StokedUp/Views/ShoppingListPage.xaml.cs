@@ -49,7 +49,7 @@ public partial class ShoppingListPage : ContentPage
     {
         base.OnAppearing();
         HideActionMenu();
-        await _viewModel.LoadItemsAsync();
+        await _viewModel.LoadShoppingListItemsAsync();
     }
 
     protected override void OnDisappearing()

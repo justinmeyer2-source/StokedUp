@@ -3,57 +3,13 @@ using StokedUp.Models;
 
 namespace StokedUp.Services;
 
-public sealed record ShoppingListItemInput(
-    string Name,
-    string QuantityText,
-    string Unit,
-    string? Category,
-    string Notes,
-    IReadOnlyCollection<string> AllowedCategories);
-
-// Identify the field responsible for a validation error.
-public enum ShoppingListValidationField
-{
-    None,
-    Name,
-    Quantity,
-    Unit,
-    Category,
-    Notes
-}
-
-public sealed record ShoppingListValidationResult(
-    bool IsValid,
-    string ErrorMessage,
-    double ParsedQuantity,
-    ShoppingListValidationField ErrorField = ShoppingListValidationField.None)
-{
-    public static ShoppingListValidationResult Success(double quantity)
-        => new(true, string.Empty, quantity);
-
-    public static ShoppingListValidationResult Fail(
-        string errorMessage,
-        ShoppingListValidationField errorField = ShoppingListValidationField.None)
-        => new(false, errorMessage, 0, errorField);
-}
-
-public interface IShoppingListItemService
-{
-    ShoppingListValidationResult Validate(ShoppingListItemInput input);
-
-    // STOK-270 and STOK-271: Retrieve matching Stokpile items.
-    Task<List<StokpileItemTable>> FindMatchingStokpileItemsAsync(string name);
-
-    Task<ShoppingListItemTable> AddShoppingListItemAsync(ShoppingListItemInput input, double parsedQuantity);
-    Task<ShoppingListItemTable> UpdateShoppingListItemAsync(ShoppingListItemTable existingItem, ShoppingListItemInput input, double parsedQuantity);
-}
 
 public class ShoppingListItemService : IShoppingListItemService
 {
-    private readonly LocalDatabase _database;
+    private readonly ILocalDatabase _database;
 
 
-    public ShoppingListItemService(LocalDatabase database)
+    public ShoppingListItemService(ILocalDatabase database)
     {
         _database = database;
     }
@@ -110,12 +66,6 @@ public class ShoppingListItemService : IShoppingListItemService
         return ShoppingListValidationResult.Success(quantity);
     }
 
-    // STOK-270 and STOK-271: Check for matching grocery items in Stokpile.
-    public async Task<List<StokpileItemTable>> FindMatchingStokpileItemsAsync(string name)
-    {
-        return await _database.FindMatchingStokpileItemsAsync(name);
-    }
-
     //STOK-172: Add Grocery Items to Shopping List
     public async Task<ShoppingListItemTable> AddShoppingListItemAsync(ShoppingListItemInput input, double parsedQuantity)
     {
@@ -151,4 +101,19 @@ public class ShoppingListItemService : IShoppingListItemService
         Category = input.Category!,
         Notes = input.Notes.Trim()
     };
+
+    public Task<List<ShoppingListItemTable>> GetShoppingListItemsAsync()
+    {
+        return _database.GetShoppingListItemsAsync();
+    }
+
+    public Task UpdateShoppingListItemCheckedStatusAsync(ShoppingListItemTable item)
+    {
+        return _database.UpdateShoppingListItemAsync(item);
+    }
+
+    public Task DeleteShoppingListItemAsync(int id)
+    {
+        return _database.DeleteShoppingListItemAsync(id);
+    }
 }

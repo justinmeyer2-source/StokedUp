@@ -1,6 +1,7 @@
 
 using StokedUp.Data;
 using StokedUp.Models;
+using StokedUp.Services;
 using Xunit;
 
 namespace StokedUp.Tests;
@@ -9,6 +10,10 @@ public class StokpileItemTransferTests : IAsyncLifetime
 {
     private readonly string _databasePath;
     private readonly LocalDatabase _database;
+    private readonly StokpileItemService _stokpileService;
+    private readonly ShoppingListItemService _shoppingListService;
+    private readonly ItemTransferService _itemTransferService;
+    private readonly CategoryService _categoryService;
 
     public StokpileItemTransferTests()
     {
@@ -17,6 +22,10 @@ public class StokpileItemTransferTests : IAsyncLifetime
             $"{Guid.NewGuid()}.db3");
 
         _database = new LocalDatabase(_databasePath);
+        _stokpileService = new StokpileItemService(_database);
+        _shoppingListService = new ShoppingListItemService(_database);
+        _itemTransferService = new ItemTransferService(_database);
+        _categoryService = new CategoryService(_database);
     }
 
     public Task InitializeAsync()
@@ -38,69 +47,115 @@ public class StokpileItemTransferTests : IAsyncLifetime
     private async Task<StokpileItemTable> AddStokpileItemAsync(
         string name = "Milk")
     {
-        var item = new StokpileItemTable
-        {
-            Name = name,
-            Quantity = 2,
-            Unit = "Gallons",
-            Category = "Dairy",
-            Notes = "Lactose-free",
-            ExpirationDate = DateTime.Today.AddDays(7)
-        };
+        var input = new StokpileItemInput(
+            Name: name,
+            QuantityText: "2",
+            Unit: "Gallons",
+            Category: "Dairy",
+            ExpirationDate: DateTime.Today.AddDays(7),
+            Notes: "Lactose-free",
+            AllowedCategories: await _categoryService.GetCategoryNamesAsync());
 
-        await _database.AddStokpileItemAsync(item);
+        var validation = _stokpileService.Validate(input);
 
-        return item;
+        Assert.True(validation.IsValid);
+
+        return await _stokpileService.AddStokpileItemAsync(input, validation.ParsedQuantity);
     }
 
     // Helper method to create an existing Shopping List item.
     private async Task<ShoppingListItemTable> AddShoppingListItemAsync(
         string name)
     {
-        var item = new ShoppingListItemTable
-        {
-            Name = name,
-            Quantity = 1,
-            Unit = "Gallons",
-            Category = "Dairy",
-            Notes = "Existing item",
-            IsChecked = true
-        };
+        var input = new ShoppingListItemInput(
+            Name: name,
+            QuantityText: "1",
+            Unit: "Gallons",
+            Category: "Dairy",
+            Notes: "Existing item",
+            AllowedCategories: await _categoryService.GetCategoryNamesAsync());
 
-        await _database.AddShoppingListItemAsync(item);
+        var validation = _shoppingListService.Validate(input);
 
-        return item;
+        Assert.True(validation.IsValid);
+
+        return await _shoppingListService.AddShoppingListItemAsync(input, validation.ParsedQuantity);
+    }
+
+    private async Task MarkAsCheckedAsync(ShoppingListItemTable item)
+    {
+        item.IsChecked = true;
+        await _shoppingListService.UpdateShoppingListItemCheckedStatusAsync(item);
+    }
+
+    [Fact]
+    public async Task AddShoppingListItem_NewItem_IsUnchecked()
+    {
+        var item = await AddShoppingListItemAsync("Milk");
+
+        Assert.False(item.IsChecked);
+
+        var savedItem = Assert.Single(
+            await _shoppingListService.GetShoppingListItemsAsync());
+
+        Assert.False(savedItem.IsChecked);
     }
 
     [Fact]
     public async Task MoveCheckedShoppingListItems_MovesOnlyCheckedItemsAndPreservesTheirDetails()
     {
         var milk = await AddShoppingListItemAsync("Milk");
-        var chicken = new ShoppingListItemTable
-        {
-            Name = "Chicken",
-            Quantity = 1.5,
-            Unit = "Pounds",
-            Category = "Meat",
-            Notes = "Boneless",
-            IsChecked = true
-        };
-        await _database.AddShoppingListItemAsync(chicken);
-        var uncheckedItem = new ShoppingListItemTable { Name = "Oats", Category = "Grain" };
-        await _database.AddShoppingListItemAsync(uncheckedItem);
+        await MarkAsCheckedAsync(milk);
+
+        var chicken = await AddShoppingListItemAsync("Chicken");
+        chicken.Quantity = 1.5;
+        chicken.Unit = "Pounds";
+        chicken.Notes = "Boneless";
+
+        await _shoppingListService.UpdateShoppingListItemAsync(
+            chicken,
+            new ShoppingListItemInput(
+                Name: chicken.Name,
+                QuantityText: "1.5",
+                Unit: "Pounds",
+                Category: chicken.Category,
+                Notes: "Boneless",
+                AllowedCategories: await _categoryService.GetCategoryNamesAsync()), 1.5);
+
+        await MarkAsCheckedAsync(chicken);
+
+        var uncheckedInput = new ShoppingListItemInput(
+            Name: "Oats",
+            QuantityText: "1",
+            Unit: "Count",
+            Category: "Grain",
+            Notes: "",
+            AllowedCategories: await _categoryService.GetCategoryNamesAsync());
+
+        var uncheckedItem = await _shoppingListService.AddShoppingListItemAsync(uncheckedInput, 1);
 
         var earliestTransferDate = DateTime.Today;
-        var transferredIds = await _database.MoveCheckedShoppingListItemsToStokpileAsync();
+
+        var transferredIds = await _itemTransferService.MoveCheckedShoppingListItemsToStokpileAsync();
+
         var latestTransferDate = DateTime.Today;
 
-        Assert.Equal(new[] { milk.Id, chicken.Id }, transferredIds.OrderBy(id => id).ToArray());
-        Assert.Equal(uncheckedItem.Id, Assert.Single(await _database.GetShoppingListItemsAsync()).Id);
-        Assert.Collection((await _database.GetStokpileItemsAsync()).OrderBy(item => item.Name),
-            item => AssertTransferredItem(chicken, item, 3, earliestTransferDate, latestTransferDate),
-            item => AssertTransferredItem(milk, item, 7, earliestTransferDate, latestTransferDate));
+        Assert.Equal(new[] { milk.Id, chicken.Id }.OrderBy(id => id).ToArray(),
+            transferredIds.OrderBy(id => id).ToArray());
 
-        Assert.Empty(await _database.MoveCheckedShoppingListItemsToStokpileAsync());
-        Assert.Equal(2, (await _database.GetStokpileItemsAsync()).Count);
+        Assert.Equal(uncheckedItem.Id,
+            Assert.Single(await _shoppingListService.GetShoppingListItemsAsync()).Id);
+
+        Assert.Collection(
+            (await _stokpileService.GetStokpileItemsAsync()).OrderBy(item => item.Name),
+                item => AssertTransferredItem(
+                    chicken, item, 7, earliestTransferDate, latestTransferDate),
+                item => AssertTransferredItem(
+                    milk, item, 7, earliestTransferDate, latestTransferDate));
+
+        Assert.Empty(await _itemTransferService.MoveCheckedShoppingListItemsToStokpileAsync());
+
+        Assert.Equal(2, (await _stokpileService.GetStokpileItemsAsync()).Count);
     }
 
     [Fact]
@@ -108,6 +163,9 @@ public class StokpileItemTransferTests : IAsyncLifetime
     {
         var first = await AddShoppingListItemAsync("Milk");
         var second = await AddShoppingListItemAsync("Cheese");
+
+        await MarkAsCheckedAsync(first);  
+        await MarkAsCheckedAsync(second); 
 
         using (var connection = new SQLite.SQLiteConnection(_databasePath))
         {
@@ -122,13 +180,247 @@ public class StokpileItemTransferTests : IAsyncLifetime
         }
 
         var exception = await Assert.ThrowsAsync<SQLite.SQLiteException>(
-            () => _database.MoveCheckedShoppingListItemsToStokpileAsync());
+            () => _itemTransferService.MoveCheckedShoppingListItemsToStokpileAsync());
         Assert.Contains("Forced failure on second insert", exception.Message);
 
-        Assert.Empty(await _database.GetStokpileItemsAsync());
-        var remaining = (await _database.GetShoppingListItemsAsync()).OrderBy(item => item.Id).ToList();
+        Assert.Empty(await _stokpileService.GetStokpileItemsAsync());
+        var remaining = (await _shoppingListService.GetShoppingListItemsAsync()).OrderBy(item => item.Id).ToList();
         Assert.Equal(new[] { first.Id, second.Id }, remaining.Select(item => item.Id).ToArray());
         Assert.All(remaining, item => Assert.True(item.IsChecked));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NoCheckedRowsLeaveBothTablesUnchanged(bool hasUncheckedItem)
+    {
+        var existing = await AddStokpileItemAsync();
+
+        if (hasUncheckedItem)
+        {
+            var input = new ShoppingListItemInput(
+               Name: "Oats",
+               QuantityText: "1",
+               Unit: "Count",
+               Category: "Grain",
+               Notes: "",
+               AllowedCategories: await _categoryService.GetCategoryNamesAsync());
+
+            var validation = _shoppingListService.Validate(input);
+            Assert.True(validation.IsValid);
+
+            await _shoppingListService.AddShoppingListItemAsync(
+                input,
+                validation.ParsedQuantity);
+        }
+
+        Assert.Empty(await _itemTransferService.MoveCheckedShoppingListItemsToStokpileAsync());
+
+        Assert.Equal(existing.Id, Assert.Single(await _stokpileService.GetStokpileItemsAsync()).Id);
+
+        Assert.Equal(hasUncheckedItem ? 1 : 0,
+            (await _shoppingListService.GetShoppingListItemsAsync()).Count);
+    }
+
+    [Fact]
+    public async Task AllCheckedRowsPersistAfterReopeningWithConfiguredCategoryExpirationDays()
+    {
+        var existing = await AddStokpileItemAsync();
+        await _categoryService.AddCategoryAsync("Bulk");
+        var category = Assert.Single(await _categoryService.GetCategoryRecordsAsync(), c => c.Name == "Bulk");
+        category.DefaultCategoryExpirationDays = 43;
+        await _categoryService.UpdateCategoryAsync(category);
+
+        var oatsInput = new ShoppingListItemInput(
+             Name: "Oats",
+             QuantityText: "0.75",
+             Unit: "kg",
+             Category: "Bulk",
+             Notes: "",
+             AllowedCategories: await _categoryService.GetCategoryNamesAsync());
+
+        var oatsValidation = _shoppingListService.Validate(oatsInput);
+        Assert.True(oatsValidation.IsValid);
+
+        var oatsItem = await _shoppingListService.AddShoppingListItemAsync(
+            oatsInput, oatsValidation.ParsedQuantity);
+
+        oatsItem.IsChecked = true;
+        await _shoppingListService.UpdateShoppingListItemCheckedStatusAsync(oatsItem);
+
+        var cream = await AddShoppingListItemAsync("Cream");
+        await MarkAsCheckedAsync(cream);
+
+        Assert.Equal(2,
+            (await _itemTransferService.MoveCheckedShoppingListItemsToStokpileAsync()).Count);
+
+        await _database.CloseAsync();
+
+        Assert.Empty(await _shoppingListService.GetShoppingListItemsAsync());
+
+        var items = await _stokpileService.GetStokpileItemsAsync();
+
+        Assert.Equal(3, items.Count);
+        Assert.Equal(existing.Name, Assert.Single(items, i => i.Id == existing.Id).Name);
+
+        var oats = Assert.Single(items, i => i.Name == "Oats");
+
+        Assert.Equal(DateTime.Today.AddDays(43), oats.ExpirationDate);
+        Assert.Equal(0.75, oats.Quantity);
+        Assert.Equal("kg", oats.Unit);
+        Assert.Equal("", oats.Notes);
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    public async Task ManagedCategoriesKeepTheirIdentityAndExpirationThroughUpgradeAndTransfer(int version)
+    {
+        await _categoryService.AddCategoryAsync("Bulk");
+        var categories = await _categoryService.GetCategoryRecordsAsync();
+        var bulk = Assert.Single(categories, c => c.Name == "Bulk");
+        var dairy = Assert.Single(categories, c => c.Name == "Dairy");
+
+        bulk.DefaultCategoryExpirationDays = 47;
+        await _categoryService.UpdateCategoryAsync(bulk);
+
+        var riceInput = new ShoppingListItemInput(
+            Name: "Rice",
+            QuantityText: "1",
+            Unit: "Count",
+            Category: "Bulk",
+            Notes: "",
+            AllowedCategories: await _categoryService.GetCategoryNamesAsync());
+
+        var riceValidation = _shoppingListService.Validate(riceInput);
+        Assert.True(riceValidation.IsValid);
+
+        var rice = await _shoppingListService.AddShoppingListItemAsync(
+            riceInput, riceValidation.ParsedQuantity);
+
+        rice.IsChecked = true;
+        await _shoppingListService.UpdateShoppingListItemCheckedStatusAsync(rice);
+
+        var milk = await AddShoppingListItemAsync("Milk");
+        await MarkAsCheckedAsync(milk);
+
+        await _database.CloseAsync();
+
+        using (var previous = new SQLite.SQLiteConnection(_databasePath))
+        {
+            previous.Execute("ALTER TABLE Categories DROP COLUMN DefaultCategoryExpirationDays");
+
+            if (version >= 7)
+            {
+                foreach (var category in categories)
+                {
+                    DateTime configuredDate = DateTime.Today.AddDays(
+                        category.DefaultCategoryExpirationDays);
+
+                    previous.Execute(
+                        """
+                        UPDATE Categories
+                        SET DefaultCategoryExpiration = ?
+                        WHERE Id = ?
+                        """, configuredDate.Ticks, category.Id);
+                }
+            }
+            else
+            {
+                previous.Execute(
+                    "ALTER TABLE Categories DROP COLUMN DefaultCategoryExpiration");
+            }
+
+            if (version < 8)
+            {
+                previous.Execute("ALTER TABLE Categories DROP COLUMN SortOrder");
+            }
+
+            previous.Execute($"PRAGMA user_version = {version}");
+        }
+
+        var upgraded = await _categoryService.GetCategoryRecordsAsync();
+
+        var managed = Assert.Single(upgraded, c => c.Id == bulk.Id);
+
+        if (version == 6)
+        {
+            Assert.Equal(14, managed.DefaultCategoryExpirationDays);
+        }
+        else
+        {
+            Assert.Equal(47, managed.DefaultCategoryExpirationDays);
+        }
+
+        managed.Name = "Dry goods";
+        managed.DefaultCategoryExpirationDays = 32;
+
+        await _categoryService.UpdateCategoryAsync(managed);
+
+        upgraded.Remove(managed);
+        upgraded.Insert(0, managed);
+
+        await _categoryService.UpdateCategoryOrderAsync(upgraded);
+
+        await _database.CloseAsync();
+
+        Assert.Equal(2, (await _itemTransferService.MoveCheckedShoppingListItemsToStokpileAsync()).Count);
+
+        var inventory = await _stokpileService.GetStokpileItemsAsync();
+
+        var transferredRice = Assert.Single(inventory, item => item.Name == "Rice");
+
+        Assert.Equal(bulk.Id, transferredRice.CategoryId);
+        Assert.Equal("Dry goods", transferredRice.Category);
+        Assert.Equal(DateTime.Today.AddDays(32), transferredRice.ExpirationDate);
+
+        var transferredMilk = Assert.Single(inventory, item => item.Name == "Milk");
+
+        Assert.Equal(dairy.Id, transferredMilk.CategoryId);
+
+        Assert.Equal(
+            DateTime.Today.AddDays(dairy.DefaultCategoryExpirationDays),
+            transferredMilk.ExpirationDate);
+
+        Assert.Equal(upgraded.Select(c => c.Id),
+            (await _categoryService.GetCategoryRecordsAsync()).Select(c => c.Id));
+
+        Assert.Empty(await _shoppingListService.GetShoppingListItemsAsync());
+    }
+
+    [Fact]
+    public async Task TransferUsesConfiguredCategoryExpirationDays()
+    {
+        var milk = await AddShoppingListItemAsync("Milk");
+        await MarkAsCheckedAsync(milk); 
+
+        var category = Assert.Single(
+            await _categoryService.GetCategoryRecordsAsync(),
+            c => c.Id == milk.CategoryId);
+
+        category.DefaultCategoryExpirationDays = 1;
+        await _categoryService.UpdateCategoryAsync(category);
+
+        await _itemTransferService.MoveCheckedShoppingListItemsToStokpileAsync();
+
+        var transferred = Assert.Single(await _stokpileService.GetStokpileItemsAsync());
+
+        Assert.Equal(DateTime.Today.AddDays(1), transferred.ExpirationDate);
+    }
+
+    [Fact]
+    public async Task FailedSourceDeleteRollsBackDestinationInsert()
+    {
+        var milk = await AddShoppingListItemAsync("Milk");
+        await MarkAsCheckedAsync(milk); 
+
+        using (var connection = new SQLite.SQLiteConnection(_databasePath))
+            connection.Execute("CREATE TRIGGER IgnoreDelete BEFORE DELETE ON ShoppingListItems BEGIN SELECT RAISE(IGNORE); END");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _itemTransferService.MoveCheckedShoppingListItemsToStokpileAsync());
+        Assert.Empty(await _stokpileService.GetStokpileItemsAsync());
+        Assert.Equal(milk.Id, Assert.Single(await _shoppingListService.GetShoppingListItemsAsync()).Id);
     }
 
     private static void AssertTransferredItem(
@@ -148,17 +440,29 @@ public class StokpileItemTransferTests : IAsyncLifetime
             earliestTransferDate.AddDays(expirationDays), latestTransferDate.AddDays(expirationDays));
     }
 
+    [Fact]
+    public async Task IgnoredShoppingListInsert_PreservesStokpileItem()
+    {
+        var item = await AddStokpileItemAsync();
+        using (var connection = new SQLite.SQLiteConnection(_databasePath))
+            connection.Execute("CREATE TRIGGER IgnoreInsert BEFORE INSERT ON ShoppingListItems BEGIN SELECT RAISE(IGNORE); END");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _itemTransferService.MoveStokpileItemToShoppingListAsync(item.Id));
+
+        Assert.Equal(item.Id, Assert.Single(await _stokpileService.GetStokpileItemsAsync()).Id);
+        Assert.Empty(await _shoppingListService.GetShoppingListItemsAsync());
+    }
+
     // STOK-330: Verify successful transfer.
     [Fact]
     public async Task MoveStokpileItem_ValidItem_TransfersSuccessfully()
     {
         var item = await AddStokpileItemAsync();
 
-        bool result = await _database
-            .MoveStokpileItemToShoppingListAsync(item.Id);
+        bool result = await _itemTransferService.MoveStokpileItemToShoppingListAsync(item.Id);
 
-        var shoppingList = await _database
-            .GetShoppingListItemsAsync();
+        var shoppingList = await _shoppingListService.GetShoppingListItemsAsync();
 
         Assert.True(result);
         Assert.Single(shoppingList);
@@ -171,10 +475,9 @@ public class StokpileItemTransferTests : IAsyncLifetime
     {
         var item = await AddStokpileItemAsync();
 
-        await _database
-            .MoveStokpileItemToShoppingListAsync(item.Id);
+        await _itemTransferService.MoveStokpileItemToShoppingListAsync(item.Id);
 
-        var stokpile = await _database.GetStokpileItemsAsync();
+        var stokpile = await _stokpileService.GetStokpileItemsAsync();
 
         Assert.Empty(stokpile);
     }
@@ -185,11 +488,9 @@ public class StokpileItemTransferTests : IAsyncLifetime
     {
         var item = await AddStokpileItemAsync();
 
-        await _database
-            .MoveStokpileItemToShoppingListAsync(item.Id);
+        await _itemTransferService.MoveStokpileItemToShoppingListAsync(item.Id);
 
-        var shoppingList = await _database
-            .GetShoppingListItemsAsync();
+        var shoppingList = await _shoppingListService.GetShoppingListItemsAsync();
 
         var transferredItem = Assert.Single(shoppingList);
 
@@ -207,11 +508,9 @@ public class StokpileItemTransferTests : IAsyncLifetime
     {
         var item = await AddStokpileItemAsync();
 
-        await _database
-            .MoveStokpileItemToShoppingListAsync(item.Id);
+        await _itemTransferService.MoveStokpileItemToShoppingListAsync(item.Id);
 
-        var shoppingList = await _database
-            .GetShoppingListItemsAsync();
+        var shoppingList = await _shoppingListService.GetShoppingListItemsAsync();
 
         var transferredItem = Assert.Single(shoppingList);
 
@@ -233,11 +532,9 @@ public class StokpileItemTransferTests : IAsyncLifetime
 
         await AddShoppingListItemAsync(existingName);
 
-        bool result = await _database
-            .MoveStokpileItemToShoppingListAsync(item.Id);
+        bool result = await _itemTransferService.MoveStokpileItemToShoppingListAsync(item.Id);
 
-        var shoppingList = await _database
-            .GetShoppingListItemsAsync();
+        var shoppingList = await _shoppingListService.GetShoppingListItemsAsync();
 
         Assert.False(result);
         Assert.Single(shoppingList);
@@ -251,10 +548,9 @@ public class StokpileItemTransferTests : IAsyncLifetime
 
         await AddShoppingListItemAsync("Milk");
 
-        await _database
-            .MoveStokpileItemToShoppingListAsync(item.Id);
+        await _itemTransferService.MoveStokpileItemToShoppingListAsync(item.Id);
 
-        var stokpile = await _database.GetStokpileItemsAsync();
+        var stokpile = await _stokpileService.GetStokpileItemsAsync();
 
         Assert.Empty(stokpile);
     }
@@ -272,11 +568,9 @@ public class StokpileItemTransferTests : IAsyncLifetime
 
         await AddShoppingListItemAsync(existingName);
 
-        bool result = await _database
-            .MoveStokpileItemToShoppingListAsync(item.Id);
+        bool result = await _itemTransferService.MoveStokpileItemToShoppingListAsync(item.Id);
 
-        var shoppingList = await _database
-            .GetShoppingListItemsAsync();
+        var shoppingList = await _shoppingListService.GetShoppingListItemsAsync();
 
         Assert.True(result);
         Assert.Equal(2, shoppingList.Count);
@@ -290,11 +584,9 @@ public class StokpileItemTransferTests : IAsyncLifetime
 
         var existingItem = await AddShoppingListItemAsync("Milk");
 
-        await _database
-            .MoveStokpileItemToShoppingListAsync(item.Id);
+        await _itemTransferService.MoveStokpileItemToShoppingListAsync(item.Id);
 
-        var shoppingList = await _database
-            .GetShoppingListItemsAsync();
+        var shoppingList = await _shoppingListService.GetShoppingListItemsAsync();
 
         var remainingItem = Assert.Single(shoppingList);
 
@@ -314,12 +606,11 @@ public class StokpileItemTransferTests : IAsyncLifetime
         var item = await AddStokpileItemAsync();
 
         await Assert.ThrowsAsync<KeyNotFoundException>(
-            () => _database.MoveStokpileItemToShoppingListAsync(-1));
+            () => _itemTransferService.MoveStokpileItemToShoppingListAsync(-1));
 
-        var stokpile = await _database.GetStokpileItemsAsync();
+        var stokpile = await _stokpileService.GetStokpileItemsAsync();
 
-        var shoppingList = await _database
-            .GetShoppingListItemsAsync();
+        var shoppingList = await _shoppingListService.GetShoppingListItemsAsync();
 
         Assert.Equal(item.Id, Assert.Single(stokpile).Id);
         Assert.Empty(shoppingList);
@@ -332,10 +623,9 @@ public class StokpileItemTransferTests : IAsyncLifetime
         var milk = await AddStokpileItemAsync("Milk");
         var cheese = await AddStokpileItemAsync("Cheese");
 
-        await _database
-            .MoveStokpileItemToShoppingListAsync(milk.Id);
+        await _itemTransferService.MoveStokpileItemToShoppingListAsync(milk.Id);
 
-        var stokpile = await _database.GetStokpileItemsAsync();
+        var stokpile = await _stokpileService.GetStokpileItemsAsync();
 
         Assert.Equal(cheese.Id, Assert.Single(stokpile).Id);
     }
