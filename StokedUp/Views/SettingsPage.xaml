@@ -186,7 +186,7 @@
                                         <Border Grid.Row="0"
                                                 Grid.Column="1"
                                                 Padding="10,5"
-                                                BackgroundColor="#F9FAFB"
+                                                BackgroundColor="{DynamicResource InsetBackground}"
                                                 StrokeThickness="1"
                                                 StrokeShape="RoundRectangle 6"
                                                 VerticalOptions="Center"
@@ -195,9 +195,9 @@
                                             <!--Inset shadow-->
                                             <Border.Stroke>
                                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#B8BFC6" Offset="0.0" />
-                                                    <GradientStop Color="#E2E6EA" Offset="0.5" />
-                                                    <GradientStop Color="#E2E6EA" Offset="1.0" />
+                                                    <GradientStop Color="{DynamicResource Gradient1}" Offset="0.0" />
+                                                    <GradientStop Color="{DynamicResource Gradient2}" Offset="0.5" />
+                                                    <GradientStop Color="{DynamicResource Gradient2}" Offset="1.0" />
                                                 </LinearGradientBrush>
                                             </Border.Stroke>
                                             <Border.GestureRecognizers>

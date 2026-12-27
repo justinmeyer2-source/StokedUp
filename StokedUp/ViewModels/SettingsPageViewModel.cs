@@ -77,7 +77,7 @@ namespace StokedUp.ViewModels
         }
 
         //Theme options
-        public IReadOnlyList<string> ThemeOptions { get; } = ["Light", "Dark"];
+        public IReadOnlyList<string> ThemeOptions { get; } = ["Light", "Dark", "System"];
 
         private string _selectedThemeOption;
         public string SelectedThemeOption
@@ -120,7 +120,7 @@ namespace StokedUp.ViewModels
             //Ensure defaults are written/readable immediately on first launch
             _expirationAlertDays = _settingsService.ExpirationAlertDays;
             _selectedExpirationAlertOption = _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
-            _selectedThemeOption = _themeService.CurrentTheme == AppThemeMode.Dark ? "Dark" : "Light" : "System";
+            _selectedThemeOption = _themeService.CurrentTheme == AppThemeMode.Dark ? "Dark" : "Light";
 
 
             //Commands

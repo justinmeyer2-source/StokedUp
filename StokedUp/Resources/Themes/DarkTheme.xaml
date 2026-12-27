@@ -6,6 +6,7 @@
     <!-- Backgrounds -->
     <Color x:Key="PageBackground">#0f1a12</Color>
     <Color x:Key="CardBackground">#0b0f0c</Color>
+    <Color x:Key="CardHolderBackground">#152315</Color>
     <Color x:Key="SecondaryBackground">#1c2a1f</Color>
     <Color x:Key="NavBarBackground">#0f1a12</Color>
     <Color x:Key="TextBackground">#1e3a24</Color>
@@ -34,5 +35,14 @@
     <!-- Misc -->
     <Color x:Key="CheckBoxColor">#66bb6a</Color>
     <SolidColorBrush x:Key="ShadowBrush" Color="#000000"/>
+    <Color x:Key="Gradient1">#394047</Color>
+    <Color x:Key="Gradient2">#15191e</Color>
+    <Color x:Key="InsetBackground">#040506</Color>
+
+    <!-- Images -->
+    <Color x:Key="UnreadIconTint">#80d084</Color>
+    <Color x:Key="ReadIconTint">#6b6b70</Color>
+    <x:String x:Key="UnreadAlertIcon">unread_alert_button.svg</x:String>
+    <x:String x:Key="ReadAlertIcon">read_alert_button.svg</x:String>
 
 </ResourceDictionary>
