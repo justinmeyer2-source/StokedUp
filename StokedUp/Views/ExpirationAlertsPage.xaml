@@ -140,13 +140,21 @@
 
                                             <!-- Checkbox (read toggle - cannot uncheck) -->
                                             <CheckBox Grid.RowSpan="3"
-                                                      IsChecked="{Binding IsRead}"
-                                                      Color="#247531"
+                                                      IsChecked="{Binding IsRead, Mode=OneWay}"
+                                                      Color="#555"
                                                       VerticalOptions="Center"
                                                       HorizontalOptions="Start"
-                                                      CheckedChanged="OnAlertItemCheckedChanged"/>
+                                                      CheckedChanged="OnAlertItemCheckedChanged">
+                                                <CheckBox.Triggers>
+                                                    <DataTrigger TargetType="CheckBox"
+                                                                 Binding="{Binding IsRead}"
+                                                                 Value="True">
+                                                        <Setter Property="IsEnabled" Value="False"/>
+                                                    </DataTrigger>
+                                                </CheckBox.Triggers>
+                                                </CheckBox>
 
-                                            <!-- LEFT: Name / Category / Expiration -->
+                                                <!-- LEFT: Name / Category / Expiration -->
                                             <VerticalStackLayout Grid.Column="1"
                                                                  Spacing="1"
                                                                  VerticalOptions="Start">
@@ -267,11 +275,19 @@
 
                                             <!--Checkbox (read toggle - cannot uncheck)-->
                                             <CheckBox Grid.RowSpan="3"
-                                                      IsChecked="{Binding IsRead}"
+                                                      IsChecked="{Binding IsRead, Mode=OneWay}"
                                                       Color="DimGray"
                                                       VerticalOptions="Center"
                                                       HorizontalOptions="Start"
-                                                      CheckedChanged="OnAlertItemCheckedChanged"/>
+                                                      CheckedChanged="OnAlertItemCheckedChanged">
+                                                <CheckBox.Triggers>
+                                                    <DataTrigger TargetType="CheckBox"
+                                                                 Binding="{Binding IsRead}"
+                                                                 Value="True">
+                                                        <Setter Property="IsEnabled" Value="False"/>
+                                                    </DataTrigger>
+                                                </CheckBox.Triggers>
+                                            </CheckBox>
 
                                             <!--LEFT: Name / Category / Expiration-->
                                             <VerticalStackLayout Grid.Column="1"

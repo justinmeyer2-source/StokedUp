@@ -1,4 +1,3 @@
-using AndroidX.Lifecycle;
 using StokedUp.ViewModels;
 
 namespace StokedUp.Views;
@@ -22,12 +21,22 @@ public partial class ExpirationAlertsPage : ContentPage
 
     private void OnAlertItemCheckedChanged(object? sender, CheckedChangedEventArgs e)
     {
-        if (!e.Value) return;   //only react upon item being checked
-
-        if (sender is CheckBox cb && cb.BindingContext is ExpirationAlertItemViewModel vm)
+        if (sender is not CheckBox cb ||
+        cb.BindingContext is not ExpirationAlertItemViewModel vm)
         {
-            //Call whatever method/command marks it as permanently read
-            //vm.MarkAsReadCommand?.Execute(null);
+            return;
         }
+
+        //Already read item: keeps UI checked and ignore any more user interaction
+        if (vm.IsRead)
+        {
+            if (!cb.IsChecked)
+                cb.IsChecked = true;
+            return;
+        }
+
+        //Newly checked: also persists mark read
+        if (e.Value)
+            vm.MarkAsReadCommand?.Execute(null);
     }
 }
