@@ -139,22 +139,24 @@
                                               RowDefinitions="Auto,Auto,Auto">
 
                                             <!-- Checkbox (read toggle - cannot uncheck) -->
-                                            <CheckBox Grid.RowSpan="3"
-                                                      IsChecked="{Binding IsRead, Mode=OneWay}"
-                                                      Color="#555"
-                                                      VerticalOptions="Center"
-                                                      HorizontalOptions="Start"
-                                                      CheckedChanged="OnAlertItemCheckedChanged">
-                                                <CheckBox.Triggers>
-                                                    <DataTrigger TargetType="CheckBox"
+                                            <ImageButton Grid.RowSpan="3" 
+                                                         BackgroundColor="Transparent"
+                                                         VerticalOptions="Center"
+                                                         HorizontalOptions="Start"
+                                                         Source="{DynamicResource UnreadAlertIcon}"
+                                                         Clicked="OnAlertItemMarkReadClicked">
+                                                <ImageButton.Triggers>
+                                                    <DataTrigger TargetType="ImageButton"
                                                                  Binding="{Binding IsRead}"
                                                                  Value="True">
-                                                        <Setter Property="IsEnabled" Value="False"/>
+                                                        <Setter Property="Source" Value="{DynamicResource ReadAlertIcon}" />
+                                                        <Setter Property="IsEnabled" Value="False" />
+                                                        <Setter Property="Opacity" Value="0.65" />
                                                     </DataTrigger>
-                                                </CheckBox.Triggers>
-                                                </CheckBox>
+                                                </ImageButton.Triggers>
+                                            </ImageButton>
 
-                                                <!-- LEFT: Name / Category / Expiration -->
+                                            <!-- LEFT: Name / Category / Expiration -->
                                             <VerticalStackLayout Grid.Column="1"
                                                                  Spacing="1"
                                                                  VerticalOptions="Start">
@@ -174,18 +176,18 @@
                                             </VerticalStackLayout>
 
                                             <!-- RIGHT: Quantity + Unit -->
-                                            <VerticalStackLayout Grid.Column="2"
+                                            <HorizontalStackLayout Grid.Column="2"
                                                                  HorizontalOptions="End"
                                                                  VerticalOptions="Start"
-                                                                 Spacing="0">
+                                                                 Spacing="4">
                                                 <Label Text="{Binding Item.Quantity}"
                                                        FontSize="{OnIdiom Phone=14, Tablet=16}"
-                                                       HorizontalTextAlignment="End"/>
+                                                       VerticalOptions="Center"/>
                                                 <Label Text="{Binding Item.Unit}"
                                                        FontSize="{OnIdiom Phone=13, Tablet=15}"
                                                        TextColor="#555"
-                                                       HorizontalTextAlignment="End"/>
-                                            </VerticalStackLayout>
+                                                       VerticalOptions="Center"/>
+                                            </HorizontalStackLayout>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -274,20 +276,22 @@
                                               RowDefinitions="Auto,Auto,Auto">
 
                                             <!--Checkbox (read toggle - cannot uncheck)-->
-                                            <CheckBox Grid.RowSpan="3"
-                                                      IsChecked="{Binding IsRead, Mode=OneWay}"
-                                                      Color="DimGray"
-                                                      VerticalOptions="Center"
-                                                      HorizontalOptions="Start"
-                                                      CheckedChanged="OnAlertItemCheckedChanged">
-                                                <CheckBox.Triggers>
-                                                    <DataTrigger TargetType="CheckBox"
-                                                                 Binding="{Binding IsRead}"
-                                                                 Value="True">
-                                                        <Setter Property="IsEnabled" Value="False"/>
-                                                    </DataTrigger>
-                                                </CheckBox.Triggers>
-                                            </CheckBox>
+                                            <ImageButton Grid.RowSpan="3" 
+                                                         BackgroundColor="Transparent"
+                                                         VerticalOptions="Center"
+                                                         HorizontalOptions="Start"
+                                                         Source="{DynamicResource UnreadAlertIcon}"
+                                                         Clicked="OnAlertItemMarkReadClicked">
+                                                <ImageButton.Triggers>
+                                                <DataTrigger TargetType="ImageButton"
+                                                             Binding="{Binding IsRead}"
+                                                             Value="True">
+                                                    <Setter Property="Source" Value="{DynamicResource ReadAlertIcon}" />
+                                                    <Setter Property="IsEnabled" Value="False" />
+                                                    <Setter Property="Opacity" Value="0.65" />
+                                                </DataTrigger>
+                                                </ImageButton.Triggers>
+                                            </ImageButton>
 
                                             <!--LEFT: Name / Category / Expiration-->
                                             <VerticalStackLayout Grid.Column="1"
@@ -309,18 +313,18 @@
                                             </VerticalStackLayout>
 
                                             <!--RIGHT: Quantity + Unit-->
-                                            <VerticalStackLayout Grid.Column="2"
-                                                                 HorizontalOptions="End"
-                                                                 VerticalOptions="Start"
-                                                                 Spacing="0">
+                                            <HorizontalStackLayout Grid.Column="2"
+                                                                   HorizontalOptions="End"
+                                                                   VerticalOptions="Start"
+                                                                   Spacing="4">
                                                 <Label Text="{Binding Item.Quantity}"
                                                        FontSize="{OnIdiom Phone=14, Tablet=16}"
-                                                       HorizontalTextAlignment="End"/>
+                                                       VerticalOptions="Center"/>
                                                 <Label Text="{Binding Item.Unit}"
                                                        FontSize="{OnIdiom Phone=13, Tablet=15}"
                                                        TextColor="#555"
-                                                       HorizontalTextAlignment="End"/>
-                                            </VerticalStackLayout>
+                                                       VerticalOptions="Center"/>
+                                            </HorizontalStackLayout>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
