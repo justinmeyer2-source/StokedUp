@@ -273,6 +273,7 @@
                                 ThumbColor="{DynamicResource FloatingButtonBackground}"
                                 IsToggled="{Binding SendExpirationNotifications, Mode=TwoWay}"
                                 OnColor="{DynamicResource FloatingButtonBackground}"
+                                OffColor="{DynamicResource CardBackground}"
                                 VerticalOptions="Center"
                                 HorizontalOptions="End" />
                 </Grid>

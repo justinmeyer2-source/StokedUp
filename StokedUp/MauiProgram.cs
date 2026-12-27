@@ -23,7 +23,6 @@ public static class MauiProgram
            sp.GetRequiredService<LocalDatabase>());
 
         //register UI services
-        builder.Services.AddSingleton<IThemeService, ThemeService>();
         builder.Services.AddSingleton<IDialogService, MauiDialogService>();
         builder.Services.AddSingleton<IStokpileItemService, StokpileItemService>();
         builder.Services.AddSingleton<IShoppingListItemService, ShoppingListItemService>();

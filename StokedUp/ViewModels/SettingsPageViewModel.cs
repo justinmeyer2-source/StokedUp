@@ -77,7 +77,7 @@ namespace StokedUp.ViewModels
         }
 
         //Theme options
-        public IReadOnlyList<string> ThemeOptions { get; } = ["Light", "Dark", "System"];
+        public IReadOnlyList<string> ThemeOptions { get; } = ["Light", "Dark"];
 
         private string _selectedThemeOption;
         public string SelectedThemeOption

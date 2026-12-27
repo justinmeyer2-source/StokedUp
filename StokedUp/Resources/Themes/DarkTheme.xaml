@@ -4,11 +4,11 @@
                     x:Class="StokedUp.Resources.Themes.DarkTheme">
 
     <!-- Backgrounds -->
-    <Color x:Key="PageBackground">#0f1a12</Color>
-    <Color x:Key="CardBackground">#0b0f0c</Color>
+    <Color x:Key="PageBackground">Black</Color>
+    <Color x:Key="CardBackground">#1c2a1f</Color>
     <Color x:Key="CardHolderBackground">#152315</Color>
     <Color x:Key="SecondaryBackground">#1c2a1f</Color>
-    <Color x:Key="NavBarBackground">#0f1a12</Color>
+    <Color x:Key="NavBarBackground">#15301d</Color>
     <Color x:Key="TextBackground">#1e3a24</Color>
     <Color x:Key="SortBackground">#243828</Color>
 
@@ -37,7 +37,7 @@
     <SolidColorBrush x:Key="ShadowBrush" Color="#000000"/>
     <Color x:Key="Gradient1">#394047</Color>
     <Color x:Key="Gradient2">#15191e</Color>
-    <Color x:Key="InsetBackground">#040506</Color>
+    <Color x:Key="InsetBackground">#060f08</Color>
 
     <!-- Images -->
     <Color x:Key="UnreadIconTint">#80d084</Color>

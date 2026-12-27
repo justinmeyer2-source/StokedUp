@@ -20,7 +20,14 @@
             HorizontalOptions="Fill"
             Margin="{OnIdiom Phone='3,0', Tablet='6,0'}"
             HeightRequest="{OnIdiom Phone=48, Tablet=56}"
-            BackgroundColor="Transparent">
+            BackgroundColor="{DynamicResource NavBarBackground}">
+            <Border.Triggers>
+                <DataTrigger TargetType="Border"
+                             Binding="{Binding Source={x:Reference Root}, Path=SelectedTab}"
+                             Value="Stokpile">
+                    <Setter Property="BackgroundColor" Value="{DynamicResource SelectedBackground}"/>
+                </DataTrigger>
+            </Border.Triggers>
             <Border.GestureRecognizers>
                 <TapGestureRecognizer 
                     Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}"
@@ -29,9 +36,19 @@
             <Label x:Name="LblStokpile"
                    Text="Stokpile"
                    FontSize="{OnIdiom Phone=15, Tablet=17}"
+                   TextColor="{DynamicResource TitleText}"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
-                   HorizontalTextAlignment="Center"/>
+                   HorizontalTextAlignment="Center">
+                <Label.Triggers>
+                    <DataTrigger TargetType="Label"
+                                 Binding="{Binding Source={x:Reference Root}, Path=SelectedTab}"
+                                 Value="Stokpile">
+                        <Setter Property="FontAttributes" Value="Bold"/>
+                        <Setter Property="TextColor" Value="{DynamicResource PrimaryText}"/>
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
         </Border>
 
         <!--Shopping List-->
@@ -44,7 +61,14 @@
             HorizontalOptions="Fill"
             Margin="{OnIdiom Phone='3,0', Tablet='6,0'}"
             HeightRequest="{OnIdiom Phone=48, Tablet=56}"
-            BackgroundColor="Transparent">
+            BackgroundColor="{DynamicResource NavBarBackground}">
+            <Border.Triggers>
+                <DataTrigger TargetType="Border"
+                 Binding="{Binding Source={x:Reference Root}, Path=SelectedTab}"
+                 Value="ShoppingList">
+                    <Setter Property="BackgroundColor" Value="{DynamicResource SelectedBackground}"/>
+                </DataTrigger>
+            </Border.Triggers>
             <Border.GestureRecognizers>
                 <TapGestureRecognizer 
                     Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}"
@@ -56,7 +80,16 @@
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
                    HorizontalTextAlignment="Center"
-                   LineBreakMode="WordWrap"/>
+                   LineBreakMode="WordWrap">
+                <Label.Triggers>
+                    <DataTrigger TargetType="Label"
+                 Binding="{Binding Source={x:Reference Root}, Path=SelectedTab}"
+                 Value="ShoppingList">
+                        <Setter Property="FontAttributes" Value="Bold"/>
+                        <Setter Property="TextColor" Value="{DynamicResource PrimaryText}"/>
+                    </DataTrigger>
+                </Label.Triggers>
+                </Label>
         </Border>
 
         <!--Expiration Alerts-->
@@ -69,7 +102,14 @@
             HorizontalOptions="Fill"
             Margin="{OnIdiom Phone='3,0', Tablet='6,0'}"
             HeightRequest="{OnIdiom Phone=48, Tablet=56}"
-            BackgroundColor="Transparent">
+            BackgroundColor="{DynamicResource NavBarBackground}">
+            <Border.Triggers>
+                <DataTrigger TargetType="Border"
+                 Binding="{Binding Source={x:Reference Root}, Path=SelectedTab}"
+                 Value="ExpirationAlerts">
+                    <Setter Property="BackgroundColor" Value="{DynamicResource SelectedBackground}"/>
+                </DataTrigger>
+            </Border.Triggers>
             <Border.GestureRecognizers>
                 <TapGestureRecognizer 
                     Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}"
@@ -81,7 +121,16 @@
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
                    HorizontalTextAlignment="Center"
-                   LineBreakMode="WordWrap"/>
+                   LineBreakMode="WordWrap">
+                <Label.Triggers>
+                    <DataTrigger TargetType="Label"
+                                 Binding="{Binding Source={x:Reference Root}, Path=SelectedTab}"
+                                 Value="ExpirationAlerts">
+                        <Setter Property="FontAttributes" Value="Bold"/>
+                        <Setter Property="TextColor" Value="{DynamicResource PrimaryText}"/>
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
         </Border>
 
         <!--Settings-->
@@ -94,7 +143,14 @@
             HorizontalOptions="Fill"
             Margin="{OnIdiom Phone='3,0', Tablet='6,0'}"
             HeightRequest="{OnIdiom Phone=48, Tablet=56}"
-            BackgroundColor="Transparent">
+            BackgroundColor="{DynamicResource NavBarBackground}">
+            <Border.Triggers>
+                <DataTrigger TargetType="Border"
+                 Binding="{Binding Source={x:Reference Root}, Path=SelectedTab}"
+                 Value="Settings">
+                    <Setter Property="BackgroundColor" Value="{DynamicResource SelectedBackground}"/>
+                </DataTrigger>
+            </Border.Triggers>
             <Border.GestureRecognizers>
                 <TapGestureRecognizer 
                     Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}"
@@ -105,7 +161,16 @@
                    FontSize="{OnIdiom Phone=15, Tablet=17}"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
-                   HorizontalTextAlignment="Center"/>
+                   HorizontalTextAlignment="Center">
+                <Label.Triggers>
+                    <DataTrigger TargetType="Label"
+                                 Binding="{Binding Source={x:Reference Root}, Path=SelectedTab}"
+                                 Value="Settings">
+                        <Setter Property="FontAttributes" Value="Bold"/>
+                        <Setter Property="TextColor" Value="{DynamicResource PrimaryText}"/>
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
         </Border>
     </Grid>
 </ContentView>

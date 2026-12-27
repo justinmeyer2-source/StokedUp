@@ -27,10 +27,9 @@
 		<PackageReference Include="Microsoft.Maui.Controls.Core" Version="11.0.20" />
 		<Compile Include="../StokedUp/Services/Interfaces/*.cs" Link="Services/Interfaces/%(Filename).cs" />
 		<Compile Include="../StokedUp/Services/Contracts/*.cs" Link="Services/Contracts/%(Filename).cs" />
-		<Compile Include="../StokedUp/Services/*.cs"
-				 Exclude="../StokedUp/Services/MauiDialogService.cs;../StokedUp/Services/NavigationService.cs"
-					Link="Services/%(Filename).cs" />
+		<Compile Include="../StokedUp/Services/*.cs" Exclude="../StokedUp/Services/MauiDialogService.cs;../StokedUp/Services/NavigationService.cs" Link="Services/%(Filename).cs" />
 		<Compile Include="../StokedUp/ViewModels/BaseViewModel.cs;../StokedUp/ViewModels/MainPagesViewModel.cs;../StokedUp/ViewModels/ShoppingListPageViewModel.cs;../StokedUp/ViewModels/ShoppingListItemViewModel.cs;../StokedUp/ViewModels/AddEdit*PageViewModel.cs;../StokedUp/ViewModels/SettingsPageViewModel.cs" Link="ViewModels/%(Filename).cs" />
+		<Compile Include="../StokedUp/Resources/Themes/*.cs" Link="Resources/Themes/%(Filename).cs" />
 	</ItemGroup>
 
 	<!-- Independent testing -->

@@ -1,4 +1,8 @@
-﻿using StokedUp.Resources.Themes;
+﻿using System.Linq;
+using Microsoft.Maui;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Storage;
+using StokedUp.Resources.Themes;
 
 namespace StokedUp.Services
 {
@@ -52,7 +56,9 @@ namespace StokedUp.Services
                 if (app?.Resources is null)
                     return;
 
-                app.UserAppTheme = theme == AppThemeMode.Dark ? AppTheme.Dark : AppTheme.Light;
+                app.UserAppTheme = theme == AppThemeMode.Dark 
+                    ? AppTheme.Dark 
+                    : AppTheme.Light;
 
                 var existingThemes = app.Resources.MergedDictionaries
                     .Where(d => d is LightTheme or DarkTheme)

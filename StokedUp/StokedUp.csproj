@@ -44,13 +44,7 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
-    <Compile Update="Resources\Themes\DarkTheme.xaml.cs">
-      <DependentUpon>DarkTheme.xaml</DependentUpon>
-    </Compile>
-    <Compile Update="Resources\Themes\LightTheme.xaml.cs">
-      <DependentUpon>LightTheme.xaml</DependentUpon>
-    </Compile>
-    <Compile Update="Views\AddEditStokpileItemPage.xaml.cs">
+	  <Compile Update="Views\AddEditStokpileItemPage.xaml.cs">
       <DependentUpon>AddEditStokpileItemPage.xaml</DependentUpon>
     </Compile>
     <Compile Update="Views\AddEditShoppingListItemPage.xaml.cs">
@@ -85,10 +79,6 @@
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
     </EmbeddedResource>
   </ItemGroup>
-	<ItemGroup>
-		<MauiXaml Include="Resources\Themes\LightTheme.xaml" />
-		<MauiXaml Include="Resources\Themes\DarkTheme.xaml" />
-	</ItemGroup>
   <ItemGroup>
     <MauiXaml Update="Controls\NavigationBar.xaml">
       <Generator>MSBuild:Compile</Generator>
