@@ -16,7 +16,14 @@ namespace StokedUp.ViewModels
         public bool IsRead
         {
             get => _isRead;
-            set => SetProperty(ref _isRead, value);
+            set
+            {
+                if (_isRead)
+                return;
+
+                if (value)
+                    SetProperty(ref _isRead, true);
+            }
         }
 
         public string FormattedExpirationDate => Item.ExpirationDate.ToString("MMM d, yyyy");

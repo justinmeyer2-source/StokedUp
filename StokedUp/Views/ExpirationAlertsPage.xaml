@@ -144,7 +144,6 @@
                                                       Color="#247531"
                                                       VerticalOptions="Center"
                                                       HorizontalOptions="Start"
-                                                      IsEnabled="{Binding IsRead, Converter={StaticResource InvertedBoolConverter}}"
                                                       CheckedChanged="OnAlertItemCheckedChanged"/>
 
                                             <!-- LEFT: Name / Category / Expiration -->
@@ -272,7 +271,6 @@
                                                       Color="DimGray"
                                                       VerticalOptions="Center"
                                                       HorizontalOptions="Start"
-                                                      IsEnabled="{Binding IsRead, Converter={StaticResource InvertedBoolConverter}}"
                                                       CheckedChanged="OnAlertItemCheckedChanged"/>
 
                                             <!--LEFT: Name / Category / Expiration-->
