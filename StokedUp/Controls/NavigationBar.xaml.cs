@@ -7,6 +7,8 @@ namespace StokedUp.Controls;
 public partial class NavigationBar : ContentView
 {
     private IExpirationAlertService? _expirationAlertService;
+    private static int _cachedUnreadAlertCount;
+    private static bool _hasLoadedUnreadAlertCount;
 
     public static readonly BindableProperty SelectedTabProperty =
         BindableProperty.Create(
@@ -65,6 +67,12 @@ public partial class NavigationBar : ContentView
         _expirationAlertService = Application.Current?.Handler?.MauiContext?.Services
                 .GetService<IExpirationAlertService>();
 
+        if (_hasLoadedUnreadAlertCount)
+        {
+            UnreadAlertCount = _cachedUnreadAlertCount;
+            HasUnreadAlerts = _cachedUnreadAlertCount > 0;
+        }
+
         Loaded += NavigationBar_Loaded;
         Unloaded += NavigationBar_Unloaded;
     }
@@ -107,9 +115,13 @@ public partial class NavigationBar : ContentView
 
         try
         {
-            UnreadAlertCount = await _expirationAlertService.GetUnreadAlertCountAsync();
+            int count = await _expirationAlertService.GetUnreadAlertCountAsync();
 
-            HasUnreadAlerts = UnreadAlertCount > 0;
+            _cachedUnreadAlertCount = count;
+            _hasLoadedUnreadAlertCount = true;
+
+            UnreadAlertCount = count;
+            HasUnreadAlerts = count > 0;
         }
         catch (Exception ex)
         {

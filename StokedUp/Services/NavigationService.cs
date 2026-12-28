@@ -51,7 +51,7 @@ namespace StokedUp.Services
 
             CurrentNavigationPage.Navigation.InsertPageBefore(page, rootPage);
 
-            await CurrentNavigationPage.Navigation.PopToRootAsync();
+            await CurrentNavigationPage.Navigation.PopToRootAsync(animated: false);
         }
 
         //push secondary pages onto navigation stack
