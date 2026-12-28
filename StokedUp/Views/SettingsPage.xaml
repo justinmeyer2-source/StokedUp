@@ -299,8 +299,8 @@
 
         <!--BOTTOM NAV BAR-->
         <controls:NavigationBar Grid.Row="3"
-                                    SelectedTab="Settings"
-                                    NavigateCommand="{Binding NavigateCommand}"/>
+                                SelectedTab="Settings"
+                                NavigateCommand="{Binding NavigateCommand}"/>
 
     </Grid>
 </ContentPage>

@@ -134,6 +134,33 @@
                 </Label.Triggers>
             </Label>
         </Border>
+        
+        <!-- Expiration Alerts unread badge -->
+        <Border Grid.Column="2"
+                BackgroundColor="{DynamicResource DestructiveText}"
+                Stroke="{DynamicResource BadgeText}"
+                StrokeThickness="1"
+                WidthRequest="{OnIdiom Phone=19, Tablet=24}"
+                HeightRequest="{OnIdiom Phone=19, Tablet=24}"
+                Padding="0"
+                StrokeShape="Ellipse 10"
+                HorizontalOptions="End"
+                VerticalOptions="Start"
+                Margin="{OnIdiom Phone='0,0,0,0', Tablet='0,0,0,0'}"
+                TranslationX="3"
+                TranslationY="-5"
+                ZIndex="10"
+                InputTransparent="True"
+                IsVisible="{Binding Source={x:Reference Root}, Path=HasUnreadAlerts}">
+
+            <Label Text="{Binding Source={x:Reference Root}, Path=UnreadAlertCount}"
+                   FontSize="{OnIdiom Phone=10, Tablet=13}"
+                   FontAttributes="Bold"
+                   TextColor="White"
+                   HorizontalTextAlignment="Center"
+                   VerticalTextAlignment="Center"
+                   LineBreakMode="NoWrap"/>
+        </Border>
 
         <!--Settings-->
         <Border x:Name="BtnSettings"

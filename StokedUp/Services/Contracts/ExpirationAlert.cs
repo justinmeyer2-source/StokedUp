@@ -1,0 +1,13 @@
+﻿using StokedUp.Models;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace StokedUp.Services.Contracts
+{
+    public sealed record ExpirationAlert(
+    StokpileItemTable Item,
+    string AlertKey,
+    bool IsExpired,
+    bool IsRead);
+}

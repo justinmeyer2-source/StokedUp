@@ -1,6 +1,7 @@
 ﻿using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Contracts;
 using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
@@ -11,6 +12,7 @@ namespace StokedUp.ViewModels
     public class ExpirationAlertItemViewModel : BaseViewModel
     {
         public StokpileItemTable Item { get; }
+        public string AlertKey { get; }
 
         private bool _isRead;
         public bool IsRead
@@ -37,9 +39,11 @@ namespace StokedUp.ViewModels
 
         public ICommand? ToggleReadCommand { get; set; }
 
-        public ExpirationAlertItemViewModel(StokpileItemTable item)
+        public ExpirationAlertItemViewModel(ExpirationAlert alert)
         {
-            Item = item;
+            Item = alert.Item;
+            AlertKey = alert.AlertKey;
+            IsRead = alert.IsRead;
         }
 
         private static object? GetResource(string key) =>

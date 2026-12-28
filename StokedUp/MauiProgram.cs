@@ -30,6 +30,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IItemDuplicateService, ItemDuplicateService>();
         builder.Services.AddSingleton<ICategoryService, CategoryService>();
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
+        builder.Services.AddSingleton<IExpirationAlertService, ExpirationAlertService>();
         builder.Services.AddSingleton<IThemeService, ThemeService>();
 
 
@@ -40,7 +41,6 @@ public static class MauiProgram
         builder.Services.AddTransient<AddEditShoppingListItemPageViewModel>();
         builder.Services.AddTransient<SettingsPageViewModel>();
         builder.Services.AddTransient<ExpirationAlertsPageViewModel>();
-        builder.Services.AddTransient<ExpirationAlertItemViewModel>();
         builder.Services.AddTransient<MainPagesViewModel>();
 
         //register Views

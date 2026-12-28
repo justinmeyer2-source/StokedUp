@@ -20,6 +20,7 @@
     <Color x:Key="AccentText">#247531</Color>
     <Color x:Key="EmptyText">Gray</Color>
     <Color x:Key="NavText">#174d1a</Color>
+    <Color x:Key="BadgeText">White</Color>
     <Color x:Key="ErrorText">#A12622</Color>
     <Color x:Key="DestructiveText">#B00020</Color>
 

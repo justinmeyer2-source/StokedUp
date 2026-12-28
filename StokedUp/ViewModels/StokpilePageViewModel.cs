@@ -12,6 +12,7 @@ public class StokpilePageViewModel : MainPagesViewModel
     private readonly IStokpileItemService _stokpileItemService;
     private readonly ICategoryService _categoryService;
     private readonly IItemTransferService _itemTransferService;
+    private readonly IExpirationAlertService _expirationAlertService;
     private readonly IDialogService _dialogs;
 
     // STOK-227, STOK-228, STOK-235: Retain all Stokpile items before filtering and sorting.
@@ -118,7 +119,8 @@ public class StokpilePageViewModel : MainPagesViewModel
 
     // Existing database service.
     public StokpilePageViewModel(IStokpileItemService stokpileItemService, ICategoryService categoryService,
-                                    IItemTransferService itemTransferService,
+                                    IItemTransferService itemTransferService, 
+                                    IExpirationAlertService expirationAlertService,
                                     INavigationService navigationService,
                                     IDialogService dialogs)
                                     : base(navigationService)
@@ -126,6 +128,7 @@ public class StokpilePageViewModel : MainPagesViewModel
         _stokpileItemService = stokpileItemService;
         _categoryService = categoryService;
         _itemTransferService = itemTransferService;
+        _expirationAlertService = expirationAlertService;
         _dialogs = dialogs;
 
         AddStokpileItemCommand = new Command(async () => await OpenAddStokpileItemPageAsync(),
@@ -349,6 +352,8 @@ public class StokpilePageViewModel : MainPagesViewModel
                     // Delete without transferring.
                     await _stokpileItemService.DeleteStokpileItemAsync(item.Id);
                 }
+
+                await _expirationAlertService.RefreshUnreadAlertCountAsync();
 
                 // STOK-227, STOK-228, STOK-235, STOK-332:
                 // Keep the complete collection synchronized.

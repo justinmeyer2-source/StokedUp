@@ -3,6 +3,7 @@ using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
 using StokedUp.Services.Interfaces;
+using StokedUp.Services.Contracts;
 using StokedUp.ViewModels;
 
 namespace StokedUp.Tests;
@@ -15,6 +16,7 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
     private readonly Dialogs _dialogs = new();
     private readonly SettingsService _settingsService = new();
+    private readonly FakeExpirationAlertService _expirationAlertService = new();
 
     private readonly FakeThemeService _themeService = new();
     private readonly SettingsPageViewModel _page;
@@ -23,7 +25,7 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     {
         _database = new LocalDatabase(_path);
         _categoryService = new RecordingCategoryService(new CategoryService(_database));
-        _page = new SettingsPageViewModel(_categoryService, null!, _dialogs, _settingsService, _themeService);
+        _page = new SettingsPageViewModel(_categoryService, null!, _dialogs, _settingsService, _expirationAlertService, _themeService);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -86,6 +88,19 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     {
         while (_page.IsBusy)
             await Task.Delay(1);
+    }
+
+    [Fact]
+    public void ExpirationAlertDays_ChangesRefreshUnreadAlertCount()
+    {
+        int originalRefreshCalls = _expirationAlertService.RefreshCalls;
+
+        _page.ExpirationAlertDays = 7;
+
+        Assert.Equal(7, _settingsService.ExpirationAlertDays);
+
+        Assert.Equal(
+            originalRefreshCalls + 1, _expirationAlertService.RefreshCalls);
     }
 
     [Fact]
@@ -472,6 +487,8 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
     private sealed class SettingsService : ISettingsService
     {
+        private readonly HashSet<string> _readExpirationAlertKeys = [];
+
         public IReadOnlyList<string> ExpirationAlertOptions { get; } =
             ["1 day", "3 days", "5 days", "7 days"];
 
@@ -482,10 +499,66 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
         public bool SendExpirationNotifications { get; set; } = true;
 
+        public IReadOnlyCollection<string> GetReadExpirationAlertKeys()
+        {
+            return _readExpirationAlertKeys;
+        }
+
+        public void SaveReadExpirationAlertKeys(IEnumerable<string> keys)
+        {
+            _readExpirationAlertKeys.Clear();
+
+            foreach (string key in keys)
+            {
+                _readExpirationAlertKeys.Add(key);
+            }
+        }
+
         public string FormatExpirationAlertOption(int days) =>
             $"{days} days";
 
         public int ParseExpirationAlertDays(string? option) =>
             int.TryParse(option?.Split(' ')[0], out int days) ? days : 5;
+    }
+
+    private sealed class FakeExpirationAlertService : IExpirationAlertService
+    {
+        private readonly HashSet<string> _readKeys = [];
+
+        public event EventHandler<int>? UnreadAlertCountChanged;
+
+        public int RefreshCalls { get; private set; }
+
+        public Task<int> GetUnreadAlertCountAsync()
+        {
+            return Task.FromResult(0);
+        }
+
+        public Task RefreshUnreadAlertCountAsync()
+        {
+            RefreshCalls++;
+            UnreadAlertCountChanged?.Invoke(this, 0);
+            return Task.CompletedTask;
+        }
+
+        public Task<List<ExpirationAlert>> GetExpirationAlertsAsync()
+        {
+            return Task.FromResult(new List<ExpirationAlert>());
+        }
+
+        public Task SetAlertReadStatusAsync(string alertKey, bool isRead)
+        {
+            if (isRead)
+                _readKeys.Add(alertKey);
+            else
+                _readKeys.Remove(alertKey);
+
+            return Task.CompletedTask;
+        }
+
+        public Task MarkAllAlertsAsReadAsync()
+        {
+            return Task.CompletedTask;
+        }
     }
 }

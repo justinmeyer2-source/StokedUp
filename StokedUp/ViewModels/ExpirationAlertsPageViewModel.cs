@@ -3,6 +3,7 @@ using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
 using StokedUp.Services.Interfaces;
+using StokedUp.Services.Contracts;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Microsoft.Maui.Storage;
@@ -11,13 +12,8 @@ namespace StokedUp.ViewModels
 {
     public class ExpirationAlertsPageViewModel : MainPagesViewModel
     {
-        private const string ReadAlertKeysPreference = "ExpirationAlert_ReadKeys";
-
-        private readonly IStokpileItemService _stokpileItemService;
+        private readonly IExpirationAlertService _expirationAlertService;
         private readonly ISettingsService _settingsService;
-        private readonly IDialogService _dialogs;
-
-        private readonly HashSet<string> _readKeys = new(StringComparer.Ordinal);
 
 
         // Expiration Alert items displayed in UI
@@ -53,15 +49,13 @@ namespace StokedUp.ViewModels
         public ICommand ReadAllAlertsCommand { get; }
 
 
-        public ExpirationAlertsPageViewModel(IStokpileItemService stokpileItemService,
+        public ExpirationAlertsPageViewModel(IExpirationAlertService expirationAlertService,
                                             ISettingsService settingsService,
-                                            INavigationService navigationService,
-                                            IDialogService dialogs)
+                                            INavigationService navigationService)
                                             : base(navigationService)
         {
-            _stokpileItemService = stokpileItemService;
+            _expirationAlertService = expirationAlertService;
             _settingsService = settingsService;
-            _dialogs = dialogs;
 
             ReadAllAlertsCommand = new Command(async () => await ReadAllAlertsAsync(),
                                     () => !IsBusy);
@@ -82,41 +76,23 @@ namespace StokedUp.ViewModels
         {
             await ExecuteBusyAsync(async () =>
             {
-                LoadReadKeysFromPreferences();
-
                 int daysBefore = _settingsService.ExpirationAlertDays;
-                DateTime today = DateTime.Today;
-                DateTime approachingCutoff = today.AddDays(daysBefore);
 
                 ApproachingSectionTitle = daysBefore == 1
                     ? "Expires Within 1 Day"
                     : $"Expires Within {daysBefore} Days";
 
-                var items = await _stokpileItemService.GetStokpileItemsAsync();
+                var alerts = await _expirationAlertService.GetExpirationAlertsAsync();
 
-                var approaching = new List<ExpirationAlertItemViewModel>();
-                var expired = new List<ExpirationAlertItemViewModel>();
+                var approaching = alerts
+                    .Where(alert => !alert.IsExpired)
+                    .Select(CreateAlertVm)
+                    .ToList();
 
-                foreach (var item in items)
-                {
-                    // Skip items with no meaningful expiration (default/min).
-                    if (item.ExpirationDate == default ||
-                        item.ExpirationDate == DateTime.MinValue)
-                    {
-                        continue;
-                    }
-
-                    DateTime exp = item.ExpirationDate.Date;
-
-                    if (exp < today)
-                    {
-                        expired.Add(CreateAlertVm(item));
-                    }
-                    else if (exp <= approachingCutoff)
-                    {
-                        approaching.Add(CreateAlertVm(item));
-                    }
-                }
+                var expired = alerts
+                    .Where(alert => alert.IsExpired)
+                    .Select(CreateAlertVm)
+                    .ToList();
 
                 // Soonest first for approaching; most overdue first for expired.
                 approaching = approaching
@@ -134,52 +110,48 @@ namespace StokedUp.ViewModels
 
                 UpdateSectionCounts();
                 NotifySectionVisibility();
+
             }, "Unable to load expiration alerts.");
         }
 
-        private ExpirationAlertItemViewModel CreateAlertVm(StokpileItemTable item)
+        private ExpirationAlertItemViewModel CreateAlertVm(ExpirationAlert alert)
         {
-            var vm = new ExpirationAlertItemViewModel(item)
-            {
-                IsRead = _readKeys.Contains(BuildReadKey(item))
-            };
+            var vm = new ExpirationAlertItemViewModel(alert);
 
-            vm.ToggleReadCommand = new Command(() => ToggleItemRead(vm));
+            vm.ToggleReadCommand = new Command(async () => await ToggleItemReadAsync(vm));
+
             return vm;
         }
 
-        private void ToggleItemRead(ExpirationAlertItemViewModel vm)
+        private async Task ToggleItemReadAsync(ExpirationAlertItemViewModel vm)
         {
-            bool newIsRead = !vm.IsRead;
-            vm.IsRead = newIsRead;
+            await ExecuteBusyAsync(async () =>
+            {
+                bool newIsRead = !vm.IsRead;
 
-            string key = BuildReadKey(vm.Item);
-            bool changed = newIsRead ? _readKeys.Add(key) : _readKeys.Remove(key);
+                await _expirationAlertService.SetAlertReadStatusAsync(vm.AlertKey, newIsRead);
 
-            if (changed)
-                SaveReadKeysToPreferences();
+                vm.IsRead = newIsRead;
+
+            }, "Unable to update expiration alert status.");
         }
 
         private async Task ReadAllAlertsAsync()
         {
-            await ExecuteBusyAsync(() =>
+            await ExecuteBusyAsync(async () =>
             {
-                bool anyUnread = false;
+                var allAlerts = ApproachingItems.Concat(ExpiredItems).ToList();
 
-                foreach (var vm in ApproachingItems.Concat(ExpiredItems))
+                if (!allAlerts.Any(item => !item.IsRead))
+                    return;
+
+                await _expirationAlertService.MarkAllAlertsAsReadAsync();
+
+                foreach (var vm in allAlerts)
                 {
-                    if (vm.IsRead)
-                        continue;
-
                     vm.IsRead = true;
-                    _readKeys.Add(BuildReadKey(vm.Item));
-                    anyUnread = true;
                 }
 
-                if (anyUnread)
-                    SaveReadKeysToPreferences();
-
-                return Task.CompletedTask;
             }, "Unable to mark alerts as read.");
         }
 
@@ -207,27 +179,6 @@ namespace StokedUp.ViewModels
             target.Clear();
             foreach (var item in source)
                 target.Add(item);
-        }
-
-        private static string BuildReadKey(StokpileItemTable item) =>
-            $"{item.Id}:{item.ExpirationDate.Ticks}";
-
-        private void LoadReadKeysFromPreferences()
-        {
-            _readKeys.Clear();
-            string raw = Preferences.Default.Get(ReadAlertKeysPreference, string.Empty);
-            if (string.IsNullOrWhiteSpace(raw))
-                return;
-
-            foreach (var part in raw.Split('|', StringSplitOptions.RemoveEmptyEntries))
-                _readKeys.Add(part);
-        }
-
-        private void SaveReadKeysToPreferences()
-        {
-            Preferences.Default.Set(
-                ReadAlertKeysPreference,
-                string.Join('|', _readKeys));
         }
     }
 }

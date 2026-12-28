@@ -13,6 +13,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
     private readonly ICategoryService _categoryService;
     private readonly INavigationService _navigationService;
     private readonly IStokpileItemService _itemService;
+    private readonly IExpirationAlertService _expirationAlertService;
     private readonly IDialogService _dialogs;
     private StokpileItemTable? _stokpileItemEdit;
 
@@ -27,12 +28,14 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
 
 
     public AddEditStokpileItemPageViewModel(ICategoryService categoryService, INavigationService navigationService,
-        IStokpileItemService stokpileItemService, IDialogService dialogs, IItemDuplicateService duplicates)
+        IStokpileItemService stokpileItemService, IExpirationAlertService expirationAlertService,
+        IDialogService dialogs, IItemDuplicateService duplicates)
     {
         _categoryService = categoryService;
         _navigationService = navigationService;
         _duplicates = duplicates;
         _itemService = stokpileItemService;
+        _expirationAlertService = expirationAlertService;
         _dialogs = dialogs;
 
         AddCategoryCommand = new Command(async () => await AddCategoryAsync(), () => !IsBusy);
@@ -304,6 +307,8 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
                 await _itemService.UpdateStokpileItemAsync(
                     _stokpileItemEdit!, input, validation.ParsedQuantity);
             }
+
+            await _expirationAlertService.RefreshUnreadAlertCountAsync();
 
             // Determine the appropriate success message.
             string successMessage = isAdding

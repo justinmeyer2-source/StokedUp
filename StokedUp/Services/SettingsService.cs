@@ -9,6 +9,7 @@ namespace StokedUp.Services
     {
         private const string ExpirationAlertDaysKey = "ExpirationAlertDays";
         private const string SendExpirationNotificationsKey = "SendExpirationNotifications";
+        private const string ReadAlertKeysPreference = "ReadExpirationAlertKeysPreference";
 
         public const int DefaultExpirationAlertDays = 7;
         public const bool DefaultSendExpirationNotifications = true;
@@ -66,7 +67,28 @@ namespace StokedUp.Services
                 : DefaultExpirationAlertDays;
         }
 
-        private int SanitizeDays(int days) =>
-            ExpirationAlertDayValues.Contains(days) ? days : DefaultExpirationAlertDays;
+        public IReadOnlyCollection<string> GetReadExpirationAlertKeys()
+        {
+            string raw = Preferences.Default.Get(
+                ReadAlertKeysPreference,
+                string.Empty);
+
+            if (string.IsNullOrWhiteSpace(raw))
+                return Array.Empty<string>();
+
+            return raw.Split('|', StringSplitOptions.RemoveEmptyEntries)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+        }
+
+        public void SaveReadExpirationAlertKeys(IEnumerable<string> keys)
+        {
+            Preferences.Default.Set(
+                ReadAlertKeysPreference,
+                string.Join('|', keys.Distinct(StringComparer.Ordinal)));
+        }
+
+         private int SanitizeDays(int days) =>
+                ExpirationAlertDayValues.Contains(days) ? days : DefaultExpirationAlertDays;
     }
 }

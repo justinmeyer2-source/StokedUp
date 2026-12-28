@@ -13,6 +13,7 @@ namespace StokedUp.ViewModels
         private readonly ICategoryService _categoryService;
         private readonly IDialogService _dialogs;
         private readonly ISettingsService _settingsService;
+        private readonly IExpirationAlertService _expirationAlertService;
         private readonly IThemeService _themeService;
 
         public ObservableCollection<CategoryTable> Categories { get; } = [];
@@ -41,6 +42,7 @@ namespace StokedUp.ViewModels
                         _selectedExpirationAlertOption = expectedOption;
                         OnPropertyChanged(nameof(SelectedExpirationAlertOption));
                     }
+                    _ = RefreshUnreadAlertCountAsync();
                 }
             }
         }
@@ -108,13 +110,15 @@ namespace StokedUp.ViewModels
         public SettingsPageViewModel(ICategoryService categoryService,
                                      INavigationService navigationService,
                                      IDialogService dialogs,
-                                     ISettingsService settingsService,
-                                      IThemeService themeService)
+                                     ISettingsService settingsService, 
+                                     IExpirationAlertService expirationAlertService,
+                                     IThemeService themeService)
                                         : base(navigationService)
         {
             _categoryService = categoryService;
             _dialogs = dialogs;
             _settingsService = settingsService;
+            _expirationAlertService = expirationAlertService;
             _themeService = themeService;
 
             //Ensure defaults are written/readable immediately on first launch
@@ -369,6 +373,19 @@ namespace StokedUp.ViewModels
             }
 
             OnPropertyChanged(nameof(MinimumDefaultCategoryExpiration));
+        }
+
+        private async Task RefreshUnreadAlertCountAsync()
+        {
+            try
+            {
+                await _expirationAlertService.RefreshUnreadAlertCountAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Unable to refresh unread expiration-alert count: {ex.Message}");
+            }
         }
 
         // STOK-421: Reorder categories using drag and drop
