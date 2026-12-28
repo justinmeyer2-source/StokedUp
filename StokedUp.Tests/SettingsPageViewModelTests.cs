@@ -489,11 +489,12 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     {
         private readonly HashSet<string> _readExpirationAlertKeys = [];
 
+        // STOK-297: Match the supported expiration alert options.
         public IReadOnlyList<string> ExpirationAlertOptions { get; } =
-            ["1 day", "3 days", "5 days", "7 days"];
+            ["3 days", "5 days", "7 days", "10 days", "14 days"];
 
         public IReadOnlyList<int> ExpirationAlertDayValues { get; } =
-            [1, 3, 5, 7];
+            [3, 5, 7, 10, 14];
 
         public int ExpirationAlertDays { get; set; } = 5;
 
