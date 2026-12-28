@@ -256,6 +256,10 @@ public class CategoryMigrationTests
                         """);
                     previous.Execute("UPDATE AppSettings SET SettingValue = 'false' WHERE SettingKey = ?",
                         AppSettingKeys.ExpirationAlertsEnabled);
+                    // STOK-298: Simulate an existing customized alert preference.
+                    previous.Execute(
+                        "UPDATE AppSettings SET SettingValue = '10' WHERE SettingKey = ?",
+                        AppSettingKeys.ExpirationAlertDaysBefore);
                     if (version < 5)
                         previous.Execute("ALTER TABLE ShoppingListItems DROP COLUMN Notes");
                 }
@@ -329,9 +333,15 @@ public class CategoryMigrationTests
                     "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",
                     AppSettingKeys.ExpirationAlertsEnabled));
 
-            Assert.Equal("5", inspector.ExecuteScalar<string>(
-                    "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",
-                    AppSettingKeys.ExpirationAlertDaysBefore));
+            // STOK-298: Verify defaults and preserve existing preferences.
+            string expectedExpirationDays =
+                startingVersion.HasValue && startingVersion != 3
+                    ? "10"
+                    : "7";
+
+            Assert.Equal(expectedExpirationDays, inspector.ExecuteScalar<string>(
+                "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",
+                AppSettingKeys.ExpirationAlertDaysBefore));
 
             // Verify the Shopping List foreign key references Categories.
             Assert.Equal(1, inspector.ExecuteScalar<int>("""

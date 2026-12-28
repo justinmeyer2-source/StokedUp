@@ -189,7 +189,9 @@ namespace StokedUp.Data
             var defaultSettings = new Dictionary<string, string>
             {
                 [AppSettingKeys.ExpirationAlertsEnabled] = "true",
-                [AppSettingKeys.ExpirationAlertDaysBefore] = "5",
+
+                // STOK-298: Default expiration alert time is seven days.
+                [AppSettingKeys.ExpirationAlertDaysBefore] = "7",
             };
 
             foreach (var setting in defaultSettings)
