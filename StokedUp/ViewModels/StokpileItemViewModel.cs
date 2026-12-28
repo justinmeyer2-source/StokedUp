@@ -1,4 +1,5 @@
 ﻿using StokedUp.Models;
+using StokedUp.Services.Contracts;
 using System.Windows.Input;
 
 namespace StokedUp.ViewModels
@@ -7,6 +8,15 @@ namespace StokedUp.ViewModels
     {
         //refer to database model
         public StokpileItemTable Item { get; }
+
+        // Stores expiration status for UI display
+        public ExpirationStatus Status { get; }
+
+        // Identify items approaching expiration
+        public bool IsApproachingExpiration => Status == ExpirationStatus.Approaching;
+
+        // Identify overdue items
+        public bool IsOverdue => Status == ExpirationStatus.Overdue;
 
         // Determine whether the item contains notes.
         public bool HasNotes => !string.IsNullOrWhiteSpace(Item.Notes);
@@ -23,9 +33,10 @@ namespace StokedUp.ViewModels
         // STOK-318: Handle toggling notes from the Stokpile page UI
         public ICommand ToggleNotesCommand { get; }
 
-        public StokpileItemViewModel(StokpileItemTable item)
+        public StokpileItemViewModel(StokpileItemTable item, ExpirationStatus expirationStatus = ExpirationStatus.Normal)
         {
             Item = item;
+            Status = expirationStatus;
 
             ToggleNotesCommand = new Command(() =>
             {

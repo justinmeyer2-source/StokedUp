@@ -1,7 +1,8 @@
-﻿using System;
+﻿using StokedUp.Models;
+using StokedUp.Services.Contracts;
+using System;
 using System.Collections.Generic;
 using System.Text;
-using StokedUp.Services.Contracts;
 
 namespace StokedUp.Services.Interfaces
 {
@@ -10,6 +11,9 @@ namespace StokedUp.Services.Interfaces
         event EventHandler<int>? UnreadAlertCountChanged;
 
         Task<List<ExpirationAlert>> GetExpirationAlertsAsync();
+
+        Task<IReadOnlyDictionary<int, ExpirationStatus>> GetExpirationStatusesAsync(
+            IReadOnlyCollection<StokpileItemTable> items);
 
         Task SetAlertReadStatusAsync(string notificationKey, bool isRead);
 
