@@ -70,7 +70,131 @@
                     Padding="{OnIdiom Phone='12,8,12,12', Tablet='16,10,16,16'}">
             <VerticalStackLayout Spacing="18">
 
-                <!-- ========== SECTION 1: Expires within X days ========== -->
+                <!--SECTION 1: EXPIRED-->
+                <Border Stroke="{DynamicResource BorderColor}"
+        StrokeThickness="1.5"
+        BackgroundColor="{DynamicResource CardHolderBackground}"
+        Padding="0">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="6"/>
+                    </Border.StrokeShape>
+
+                    <VerticalStackLayout Spacing="0">
+
+                        <!--Header row with warning indicator-->
+                        <Grid Padding="{OnIdiom Phone='14,12', Tablet='18,14'}"
+                              ColumnDefinitions="Auto,*,Auto"
+                              ColumnSpacing="8"
+                              BackgroundColor="{DynamicResource CardHolderBackground}">
+                            <Label Text="!"
+                                   FontSize="{OnIdiom Phone=22, Tablet=26}"
+                                   FontAttributes="Bold"
+                                   TextColor="{DynamicResource ErrorText}"
+                                   VerticalOptions="Center"/>
+                            <Label Grid.Column="1"
+                                   Text="Expired"
+                                   FontSize="{OnIdiom Phone=18, Tablet=20}"
+                                   FontAttributes="Bold"
+                                   TextColor="{DynamicResource ErrorText}"
+                                   VerticalOptions="Center"/>
+                            <Label Grid.Column="2"
+                                   Text="{Binding ExpiredCountText}"
+                                   FontSize="{OnIdiom Phone=14, Tablet=16}"
+                                   TextColor="{DynamicResource PrimaryText}"
+                                   VerticalOptions="Center"
+                                   HorizontalOptions="End"/>
+                        </Grid>
+
+                        <!--Divider under header-->
+                        <BoxView HeightRequest="1"
+                                 Color="{DynamicResource SubtleBorder}"
+                                 HorizontalOptions="Fill"/>
+
+                        <!-- Empty state for expired -->
+                        <Label Text="No expired items"
+                               IsVisible="{Binding ShowExpiredEmpty}"
+                               FontSize="{OnIdiom Phone=15, Tablet=17}"
+                               TextColor="{DynamicResource EmptyText}"
+                               HorizontalOptions="Center"
+                               Margin="0,20,0,20"/>
+
+                        <!--EXPIRED ITEMS-->
+                        <CollectionView ItemsSource="{Binding ExpiredItems}"
+                                        SelectionMode="None"
+                                        IsVisible="{Binding HasExpiredItems}"
+                                        Margin="0,4,0,8">
+                            <CollectionView.ItemsLayout>
+                                <LinearItemsLayout Orientation="Vertical" ItemSpacing="8"/>
+                            </CollectionView.ItemsLayout>
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="viewmodels:ExpirationAlertItemViewModel">
+                                    <Border Stroke="{DynamicResource BorderColor}"
+                                            StrokeThickness="1.5"
+                                            BackgroundColor="{DynamicResource CardBackground}"
+                                            Opacity="{Binding CardOpacity}"
+                                            Padding="12,10"
+                                            StrokeShape="RoundRectangle 6"
+                                            Margin="{OnIdiom Phone='10,0,10,0', Tablet='14,0,14,0'}">
+
+                                        <Grid ColumnDefinitions="Auto,*,Auto"
+                                              ColumnSpacing="10"
+                                              RowDefinitions="Auto,Auto,Auto">
+
+                                            <!--Image button (can uncheck)-->
+                                            <ImageButton Grid.RowSpan="3" 
+                                                         BackgroundColor="Transparent"
+                                                         VerticalOptions="Center"
+                                                         HorizontalOptions="Start"
+                                                         WidthRequest="{OnIdiom Phone=28, Tablet=32}"
+                                                         HeightRequest="{OnIdiom Phone=28, Tablet=32}"
+                                                         Source="{Binding AlertIcon}"
+                                                         Opacity="{Binding IconOpacity}"
+                                                         Command="{Binding ToggleReadCommand}"/>
+
+
+                                            <!--LEFT: Name / Category / Expiration-->
+                                            <VerticalStackLayout Grid.Column="1"
+                                                 Spacing="1"
+                                                 VerticalOptions="Start">
+                                                <Label Text="{Binding Item.Name}"
+                                                       FontSize="{OnIdiom Phone=17, Tablet=19}"
+                                                       TextColor="{DynamicResource PrimaryText}"
+                                                       FontAttributes="Bold"
+                                                       LineBreakMode="TailTruncation"
+                                                       MaxLines="1"/>
+                                                <Label Text="{Binding Item.Category}"
+                                                       FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                       TextColor="{DynamicResource PrimaryText}"
+                                                       LineBreakMode="TailTruncation"
+                                                       MaxLines="1"/>
+                                                <Label Text="{Binding FormattedExpirationDate}"
+                                                       FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                       TextColor="{DynamicResource DestructiveText}"/>
+                                            </VerticalStackLayout>
+
+                                            <!--RIGHT: Quantity + Unit-->
+                                            <HorizontalStackLayout Grid.Column="2"
+                                                   HorizontalOptions="End"
+                                                   VerticalOptions="Start"
+                                                   Spacing="4">
+                                                <Label Text="{Binding Item.Quantity}"
+                                                       FontSize="{OnIdiom Phone=14, Tablet=16}"
+                                                       TextColor="{DynamicResource PrimaryText}"
+                                                       VerticalOptions="Center"/>
+                                                <Label Text="{Binding Item.Unit}"
+                                                       FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                       TextColor="{DynamicResource PrimaryText}"
+                                                       VerticalOptions="Center"/>
+                                            </HorizontalStackLayout>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!--SECTION 2: Expires Within X Days-->
                 <Border Stroke="{DynamicResource BorderColor}"
                         StrokeThickness="1.5"
                         BackgroundColor="{DynamicResource CardHolderBackground}"
@@ -95,7 +219,7 @@
                             <Label Grid.Column="1"
                                    Text="{Binding ApproachingCountText}"
                                    FontSize="{OnIdiom Phone=14, Tablet=16}"
-                                   TextColor="{DynamicResource AccentText}"
+                                   TextColor="{DynamicResource PrimaryText}"
                                    VerticalOptions="Center"
                                    HorizontalOptions="End"/>
                         </Grid>
@@ -173,130 +297,6 @@
                                                                  HorizontalOptions="End"
                                                                  VerticalOptions="Start"
                                                                  Spacing="4">
-                                                <Label Text="{Binding Item.Quantity}"
-                                                       FontSize="{OnIdiom Phone=14, Tablet=16}"
-                                                       TextColor="{DynamicResource PrimaryText}"
-                                                       VerticalOptions="Center"/>
-                                                <Label Text="{Binding Item.Unit}"
-                                                       FontSize="{OnIdiom Phone=13, Tablet=15}"
-                                                       TextColor="{DynamicResource PrimaryText}"
-                                                       VerticalOptions="Center"/>
-                                            </HorizontalStackLayout>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!--SECTION 2: EXPIRED-->
-                <Border Stroke="{DynamicResource BorderColor}"
-                        StrokeThickness="1.5"
-                        BackgroundColor="{DynamicResource CardHolderBackground}"
-                        Padding="0">
-                    <Border.StrokeShape>
-                        <RoundRectangle CornerRadius="6"/>
-                    </Border.StrokeShape>
-
-                    <VerticalStackLayout Spacing="0">
-
-                        <!--Header row with warning indicator-->
-                        <Grid Padding="{OnIdiom Phone='14,12', Tablet='18,14'}"
-                              ColumnDefinitions="Auto,*,Auto"
-                              ColumnSpacing="8"
-                              BackgroundColor="{DynamicResource CardHolderBackground}">
-                            <Label Text="!"
-                                   FontSize="{OnIdiom Phone=22, Tablet=26}"
-                                   FontAttributes="Bold"
-                                   TextColor="{DynamicResource ErrorText}"
-                                   VerticalOptions="Center"/>
-                            <Label Grid.Column="1"
-                                   Text="Expired"
-                                   FontSize="{OnIdiom Phone=18, Tablet=20}"
-                                   FontAttributes="Bold"
-                                   TextColor="{DynamicResource ErrorText}"
-                                   VerticalOptions="Center"/>
-                            <Label Grid.Column="2"
-                                   Text="{Binding ExpiredCountText}"
-                                   FontSize="{OnIdiom Phone=14, Tablet=16}"
-                                   TextColor="{DynamicResource AccentText}"
-                                   VerticalOptions="Center"
-                                   HorizontalOptions="End"/>
-                        </Grid>
-
-                        <!--Divider under header-->
-                        <BoxView HeightRequest="1"
-                                 Color="{DynamicResource SubtleBorder}"
-                                 HorizontalOptions="Fill"/>
-
-                        <!-- Empty state for expired -->
-                        <Label Text="No expired items"
-                               IsVisible="{Binding ShowExpiredEmpty}"
-                               FontSize="{OnIdiom Phone=15, Tablet=17}"
-                               TextColor="{DynamicResource EmptyText}"
-                               HorizontalOptions="Center"
-                               Margin="0,20,0,20"/>
-
-                        <!--EXPIRED ITEMS-->
-                        <CollectionView ItemsSource="{Binding ExpiredItems}"
-                                        SelectionMode="None"
-                                        IsVisible="{Binding HasExpiredItems}"
-                                        Margin="0,4,0,8">
-                            <CollectionView.ItemsLayout>
-                                <LinearItemsLayout Orientation="Vertical" ItemSpacing="8"/>
-                            </CollectionView.ItemsLayout>
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate x:DataType="viewmodels:ExpirationAlertItemViewModel">
-                                    <Border Stroke="{DynamicResource BorderColor}"
-                                            StrokeThickness="1.5"
-                                            BackgroundColor="{DynamicResource CardBackground}"
-                                            Opacity="{Binding CardOpacity}"
-                                            Padding="12,10"
-                                            StrokeShape="RoundRectangle 6"
-                                            Margin="{OnIdiom Phone='10,0,10,0', Tablet='14,0,14,0'}">
-
-                                        <Grid ColumnDefinitions="Auto,*,Auto"
-                                              ColumnSpacing="10"
-                                              RowDefinitions="Auto,Auto,Auto">
-
-                                            <!--Image button (can uncheck)-->
-                                            <ImageButton Grid.RowSpan="3" 
-                                                         BackgroundColor="Transparent"
-                                                         VerticalOptions="Center"
-                                                         HorizontalOptions="Start"
-                                                         WidthRequest="{OnIdiom Phone=28, Tablet=32}"
-                                                         HeightRequest="{OnIdiom Phone=28, Tablet=32}"
-                                                         Source="{Binding AlertIcon}"
-                                                         Opacity="{Binding IconOpacity}"
-                                                         Command="{Binding ToggleReadCommand}"/>
-
-
-                                            <!--LEFT: Name / Category / Expiration-->
-                                            <VerticalStackLayout Grid.Column="1"
-                                                                 Spacing="1"
-                                                                 VerticalOptions="Start">
-                                                <Label Text="{Binding Item.Name}"
-                                                       FontSize="{OnIdiom Phone=17, Tablet=19}"
-                                                       TextColor="{DynamicResource PrimaryText}"
-                                                       FontAttributes="Bold"
-                                                       LineBreakMode="TailTruncation"
-                                                       MaxLines="1"/>
-                                                <Label Text="{Binding Item.Category}"
-                                                       FontSize="{OnIdiom Phone=13, Tablet=15}"
-                                                       TextColor="{DynamicResource PrimaryText}"
-                                                       LineBreakMode="TailTruncation"
-                                                       MaxLines="1"/>
-                                                <Label Text="{Binding FormattedExpirationDate}"
-                                                       FontSize="{OnIdiom Phone=13, Tablet=15}"
-                                                       TextColor="{DynamicResource DestructiveText}"/>
-                                            </VerticalStackLayout>
-
-                                            <!--RIGHT: Quantity + Unit-->
-                                            <HorizontalStackLayout Grid.Column="2"
-                                                                   HorizontalOptions="End"
-                                                                   VerticalOptions="Start"
-                                                                   Spacing="4">
                                                 <Label Text="{Binding Item.Quantity}"
                                                        FontSize="{OnIdiom Phone=14, Tablet=16}"
                                                        TextColor="{DynamicResource PrimaryText}"
