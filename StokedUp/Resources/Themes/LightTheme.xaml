@@ -6,7 +6,8 @@
     <!-- Backgrounds -->
     <Color x:Key="PageBackground">White</Color>
     <Color x:Key="CardBackground">#e8faed</Color>
-    <Color x:Key="CardHolderBackground">#ddebdd</Color>
+    <Color x:Key="CardHolderHeaderBackground">#ddebdd</Color>
+    <Color x:Key="CardHolderBackground">#f5faf5</Color>
     <Color x:Key="SecondaryBackground">#f0faf3</Color>
     <Color x:Key="NavBarBackground">#c1e6cb</Color>
     <Color x:Key="TextBackground">#97e89b</Color>

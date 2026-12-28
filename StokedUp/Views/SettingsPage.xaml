@@ -150,7 +150,7 @@
                                             StrokeThickness="1"
                                             Stroke="{DynamicResource BorderColor}"
                                             StrokeShape="RoundRectangle 10"
-                                            BackgroundColor="{DynamicResource CardBackground}">
+                                            BackgroundColor="{DynamicResource CardHolderBackground}">
 
                                     <!-- Whole card receives the drop. -->
                                     <Border.GestureRecognizers>

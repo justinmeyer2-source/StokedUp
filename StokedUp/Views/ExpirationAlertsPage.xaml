@@ -85,17 +85,17 @@
                         <Grid Padding="{OnIdiom Phone='14,12', Tablet='18,14'}"
                               ColumnDefinitions="Auto,*,Auto"
                               ColumnSpacing="8"
-                              BackgroundColor="{DynamicResource CardHolderBackground}">
+                              BackgroundColor="{DynamicResource CardHolderHeaderBackground}">
                             <Label Text="!"
                                    FontSize="{OnIdiom Phone=22, Tablet=26}"
                                    FontAttributes="Bold"
-                                   TextColor="{DynamicResource ErrorText}"
+                                   TextColor="{DynamicResource DestructiveText}"
                                    VerticalOptions="Center"/>
                             <Label Grid.Column="1"
                                    Text="Expired"
                                    FontSize="{OnIdiom Phone=18, Tablet=20}"
                                    FontAttributes="Bold"
-                                   TextColor="{DynamicResource ErrorText}"
+                                   TextColor="{DynamicResource DestructiveText}"
                                    VerticalOptions="Center"/>
                             <Label Grid.Column="2"
                                    Text="{Binding ExpiredCountText}"
@@ -209,7 +209,7 @@
                         <Grid Padding="{OnIdiom Phone='14,12', Tablet='18,14'}"
                               ColumnDefinitions="*,Auto"
                               ColumnSpacing="12"
-                              BackgroundColor="{DynamicResource CardHolderBackground}">
+                              BackgroundColor="{DynamicResource CardHolderHeaderBackground}">
                             <Label Text="{Binding ApproachingSectionTitle}"
                                    TextColor="{DynamicResource PrimaryText}"
                                    FontSize="{OnIdiom Phone=18, Tablet=20}"
