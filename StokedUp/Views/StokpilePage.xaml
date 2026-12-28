@@ -243,7 +243,23 @@
                                                 TextColor="{DynamicResource SecondaryText}"/>
                                         <Label Text="{Binding Item.ExpirationDate, StringFormat='Expires: {0:MMM dd, yyyy}'}"
                                                FontSize="{OnIdiom Phone=13, Tablet=15}"
-                                               TextColor="{DynamicResource SecondaryText}"/>
+                                               TextColor="{DynamicResource SecondaryText}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label"
+                                                             Binding="{Binding IsApproachingExpiration}"
+                                                             Value="True">
+                                                    <Setter Property="TextColor"
+                                                            Value="{DynamicResource DestructiveText}"/>
+                                               </DataTrigger>
+
+                                               <DataTrigger TargetType="Label"
+                                                             Binding="{Binding IsOverdue}"
+                                                             Value="True">
+                                                   <Setter Property="TextColor"
+                                                            Value="{DynamicResource DestructiveText}"/>
+                                              </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
                                     </VerticalStackLayout>
 
                                     <!--RIGHT-->
@@ -255,6 +271,28 @@
                                         <HorizontalStackLayout Spacing="4"
                                                HorizontalOptions="End"
                                                VerticalOptions="Start">
+                                            
+                                            <Border IsVisible="{Binding IsOverdue}"
+                                                    WidthRequest="{OnIdiom Phone=22, Tablet=26}"
+                                                    HeightRequest="{OnIdiom Phone=22, Tablet=26}"
+                                                    Padding="0"
+                                                    BackgroundColor="#26FF0000"
+                                                    Stroke="{DynamicResource DestructiveText}"
+                                                    StrokeThickness="1"
+                                                    StrokeShape="Ellipse"
+                                                    HorizontalOptions="Center"
+                                                    VerticalOptions="Center">
+
+                                                <Label Text="!"
+                                                       TextColor="{DynamicResource DestructiveText}"
+                                                       FontSize="{OnIdiom Phone=15, Tablet=18}"
+                                                       FontAttributes="Bold"
+                                                       HorizontalTextAlignment="Center"
+                                                       VerticalTextAlignment="Center"
+                                                       HorizontalOptions="Fill"
+                                                       VerticalOptions="Fill"/>
+                                            </Border>
+                                            
                                             <Label Text="{Binding Item.Quantity}"
                                                    TextColor="{DynamicResource SecondaryText}"
                                                    FontSize="{OnIdiom Phone=13, Tablet=15}"

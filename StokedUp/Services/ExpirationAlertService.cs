@@ -24,6 +24,40 @@ public sealed class ExpirationAlertService : IExpirationAlertService
         _notificationService = notificationService;
     }
 
+    public async Task<IReadOnlyDictionary<int, ExpirationStatus>>
+        GetExpirationStatusesAsync(IReadOnlyCollection<StokpileItemTable> items)
+    {
+        int daysBefore = await _settingsService.GetExpirationAlertDaysAsync();
+
+        DateTime today = DateTime.Today;
+        DateTime approachingCutoff = today.AddDays(daysBefore);
+
+        var statuses = new Dictionary<int, ExpirationStatus>();
+
+        foreach (var item in items)
+        {
+            ExpirationStatus status = ExpirationStatus.Normal;
+
+            if (item.ExpirationDate != default &&
+                item.ExpirationDate != DateTime.MinValue)
+            {
+                DateTime expirationDate = item.ExpirationDate.Date;
+
+                if (expirationDate < today)
+                {
+                    status = ExpirationStatus.Overdue;
+                }
+                else if (expirationDate <= approachingCutoff)
+                {
+                    status = ExpirationStatus.Approaching;
+                }
+            }
+            statuses[item.Id] = status;
+        }
+
+        return statuses;
+    }
+
     private async Task NotifyUnreadAlertCountChangedAsync()
     {
         await _unreadAlertCountLock.WaitAsync();
