@@ -7,7 +7,7 @@
              x:Class="StokedUp.Views.SettingsPage"
              x:DataType="viewmodels:SettingsPageViewModel"
              Title="Settings"
-             BackgroundColor="White"
+             BackgroundColor="{DynamicResource PageBackground}"
              NavigationPage.HasNavigationBar="False">
 
 
@@ -28,7 +28,7 @@
         <!--Separator here-->
         <BoxView Grid.Row="1"
                  HeightRequest="1.5"
-                 Color="Black"
+                 Color="{DynamicResource DividerColor}"
                  HorizontalOptions="Fill"/>
 
         <!--Page content-->
@@ -42,13 +42,14 @@
                           ColumnDefinitions="*,Auto"
                           ColumnSpacing="16">
                     <Label Text="Approaching Expiration&#x0a;Alert Time"
-                               TextColor="Black"
+                               TextColor="{DynamicResource PrimaryText}"
                                FontSize="{OnIdiom Phone=16, Tablet=18}"
                                VerticalOptions="Center"
                                LineBreakMode="WordWrap" />
 
                     <Picker Grid.Column="1"
                                 Title="Select days"
+                                TextColor="{DynamicResource SecondaryText}"
                                 WidthRequest="120"
                                 HorizontalOptions="Center"
                                 HorizontalTextAlignment="Center"
@@ -58,30 +59,30 @@
                                 FontSize="{OnIdiom Phone=15, Tablet=17}" />
                 </Grid>
 
-                <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+                <BoxView HeightRequest="1" Color="{DynamicResource SubtleBorder}" Margin="20,0" />
 
                 <!--Change app theme-->
                 <Grid Padding="20,16"
                           ColumnDefinitions="*,Auto"
                           ColumnSpacing="16">
                     <Label Text="Screen Mode"
-                               TextColor="Black"
+                               TextColor="{DynamicResource PrimaryText}"
                                FontSize="{OnIdiom Phone=16, Tablet=18}"
                                VerticalOptions="Center" />
 
                     <Picker Grid.Column="1"
                                 Title="Select mode"
-                                TextColor="Black"
+                                TextColor="{DynamicResource SecondaryText}"
                                 WidthRequest="140"
                                 HorizontalOptions="Center"
                                 HorizontalTextAlignment="Center"
                                 VerticalOptions="Fill"
                                 ItemsSource="{Binding ThemeOptions}"
-                                SelectedItem="{Binding SelectedTheme}"
+                                SelectedItem="{Binding SelectedThemeOption, Mode=TwoWay}"
                                 FontSize="{OnIdiom Phone=15, Tablet=17}" />
                 </Grid>
 
-                <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+                <BoxView HeightRequest="1" Color="{DynamicResource SubtleBorder}" Margin="20,0" />
 
                 <!--Manage Categories (tappable row to expand)-->
                 <Grid Padding="20,18"
@@ -92,7 +93,7 @@
                     </Grid.GestureRecognizers>
 
                     <Label Text="Manage Categories"
-                               TextColor="Black"
+                               TextColor="{DynamicResource PrimaryText}"
                                FontSize="{OnIdiom Phone=16, Tablet=18}"
                                VerticalOptions="Center" />
 
@@ -100,7 +101,7 @@
                                Text="▼"
                                Margin="0,0,10,0"
                                FontSize="{OnIdiom Phone=15, Tablet=17}"
-                               TextColor="Black"
+                               TextColor="{DynamicResource PrimaryText}"
                                VerticalOptions="Center"
                                HorizontalOptions="End">
                         <Label.Triggers>
@@ -124,7 +125,7 @@
                         <Label Text="Categories"
                                    FontSize="{OnIdiom Phone=15, Tablet=17}"
                                    FontAttributes="Bold"
-                                   TextColor="Black"
+                                   TextColor="{DynamicResource PrimaryText}"
                                    VerticalOptions="Center" />
 
                         <Button Grid.Column="1"
@@ -132,8 +133,9 @@
                                     Command="{Binding AddCategoryCommand}"
                                     FontSize="{OnIdiom Phone=13, Tablet=15}"
                                     Padding="12,6"
-                                    BackgroundColor="#007AFF"
-                                    TextColor="White" />
+                                    BorderColor="{DynamicResource TitleText}"
+                                    BackgroundColor="{DynamicResource TextBackground}"
+                                    TextColor="{DynamicResource PrimaryText}" />
                     </Grid>
 
                     <!-- Category list -->
@@ -146,9 +148,9 @@
 
                                 <Border Padding="10,8"
                                             StrokeThickness="1"
-                                            Stroke="#D0D0D0"
+                                            Stroke="{DynamicResource BorderColor}"
                                             StrokeShape="RoundRectangle 10"
-                                            BackgroundColor="White">
+                                            BackgroundColor="{DynamicResource CardBackground}">
 
                                     <!-- Whole card receives the drop. -->
                                     <Border.GestureRecognizers>
@@ -166,8 +168,8 @@
                                                Grid.Column="0"
                                                Text="☰"
                                                Margin="0,0,20,0"
-                                               FontSize="22"
-                                               TextColor="Gray"
+                                               FontSize="{OnIdiom Phone=22, Tablet=24}"
+                                               TextColor="{DynamicResource AccentText}"
                                                VerticalOptions="Center"
                                                VerticalTextAlignment="Center"
                                                HorizontalOptions="Center">
@@ -184,7 +186,7 @@
                                         <Border Grid.Row="0"
                                                 Grid.Column="1"
                                                 Padding="10,5"
-                                                BackgroundColor="#F9FAFB"
+                                                BackgroundColor="{DynamicResource InsetBackground}"
                                                 StrokeThickness="1"
                                                 StrokeShape="RoundRectangle 6"
                                                 VerticalOptions="Center"
@@ -193,9 +195,9 @@
                                             <!--Inset shadow-->
                                             <Border.Stroke>
                                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#B8BFC6" Offset="0.0" />
-                                                    <GradientStop Color="#E2E6EA" Offset="0.5" />
-                                                    <GradientStop Color="#E2E6EA" Offset="1.0" />
+                                                    <GradientStop Color="{DynamicResource Gradient1}" Offset="0.0" />
+                                                    <GradientStop Color="{DynamicResource Gradient2}" Offset="0.5" />
+                                                    <GradientStop Color="{DynamicResource Gradient2}" Offset="1.0" />
                                                 </LinearGradientBrush>
                                             </Border.Stroke>
                                             <Border.GestureRecognizers>
@@ -207,7 +209,7 @@
                                             <Label Text="{Binding Name}"
                                                    FontAttributes="Bold"
                                                    FontSize="{OnIdiom Phone=15, Tablet=17}"
-                                                   TextColor="Black"
+                                                   TextColor="{DynamicResource PrimaryText}"
                                                    VerticalOptions="Center" />
                                         </Border>
 
@@ -219,7 +221,7 @@
 
                                             <Label Text="Default Expiration Date:"
                                                        FontSize="{OnIdiom Phone=12, Tablet=14}"
-                                                       TextColor="Black"
+                                                       TextColor="{DynamicResource SecondaryText}"
                                                        Margin="0"/>
 
                                             <!-- Category-specific expiration DatePicker -->
@@ -228,6 +230,7 @@
                                                                           Path=BindingContext.MinimumDefaultCategoryExpiration}"
                                                             DateSelected="OnCategoryExpirationDateSelected"
                                                             FontSize="{OnIdiom Phone=13, Tablet=15}"
+                                                            TextColor="{DynamicResource SecondaryText}"
                                                             Margin="0,-6,0,0"
                                                             HorizontalOptions="Start" />
 
@@ -239,8 +242,8 @@
                                                 Text="Delete"
                                                 FontSize="{OnIdiom Phone=12, Tablet=14}"
                                                 Padding="10,5"
-                                                BackgroundColor="IndianRed"
-                                                TextColor="White"
+                                                BackgroundColor="{DynamicResource DestructiveText}"
+                                                TextColor="{DynamicResource CardBackground}"
                                                 VerticalOptions="Center"
                                                 HorizontalOptions="End"
                                                 Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
@@ -254,7 +257,7 @@
                     </VerticalStackLayout>
                 </VerticalStackLayout>
 
-                <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+                <BoxView HeightRequest="1" Color="{DynamicResource SubtleBorder}" Margin="20,0" />
 
                 <!--Toggle whether to send expiration notifications (only toggle for notifications outside app, alerts/items expired still appear in Expiration Alert page)-->
                 <Grid Padding="20,16"
@@ -262,18 +265,20 @@
                           ColumnSpacing="16">
                     <Label Text="Send Expiration&#x0a;Notifications"
                                FontSize="{OnIdiom Phone=16, Tablet=18}"
-                               TextColor="Black"
+                               TextColor="{DynamicResource PrimaryText}"
                                VerticalOptions="Center"
                                LineBreakMode="WordWrap" />
 
                     <Switch Grid.Column="1"
+                                ThumbColor="{DynamicResource FloatingButtonBackground}"
                                 IsToggled="{Binding SendExpirationNotifications, Mode=TwoWay}"
-                                OnColor="#007AFF"
+                                OnColor="{DynamicResource FloatingButtonBackground}"
+                                OffColor="{DynamicResource CardBackground}"
                                 VerticalOptions="Center"
                                 HorizontalOptions="End" />
                 </Grid>
 
-                <BoxView HeightRequest="1" Color="#E0E0E0" Margin="20,0" />
+                <BoxView HeightRequest="1" Color="{DynamicResource SubtleBorder}" Margin="20,0" />
 
                 <BoxView HeightRequest="{OnIdiom Phone=35, Tablet=55}"
                              Color="Transparent"
@@ -287,7 +292,7 @@
                            VerticalOptions="Center"
                            LineBreakMode="WordWrap"
                            Padding="24,0"
-                           TextColor="Gray" />
+                           TextColor="{DynamicResource EmptyText}" />
 
             </VerticalStackLayout>
         </ScrollView>

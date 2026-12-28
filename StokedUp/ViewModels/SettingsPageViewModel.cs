@@ -13,13 +13,9 @@ namespace StokedUp.ViewModels
         private readonly ICategoryService _categoryService;
         private readonly IDialogService _dialogs;
         private readonly ISettingsService _settingsService;
-
-        //ThemeService here//
+        private readonly IThemeService _themeService;
 
         public ObservableCollection<CategoryTable> Categories { get; } = [];
-
-
-        //Get theme options here//
 
 
         //Minimum default expiration dates for transferred shopping list items based on their category
@@ -80,25 +76,54 @@ namespace StokedUp.ViewModels
             }
         }
 
+        //Theme options
+        public IReadOnlyList<string> ThemeOptions { get; } = ["Light", "Dark"];
+
+        private string _selectedThemeOption;
+        public string SelectedThemeOption
+        {
+            get => _selectedThemeOption;
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value) || !ThemeOptions.Contains(value))
+                    return;
+
+                if (!SetProperty(ref _selectedThemeOption, value))
+                    return;
+
+                var newTheme = value.Equals("Dark", StringComparison.OrdinalIgnoreCase)
+                    ? AppThemeMode.Dark
+                    : AppThemeMode.Light;
+
+                if (_themeService.CurrentTheme != newTheme)
+                    _themeService.SetTheme(newTheme);
+            }
+        }
+
         public ICommand ToggleCategoriesCommand { get; }
         public ICommand AddCategoryCommand { get; }
         public ICommand DeleteCategoryCommand { get; }
         public ICommand EditCategoryNameCommand { get; }
 
         public SettingsPageViewModel(ICategoryService categoryService,
-                                        INavigationService navigationService,
-                                        IDialogService dialogs,
-                                        ISettingsService settingsService)
+                                     INavigationService navigationService,
+                                     IDialogService dialogs,
+                                     ISettingsService settingsService,
+                                      IThemeService themeService)
                                         : base(navigationService)
         {
             _categoryService = categoryService;
             _dialogs = dialogs;
             _settingsService = settingsService;
+            _themeService = themeService;
 
             //Ensure defaults are written/readable immediately on first launch
             _expirationAlertDays = _settingsService.ExpirationAlertDays;
             _selectedExpirationAlertOption = _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
+            _selectedThemeOption = _themeService.CurrentTheme == AppThemeMode.Dark ? "Dark" : "Light";
 
+
+            //Commands
             ToggleCategoriesCommand = new Command(async () => await ToggleCategoriesAsync(),
                                         () => !IsBusy);
 

@@ -1,4 +1,4 @@
-
+using System.Linq;
 using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
@@ -15,16 +15,33 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
     private readonly Dialogs _dialogs = new();
     private readonly SettingsService _settingsService = new();
+
+    private readonly FakeThemeService _themeService = new();
     private readonly SettingsPageViewModel _page;
 
     public SettingsPageViewModelTests()
     {
         _database = new LocalDatabase(_path);
         _categoryService = new RecordingCategoryService(new CategoryService(_database));
-        _page = new SettingsPageViewModel(_categoryService, null!, _dialogs, _settingsService);
+        _page = new SettingsPageViewModel(_categoryService, null!, _dialogs, _settingsService, _themeService);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
+
+    private sealed class FakeThemeService : IThemeService
+    {
+        public AppThemeMode CurrentTheme { get; private set; } = AppThemeMode.Light;
+        public int SetThemeCalls { get; private set; }
+
+        public void SetTheme(AppThemeMode theme, bool force = false)
+        {
+            SetThemeCalls++;
+            CurrentTheme = theme;
+        }
+
+        public void ToggleTheme() =>
+            SetTheme(CurrentTheme == AppThemeMode.Light ? AppThemeMode.Dark : AppThemeMode.Light);
+    }
 
     private sealed class RecordingCategoryService(ICategoryService inner) : ICategoryService
     {

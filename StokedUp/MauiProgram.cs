@@ -30,7 +30,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<IItemDuplicateService, ItemDuplicateService>();
         builder.Services.AddSingleton<ICategoryService, CategoryService>();
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
-        //builder.Services.AddSingleton<IThemeService, ThemeService>();
+        builder.Services.AddSingleton<IThemeService, ThemeService>();
+
 
         //register ViewModels
         builder.Services.AddSingleton<StokpilePageViewModel>();

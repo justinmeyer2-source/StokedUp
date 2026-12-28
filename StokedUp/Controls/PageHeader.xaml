@@ -1,7 +1,9 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:services="clr-namespace:StokedUp.Services"
              x:Class="StokedUp.Controls.AppHeader"
-             x:Name="Root">
+             x:Name="Root"
+             BackgroundColor="{DynamicResource PageBackground}">
 
     <Grid ColumnDefinitions="Auto,*,Auto"
           Padding="{OnIdiom Phone='12,6,12,8', Tablet='20,10,20,12'}"
@@ -10,8 +12,8 @@
 
         <!-- Logo -->
         <Image Source="stoked_up_logo.png"
-               HeightRequest="{OnIdiom Phone=70, Tablet=96}"
-               WidthRequest="{OnIdiom Phone=70, Tablet=96}"
+               HeightRequest="{OnIdiom Phone=85, Tablet=100}"
+               WidthRequest="{OnIdiom Phone=85, Tablet=100}"
                Aspect="AspectFit"
                VerticalOptions="Center"
                HorizontalOptions="Start"/>
@@ -19,6 +21,7 @@
         <!-- Page Title -->
         <Label Grid.Column="1"
                Text="{Binding Title, Source={x:Reference Root}}"
+               TextColor="{DynamicResource TitleText}"
                FontSize="{OnIdiom Phone=26, Tablet=34}"
                FontAttributes="Bold"
                HorizontalOptions="Center"

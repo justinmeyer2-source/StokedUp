@@ -18,21 +18,31 @@ namespace StokedUp.ViewModels
             get => _isRead;
             set
             {
-                if (_isRead)
-                return;
+                if (!SetProperty(ref _isRead, value))
+                    return;
 
-                if (value)
-                    SetProperty(ref _isRead, true);
+                OnPropertyChanged(nameof(AlertIcon));
+                OnPropertyChanged(nameof(CardOpacity));
+                OnPropertyChanged(nameof(IconOpacity));
+                OnPropertyChanged(nameof(CardBackground));
             }
         }
 
+        public object? AlertIcon => GetResource(IsRead ? "ReadAlertIcon" : "UnreadAlertIcon");
+        public object? CardBackground => GetResource(IsRead ? "Gradient1" : "CardBackground");
+        public double CardOpacity => IsRead ? 0.50 : 1.0;
+        public double IconOpacity => IsRead ? 0.50 : 1.0;
+
         public string FormattedExpirationDate => Item.ExpirationDate.ToString("MMM d, yyyy");
 
-        public ICommand? MarkAsReadCommand { get; set; }
+        public ICommand? ToggleReadCommand { get; set; }
 
         public ExpirationAlertItemViewModel(StokpileItemTable item)
         {
             Item = item;
         }
+
+        private static object? GetResource(string key) =>
+            Application.Current?.Resources.TryGetValue(key, out var value) == true ? value : null;
     }
 }

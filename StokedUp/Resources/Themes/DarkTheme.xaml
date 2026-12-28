@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                    x:Class="StokedUp.Resources.Themes.DarkTheme">
+
+    <!-- Backgrounds -->
+    <Color x:Key="PageBackground">Black</Color>
+    <Color x:Key="CardBackground">#1c2a1f</Color>
+    <Color x:Key="CardHolderBackground">#152315</Color>
+    <Color x:Key="SecondaryBackground">#1c2a1f</Color>
+    <Color x:Key="NavBarBackground">#15301d</Color>
+    <Color x:Key="TextBackground">#1e3a24</Color>
+    <Color x:Key="SortBackground">#243828</Color>
+
+    <!-- Text -->
+    <Color x:Key="TitleText">#7dcf85</Color>
+    <Color x:Key="PrimaryText">White</Color>
+    <Color x:Key="SecondaryText">#cbd1cc</Color>
+    <Color x:Key="AccentText">#81c784</Color>
+    <Color x:Key="EmptyText">#7a8f7d</Color>
+    <Color x:Key="NavText">#a5d6a7</Color>
+    <Color x:Key="ErrorText">#ef9a9a</Color>
+    <Color x:Key="DestructiveText">#ef5350</Color>
+
+    <!-- Borders / Strokes -->
+    <Color x:Key="BorderColor">White</Color>
+    <Color x:Key="SubtleBorder">#388e3c</Color>
+    <Color x:Key="DividerColor">White</Color>
+
+    <!-- Interactive -->
+    <Color x:Key="SelectedBackground">#2e7d32</Color>
+    <Color x:Key="ButtonBackground">#1b5e20</Color>
+    <Color x:Key="FloatingButtonBackground">#388e3c</Color>
+
+    <!-- Misc -->
+    <Color x:Key="CheckBoxColor">#66bb6a</Color>
+    <SolidColorBrush x:Key="ShadowBrush" Color="White"/>
+    <Color x:Key="Gradient1">#394047</Color>
+    <Color x:Key="Gradient2">#15191e</Color>
+    <Color x:Key="InsetBackground">#060f08</Color>
+
+    <!-- Images -->
+    <Color x:Key="UnreadIconTint">#80d084</Color>
+    <Color x:Key="ReadIconTint">#6b6b70</Color>
+    <x:String x:Key="UnreadAlertIcon">unread_alert_button.svg</x:String>
+    <x:String x:Key="ReadAlertIcon">read_alert_button.svg</x:String>
+
+</ResourceDictionary>

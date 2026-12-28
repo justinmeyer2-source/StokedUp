@@ -23,7 +23,9 @@
   </PropertyGroup>
   <ItemGroup>
     <None Remove="Resources\AppIcon\stoked_up_icon.PNG" />
+    <None Remove="Resources\Images\read_alert_button.svg" />
     <None Remove="Resources\Images\stoked_up_logo.PNG" />
+    <None Remove="Resources\Images\unread_alert_button.svg" />
   </ItemGroup>
 	<ItemGroup>
 		<MauiSplashScreen Include="Resources\Splash\stoked_up_icon.svg" Color="#b0e0af" BaseSize="500,500" />
@@ -42,7 +44,7 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
-    <Compile Update="Views\AddEditStokpileItemPage.xaml.cs">
+	  <Compile Update="Views\AddEditStokpileItemPage.xaml.cs">
       <DependentUpon>AddEditStokpileItemPage.xaml</DependentUpon>
     </Compile>
     <Compile Update="Views\AddEditShoppingListItemPage.xaml.cs">
@@ -67,7 +69,9 @@
     <MauiIcon Include="Resources\AppIcon\stoked_up_icon.PNG" />
   </ItemGroup>
   <ItemGroup>
+    <MauiImage Include="Resources\Images\read_alert_button.svg" />
     <MauiImage Include="Resources\Images\stoked_up_logo.PNG" />
+    <MauiImage Include="Resources\Images\unread_alert_button.svg" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Update="Properties\Resources.resx">
@@ -83,6 +87,12 @@
       <Generator>MSBuild:Compile</Generator>
     </MauiXaml>
     <MauiXaml Update="Controls\PageHeader.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </MauiXaml>
+    <MauiXaml Update="Resources\Themes\DarkTheme.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </MauiXaml>
+    <MauiXaml Update="Resources\Themes\LightTheme.xaml">
       <Generator>MSBuild:Compile</Generator>
     </MauiXaml>
     <MauiXaml Update="Views\AddEditStokpileItemPage.xaml">
