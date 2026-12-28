@@ -199,7 +199,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
             }
             catch
             {
-                itemViewModel.IsChecked = itemViewModel.IsChecked;
+                itemViewModel.IsChecked = originalValue;
 
                 throw;
             }
