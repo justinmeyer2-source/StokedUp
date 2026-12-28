@@ -21,8 +21,8 @@ namespace StokedUp.ViewModels
 
 
         // Expiration Alert items displayed in UI
-        public ObservableCollection<ExpirationAlertItemViewModel> ApproachingItems { get; } = new();
-        public ObservableCollection<ExpirationAlertItemViewModel> ExpiredItems { get; } = new();
+        public ObservableCollection<ExpirationAlertItemViewModel> ApproachingItems { get; } = [];
+        public ObservableCollection<ExpirationAlertItemViewModel> ExpiredItems { get; } = [];
 
         private string _approachingSectionTitle = "Expires Within ? Days";
         public string ApproachingSectionTitle 
@@ -144,17 +144,19 @@ namespace StokedUp.ViewModels
                 IsRead = _readKeys.Contains(BuildReadKey(item))
             };
 
-            vm.MarkAsReadCommand = new Command(() => MarkItemAsRead(vm));
+            vm.ToggleReadCommand = new Command(() => ToggleItemRead(vm));
             return vm;
         }
 
-        private void MarkItemAsRead(ExpirationAlertItemViewModel vm)
+        private void ToggleItemRead(ExpirationAlertItemViewModel vm)
         {
-            vm.IsRead = true;
+            bool newIsRead = !vm.IsRead;
+            vm.IsRead = newIsRead;
 
             string key = BuildReadKey(vm.Item);
+            bool changed = newIsRead ? _readKeys.Add(key) : _readKeys.Remove(key);
 
-            if (_readKeys.Add(key))
+            if (changed)
                 SaveReadKeysToPreferences();
         }
 

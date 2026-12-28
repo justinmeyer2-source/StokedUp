@@ -34,7 +34,7 @@
 
     <!-- Misc -->
     <Color x:Key="CheckBoxColor">#66bb6a</Color>
-    <SolidColorBrush x:Key="ShadowBrush" Color="#000000"/>
+    <SolidColorBrush x:Key="ShadowBrush" Color="White"/>
     <Color x:Key="Gradient1">#394047</Color>
     <Color x:Key="Gradient2">#15191e</Color>
     <Color x:Key="InsetBackground">#060f08</Color>

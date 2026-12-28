@@ -18,12 +18,4 @@ public partial class ExpirationAlertsPage : ContentPage
         base.OnAppearing();
         _viewModel.RefreshExpirationAlertSettings();
     }
-
-    private void OnAlertItemMarkReadClicked(object? sender, EventArgs e)
-    {
-        if (sender is ImageButton { BindingContext: ExpirationAlertItemViewModel item } && !item.IsRead)
-        {
-            item.IsRead = true; // Triggers Source swap + IsEnabled="False"
-        }
-    }
 }

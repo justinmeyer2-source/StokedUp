@@ -127,43 +127,26 @@
                                     <Border Stroke="{DynamicResource BorderColor}"
                                             StrokeThickness="1.5"
                                             BackgroundColor="{DynamicResource CardBackground}"
+                                            Opacity="{Binding CardOpacity}"
                                             Padding="12,10"
                                             StrokeShape="RoundRectangle 6"
                                             Margin="{OnIdiom Phone='10,0,10,0', Tablet='14,0,14,0'}">
-
-                                        <!-- Greyscale when read -->
-                                        <Border.Triggers>
-                                            <DataTrigger TargetType="Border"
-                                                         Binding="{Binding IsRead}"
-                                                         Value="True">
-                                                <Setter Property="Opacity" Value="0.55"/>
-                                                <Setter Property="BackgroundColor" Value="{DynamicResource Gradient1}"/>
-                                            </DataTrigger>
-                                        </Border.Triggers>
 
                                         <Grid ColumnDefinitions="Auto,*,Auto"
                                               ColumnSpacing="10"
                                               RowDefinitions="Auto,Auto,Auto">
 
-                                            <!--Image button (cannot uncheck)-->
+                                            <!--Image button (can uncheck)-->
                                             <ImageButton Grid.RowSpan="3" 
                                                          BackgroundColor="Transparent"
                                                          VerticalOptions="Center"
                                                          HorizontalOptions="Start"
                                                          WidthRequest="{OnIdiom Phone=28, Tablet=32}"
                                                          HeightRequest="{OnIdiom Phone=28, Tablet=32}"
-                                                         Source="{DynamicResource UnreadAlertIcon}"
-                                                         Clicked="OnAlertItemMarkReadClicked">
-                                                <ImageButton.Triggers>
-                                                    <DataTrigger TargetType="ImageButton"
-                                                                 Binding="{Binding IsRead}"
-                                                                 Value="True">
-                                                        <Setter Property="Source" Value="{DynamicResource ReadAlertIcon}" />
-                                                        <Setter Property="IsEnabled" Value="False" />
-                                                        <Setter Property="Opacity" Value="0.65" />
-                                                    </DataTrigger>
-                                                </ImageButton.Triggers>
-                                            </ImageButton>
+                                                         Source="{Binding AlertIcon}"
+                                                         Opacity="{Binding IconOpacity}"
+                                                         Command="{Binding ToggleReadCommand}"/>
+
 
                                             <!-- LEFT: Name / Category / Expiration -->
                                             <VerticalStackLayout Grid.Column="1"
@@ -268,43 +251,26 @@
                                     <Border Stroke="{DynamicResource BorderColor}"
                                             StrokeThickness="1.5"
                                             BackgroundColor="{DynamicResource CardBackground}"
+                                            Opacity="{Binding CardOpacity}"
                                             Padding="12,10"
                                             StrokeShape="RoundRectangle 6"
                                             Margin="{OnIdiom Phone='10,0,10,0', Tablet='14,0,14,0'}">
-
-                                        <!--Greyscale when read-->
-                                        <Border.Triggers>
-                                            <DataTrigger TargetType="Border"
-                                                         Binding="{Binding IsRead}"
-                                                         Value="True">
-                                                <Setter Property="Opacity" Value="0.55"/>
-                                                <Setter Property="BackgroundColor" Value="{DynamicResource Gradient1}"/>
-                                            </DataTrigger>
-                                        </Border.Triggers>
 
                                         <Grid ColumnDefinitions="Auto,*,Auto"
                                               ColumnSpacing="10"
                                               RowDefinitions="Auto,Auto,Auto">
 
-                                            <!--Image button (cannot uncheck)-->
+                                            <!--Image button (can uncheck)-->
                                             <ImageButton Grid.RowSpan="3" 
                                                          BackgroundColor="Transparent"
                                                          VerticalOptions="Center"
                                                          HorizontalOptions="Start"
                                                          WidthRequest="{OnIdiom Phone=28, Tablet=32}"
                                                          HeightRequest="{OnIdiom Phone=28, Tablet=32}"
-                                                         Source="{DynamicResource UnreadAlertIcon}"
-                                                         Clicked="OnAlertItemMarkReadClicked">
-                                                <ImageButton.Triggers>
-                                                <DataTrigger TargetType="ImageButton"
-                                                             Binding="{Binding IsRead}"
-                                                             Value="True">
-                                                    <Setter Property="Source" Value="{DynamicResource ReadAlertIcon}" />
-                                                    <Setter Property="IsEnabled" Value="False" />
-                                                    <Setter Property="Opacity" Value="0.65" />
-                                                </DataTrigger>
-                                                </ImageButton.Triggers>
-                                            </ImageButton>
+                                                         Source="{Binding AlertIcon}"
+                                                         Opacity="{Binding IconOpacity}"
+                                                         Command="{Binding ToggleReadCommand}"/>
+
 
                                             <!--LEFT: Name / Category / Expiration-->
                                             <VerticalStackLayout Grid.Column="1"

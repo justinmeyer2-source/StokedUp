@@ -36,7 +36,7 @@
             <Label x:Name="LblStokpile"
                    Text="Stokpile"
                    FontSize="{OnIdiom Phone=15, Tablet=17}"
-                   TextColor="{DynamicResource TitleText}"
+                   TextColor="{DynamicResource PrimaryText}"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
                    HorizontalTextAlignment="Center">
@@ -77,6 +77,7 @@
             <Label x:Name="LblShoppingList"
                    Text="Shopping&#x0a;List"
                    FontSize="{OnIdiom Phone=15, Tablet=17}"
+                   TextColor="{DynamicResource PrimaryText}"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
                    HorizontalTextAlignment="Center"
@@ -118,6 +119,7 @@
             <Label x:Name="LblExpirationAlerts"
                    Text="Expiration&#x0a;Alerts"
                    FontSize="{OnIdiom Phone=15, Tablet=17}"
+                   TextColor="{DynamicResource PrimaryText}"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
                    HorizontalTextAlignment="Center"
@@ -159,6 +161,7 @@
             <Label x:Name="LblSettings"
                    Text="Settings"
                    FontSize="{OnIdiom Phone=15, Tablet=17}"
+                   TextColor="{DynamicResource PrimaryText}"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
                    HorizontalTextAlignment="Center">
