@@ -1,58 +1,160 @@
 using StokedUp.Data;
-using StokedUp.Models;
-using Microsoft.Maui.Storage;
+using StokedUp.Constants;
+using StokedUp.Services.Interfaces;
 
 namespace StokedUp.Services
 {
 
     public sealed class SettingsService : ISettingsService
     {
-        private const string ExpirationAlertDaysKey = "ExpirationAlertDays";
-        private const string SendExpirationNotificationsKey = "SendExpirationNotifications";
-        private const string ReadAlertKeysPreference = "ReadExpirationAlertKeysPreference";
-
         public const int DefaultExpirationAlertDays = 7;
         public const bool DefaultSendExpirationNotifications = true;
+        public const string DefaultAppTheme = "Light";
+
+        private readonly ILocalDatabase _database;
+        private readonly SemaphoreSlim _initializationLock = new(1, 1);
+
+        private bool _isInitialized;
+        private int _expirationAlertDays = DefaultExpirationAlertDays;
+        private bool _sendExpirationNotifications = DefaultSendExpirationNotifications;
+        private string _appTheme = DefaultAppTheme;
 
         public IReadOnlyList<int> ExpirationAlertDayValues { get; } = [1, 3, 5, 7, 14];
 
         public IReadOnlyList<string> ExpirationAlertOptions { get; }
 
-        public SettingsService()
+        public SettingsService(ILocalDatabase database)
         {
+            _database = database;
+
             ExpirationAlertOptions = ExpirationAlertDayValues
                 .Select(FormatExpirationAlertOption)
                 .ToList();
         }
 
-        public int ExpirationAlertDays
+        public async Task InitializeAsync()
         {
-            get => SanitizeDays(Preferences.Default.Get(ExpirationAlertDaysKey, DefaultExpirationAlertDays));
-            set
+            if (_isInitialized)
+                return;
+
+            await _initializationLock.WaitAsync();
+
+            try
             {
-                int sanitized = SanitizeDays(value);
-                if (ExpirationAlertDays == sanitized)
+                if (_isInitialized)
                     return;
 
-                Preferences.Default.Set(ExpirationAlertDaysKey, sanitized);
+                string? daysValue =
+                    await _database.GetAppSettingAsync(AppSettingKeys.ExpirationAlertDays);
+
+                string? notificationsValue =
+                    await _database.GetAppSettingAsync(AppSettingKeys.SendExpirationNotifications);
+
+                string? themeValue =
+                    await _database.GetAppSettingAsync(AppSettingKeys.AppTheme);
+
+                _expirationAlertDays = int.TryParse(daysValue, out int days)
+                    ? SanitizeDays(days)
+                    : DefaultExpirationAlertDays;
+
+                _sendExpirationNotifications =
+                    bool.TryParse(notificationsValue, out bool enabled)
+                        ? enabled
+                        : DefaultSendExpirationNotifications;
+
+                _appTheme = themeValue is "Light" or "Dark"
+                    ? themeValue
+                    : DefaultAppTheme;
+
+                await _database.SetAppSettingAsync(
+                    AppSettingKeys.ExpirationAlertDays,
+                    _expirationAlertDays.ToString());
+
+                await _database.SetAppSettingAsync(
+                    AppSettingKeys.SendExpirationNotifications,
+                    _sendExpirationNotifications.ToString().ToLowerInvariant());
+
+                await _database.SetAppSettingAsync(
+                    AppSettingKeys.AppTheme,
+                    _appTheme);
+
+                _isInitialized = true;
+            }
+            finally
+            {
+                _initializationLock.Release();
             }
         }
 
-        public bool SendExpirationNotifications
+        public async Task<int> GetExpirationAlertDaysAsync()
         {
-            get => Preferences.Default.Get(SendExpirationNotificationsKey, DefaultSendExpirationNotifications);
-            set
-            {
-                if (SendExpirationNotifications == value)
-                    return;
+            await InitializeAsync();
+            return _expirationAlertDays;
+        }
 
-                Preferences.Default.Set(SendExpirationNotificationsKey, value);
-            }
+        public async Task SetExpirationAlertDaysAsync(int days)
+        {
+            await InitializeAsync();
+
+            int sanitized = SanitizeDays(days);
+
+            if (_expirationAlertDays == sanitized)
+                return;
+
+            await _database.SetAppSettingAsync(
+                AppSettingKeys.ExpirationAlertDays,
+                sanitized.ToString());
+
+            _expirationAlertDays = sanitized;
+        }
+
+        public async Task<bool> GetSendExpirationNotificationsAsync()
+        {
+            await InitializeAsync();
+            return _sendExpirationNotifications;
+        }
+
+        public async Task SetSendExpirationNotificationsAsync(bool enabled)
+        {
+            await InitializeAsync();
+
+            if (_sendExpirationNotifications == enabled)
+                return;
+
+            await _database.SetAppSettingAsync(
+                AppSettingKeys.SendExpirationNotifications,
+                enabled.ToString().ToLowerInvariant());
+
+            _sendExpirationNotifications = enabled;
+        }
+
+        public async Task<string> GetAppThemeAsync()
+        {
+            await InitializeAsync();
+            return _appTheme;
+        }
+
+        public async Task SetAppThemeAsync(string theme)
+        {
+            await InitializeAsync();
+
+            if (theme is not ("Light" or "Dark"))
+                return;
+
+            if (_appTheme == theme)
+                return;
+
+            await _database.SetAppSettingAsync(
+                AppSettingKeys.AppTheme,
+                theme);
+
+            _appTheme = theme;
         }
 
         public string FormatExpirationAlertOption(int days)
         {
             int sanitized = SanitizeDays(days);
+
             return sanitized == 1 ? "1 day" : $"{sanitized} days";
         }
 
@@ -61,34 +163,15 @@ namespace StokedUp.Services
             if (string.IsNullOrWhiteSpace(option))
                 return DefaultExpirationAlertDays;
 
-            string numberPart = new string(option.TakeWhile(char.IsDigit).ToArray());
+            string numberPart = new(
+                option.TakeWhile(char.IsDigit).ToArray());
+
             return int.TryParse(numberPart, out int parsed)
                 ? SanitizeDays(parsed)
                 : DefaultExpirationAlertDays;
         }
 
-        public IReadOnlyCollection<string> GetReadExpirationAlertKeys()
-        {
-            string raw = Preferences.Default.Get(
-                ReadAlertKeysPreference,
-                string.Empty);
-
-            if (string.IsNullOrWhiteSpace(raw))
-                return Array.Empty<string>();
-
-            return raw.Split('|', StringSplitOptions.RemoveEmptyEntries)
-                .Distinct(StringComparer.Ordinal)
-                .ToArray();
-        }
-
-        public void SaveReadExpirationAlertKeys(IEnumerable<string> keys)
-        {
-            Preferences.Default.Set(
-                ReadAlertKeysPreference,
-                string.Join('|', keys.Distinct(StringComparer.Ordinal)));
-        }
-
-         private int SanitizeDays(int days) =>
-                ExpirationAlertDayValues.Contains(days) ? days : DefaultExpirationAlertDays;
+        private int SanitizeDays(int days) =>
+            ExpirationAlertDayValues.Contains(days) ? days : DefaultExpirationAlertDays;
     }
 }

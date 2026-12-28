@@ -8,15 +8,7 @@ namespace StokedUp.Services
 {
     public class ThemeService : IThemeService
     {
-        private const string ThemePreferenceKey = "AppThemeMode";
-
-        public AppThemeMode CurrentTheme { get; private set; }
-
-        public ThemeService()
-        {
-            var saved = Preferences.Default.Get(ThemePreferenceKey, nameof(AppThemeMode.Light));
-            CurrentTheme = Enum.TryParse(saved, out AppThemeMode mode) ? mode : AppThemeMode.Light;
-        }
+        public AppThemeMode CurrentTheme { get; private set; } = AppThemeMode.Light;
 
         public void SetTheme(AppThemeMode theme, bool force = false)
         {
@@ -24,7 +16,6 @@ namespace StokedUp.Services
                 return;
 
             CurrentTheme = theme;
-            Preferences.Default.Set(ThemePreferenceKey, theme.ToString());
             ApplyTheme(theme);
         }
 

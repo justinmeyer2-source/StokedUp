@@ -29,9 +29,11 @@ public partial class SettingsPage : ContentPage
         BindingContext = _viewModel;
     }
 
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
+
+        await _viewModel.InitializeSettingsAsync();
 
         _viewModel.RefreshCategoryExpirationDates();
     }
@@ -107,7 +109,7 @@ public partial class SettingsPage : ContentPage
         _draggedIndex = newIndex;
     }
 
-    // STOk-421: Save the new category order when category is dropped.
+    // STOK-421: Save the new category order when category is dropped.
     private async void OnCategoryDrop(object? sender, DropEventArgs e)
     {
         if (!_isDragging)

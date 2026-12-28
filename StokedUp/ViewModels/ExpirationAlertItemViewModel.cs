@@ -12,7 +12,7 @@ namespace StokedUp.ViewModels
     public class ExpirationAlertItemViewModel : BaseViewModel
     {
         public StokpileItemTable Item { get; }
-        public string AlertKey { get; }
+        public string NotificationKey { get; }
 
         private bool _isRead;
         public bool IsRead
@@ -42,7 +42,7 @@ namespace StokedUp.ViewModels
         public ExpirationAlertItemViewModel(ExpirationAlert alert)
         {
             Item = alert.Item;
-            AlertKey = alert.AlertKey;
+            NotificationKey = alert.NotificationKey;
             IsRead = alert.IsRead;
         }
 

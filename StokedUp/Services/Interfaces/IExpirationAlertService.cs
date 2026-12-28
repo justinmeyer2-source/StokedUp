@@ -11,12 +11,14 @@ namespace StokedUp.Services.Interfaces
 
         Task<List<ExpirationAlert>> GetExpirationAlertsAsync();
 
-        Task SetAlertReadStatusAsync(string alertKey, bool isRead);
+        Task SetAlertReadStatusAsync(string notificationKey, bool isRead);
 
         Task MarkAllAlertsAsReadAsync();
 
         Task RefreshUnreadAlertCountAsync();
 
         Task<int> GetUnreadAlertCountAsync();
+
+        Task<bool> RequestNotificationPermissionAsync();
     }
 }

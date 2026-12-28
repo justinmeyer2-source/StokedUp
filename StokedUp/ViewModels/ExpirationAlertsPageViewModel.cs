@@ -76,7 +76,7 @@ namespace StokedUp.ViewModels
         {
             await ExecuteBusyAsync(async () =>
             {
-                int daysBefore = _settingsService.ExpirationAlertDays;
+                int daysBefore = await _settingsService.GetExpirationAlertDaysAsync();
 
                 ApproachingSectionTitle = daysBefore == 1
                     ? "Expires Within 1 Day"
@@ -129,7 +129,7 @@ namespace StokedUp.ViewModels
             {
                 bool newIsRead = !vm.IsRead;
 
-                await _expirationAlertService.SetAlertReadStatusAsync(vm.AlertKey, newIsRead);
+                await _expirationAlertService.SetAlertReadStatusAsync(vm.NotificationKey, newIsRead);
 
                 vm.IsRead = newIsRead;
 
