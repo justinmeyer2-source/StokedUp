@@ -1,6 +1,7 @@
 using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Contracts;
 using StokedUp.Services.Interfaces;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
@@ -169,6 +170,7 @@ public class StokpilePageViewModel : MainPagesViewModel
         {
             var categories = await _categoryService.GetCategoryNamesAsync();
             var items = await _stokpileItemService.GetStokpileItemsAsync();
+            var expirationStatuses = await _expirationAlertService.GetExpirationStatusesAsync(items);
 
             LoadCategories(categories);
 
@@ -177,7 +179,8 @@ public class StokpilePageViewModel : MainPagesViewModel
 
             foreach (var item in items)
             {
-                _allStokpileItems.Add(new StokpileItemViewModel(item));
+                expirationStatuses.TryGetValue(item.Id, out var expirationStatus);
+                _allStokpileItems.Add(new StokpileItemViewModel(item, expirationStatus));
             }
 
             // STOK-235: Apply filtering and sorting to loaded items.

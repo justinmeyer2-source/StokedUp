@@ -11,6 +11,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 {
     private readonly IShoppingListItemService _shoppingListItemService;
     private readonly IItemTransferService _itemTransferService;
+    private readonly IExpirationAlertService _expirationAlertService;
     private readonly IDialogService _dialogs;
 
     // Shopping List items displayed in UI
@@ -60,12 +61,14 @@ public class ShoppingListPageViewModel : MainPagesViewModel
     // Existing database service.
     public ShoppingListPageViewModel(IShoppingListItemService shoppingListItemService,
                                         IItemTransferService itemTransferService,
+                                        IExpirationAlertService expirationAlertService,
                                         INavigationService navigationService,
                                         IDialogService dialogs)
                                         : base(navigationService)
     {
         _shoppingListItemService = shoppingListItemService;
         _itemTransferService = itemTransferService;
+        _expirationAlertService = expirationAlertService;
         _dialogs = dialogs;
 
         AddShoppingListItemCommand = new Command(async () => await OpenAddShoppingListItemPageAsync(),
@@ -248,6 +251,8 @@ public class ShoppingListPageViewModel : MainPagesViewModel
             }
 
             IfShoppingListChanged();
+
+            await _expirationAlertService.RefreshUnreadAlertCountAsync();
 
             // Display a temporary success notification.
             await _dialogs.ShowSuccessAsync(

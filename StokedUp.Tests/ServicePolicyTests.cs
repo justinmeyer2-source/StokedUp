@@ -11,8 +11,9 @@ public class ServicePolicyTests
     [Fact]
     public async Task CategoryCreation_TrimsNameAndRequestsFourteenDays()
     {
-        var earliest = DateTime.Today.AddDays(14);
-        await new CategoryService(_db).AddCategoryAsync("  Bakery  ");
+        var result = await new CategoryService(_db).AddCategoryAsync("  Bakery  ");
+        Assert.Equal("Bakery", result.Name);
+        Assert.True(result.WasCreated);
         Assert.Equal("Bakery", _db.CategoryName);
         Assert.Equal(14, _db.ExpirationDays);
     }
@@ -35,6 +36,16 @@ public class ServicePolicyTests
         var result = await new ItemDuplicateService(_db).FindMatchingStokpileItemsAsync(name, original);
         Assert.Empty(result);
         Assert.Equal(0, _db.Lookups);
+    }
+
+    [Fact]
+    public async Task ChangedName_PerformsDuplicateLookup()
+    {
+        var result = await new ItemDuplicateService(_db)
+            .FindMatchingStokpileItemsAsync("Oat Milk", "Whole Milk");
+
+        Assert.Empty(result);
+        Assert.Equal(1, _db.Lookups);
     }
 
     [Fact]
@@ -120,5 +131,9 @@ public class ServicePolicyTests
         public bool DeleteCategory(int id) { DeletedCategories.Add(id); return true; }
         public List<int> GetOrderedCategoryIds() => [12, 3];
         public void SetCategoryOrder(int id, int order) => Order.Add((id, order));
+        public Task<string?> GetAppSettingAsync(string key) => throw new NotSupportedException();
+        public Task SetAppSettingAsync(string key, string value) => throw new NotSupportedException();
+        public Task<List<string>> GetReadNotificationKeysAsync() => throw new NotSupportedException();
+        public Task SetNotificationReadStatusAsync(NotificationTable notification) => throw new NotSupportedException();
     }
 }

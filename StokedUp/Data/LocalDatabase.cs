@@ -1,5 +1,4 @@
 using SQLite;
-using StokedUp.Constants;
 using StokedUp.Models;
 using System;
 
@@ -147,6 +146,13 @@ namespace StokedUp.Data
                 connection.Execute("PRAGMA user_version = 9");
             }
 
+            if (schemaVersion < 10)
+            {
+                MigrateNotifications(connection);
+
+                connection.Execute("PRAGMA user_version = 10");
+            }
+
             /* Insert predefined categories only when the database is first created, which allows
             them to be deleted in Manage Categories setting. */
             if (schemaVersion == 0)
@@ -168,12 +174,11 @@ namespace StokedUp.Data
             connection.Execute("""
                     CREATE TABLE IF NOT EXISTS Notifications (
                         Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        Title TEXT NOT NULL,
-                        Message TEXT NOT NULL,
-                        NotificationType TEXT NOT NULL,
+                        NotificationKey TEXT NOT NULL UNIQUE,
+                        Type TEXT NOT NULL,
                         DateCreated INTEGER NOT NULL,
                         IsRead INTEGER NOT NULL DEFAULT 0,
-                        RelatedItemId INTEGER
+                        StokpileItemId INTEGER
                     )
                     """);
 
@@ -185,22 +190,6 @@ namespace StokedUp.Data
                         SettingValue TEXT NOT NULL
                     )
                     """);
-
-            var defaultSettings = new Dictionary<string, string>
-            {
-                [AppSettingKeys.ExpirationAlertsEnabled] = "true",
-
-                // STOK-298: Default expiration alert time is seven days.
-                [AppSettingKeys.ExpirationAlertDaysBefore] = "7",
-            };
-
-            foreach (var setting in defaultSettings)
-            {
-                connection.Execute("""
-                        INSERT OR IGNORE INTO AppSettings (SettingKey, SettingValue)
-                        VALUES (?, ?)
-                        """, setting.Key, setting.Value);
-            }
         }
 
         private static void CreateShoppingList(SQLiteConnection connection)
@@ -428,6 +417,68 @@ namespace StokedUp.Data
                     WHERE Id = ?
                     """, expirationDays, category.Id);
             }
+        }
+
+        private static void MigrateNotifications(SQLiteConnection connection)
+        {
+            var columns = connection.GetTableInfo("Notifications");
+
+            if (columns.Count == 0)
+            {
+                CreateNotificationsTable(connection);
+                return;
+            }
+
+            if (!columns.Any(column => column.Name == "NotificationKey"))
+            {
+                connection.Execute(
+                    "ALTER TABLE Notifications RENAME TO Notifications_Legacy");
+
+                CreateNotificationsTable(connection);
+
+                connection.Execute("""
+                    INSERT INTO Notifications(
+                        Id,
+                        NotificationKey,
+                        Type,
+                        DateCreated,
+                        IsRead,
+                        StokpileItemId)
+                    SELECT
+                        Id,
+                        'legacy:' || Id,
+                        NotificationType,
+                        DateCreated,
+                        IsRead,
+                        RelatedItemId
+                    FROM Notifications_Legacy
+                    """);
+
+                connection.Execute("DROP TABLE Notifications_Legacy");
+            }
+
+            connection.Execute("""
+                CREATE INDEX IF NOT EXISTS IX_Notifications_StokpileItemId
+                ON Notifications(StokpileItemId)
+                """);
+        }
+
+        private static void CreateNotificationsTable(SQLiteConnection connection)
+        {
+            connection.Execute("""
+                CREATE TABLE IF NOT EXISTS Notifications (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    NotificationKey TEXT NOT NULL UNIQUE,
+                    Type TEXT NOT NULL,
+                    DateCreated INTEGER NOT NULL,
+                    IsRead INTEGER NOT NULL DEFAULT 0,
+                    StokpileItemId INTEGER)
+                """);
+
+            connection.Execute("""
+                CREATE INDEX IF NOT EXISTS IX_Notifications_StokpileItemId
+                ON Notifications(StokpileItemId)
+                """);
         }
 
         private static string GetCategoryKey(string name) => name.Trim().ToUpperInvariant();
@@ -805,6 +856,77 @@ namespace StokedUp.Data
 
             if (updatedRows == 0)
                 throw new KeyNotFoundException($"Shopping List item {item.Id} no longer exists.");
+        }
+
+        public async Task<List<string>> GetReadNotificationKeysAsync()
+        {
+            await InitializeAsync();
+
+            var notifications = await _database!
+                .Table<NotificationTable>()
+                .Where(notification => notification.IsRead)
+                .ToListAsync();
+
+            return notifications
+                .Select(notification => notification.NotificationKey)
+                .ToList();
+        }
+
+        public async Task SetNotificationReadStatusAsync(NotificationTable notification)
+        {
+            ArgumentNullException.ThrowIfNull(notification);
+            ArgumentException.ThrowIfNullOrWhiteSpace(notification.NotificationKey);
+
+            await InitializeAsync();
+
+            await _database!.ExecuteAsync("""
+                INSERT INTO Notifications (
+                    NotificationKey,
+                    Type,
+                    DateCreated,
+                    IsRead,
+                    StokpileItemId)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(NotificationKey)
+                DO UPDATE SET
+                    Type = excluded.Type,
+                    IsRead = excluded.IsRead,
+                    StokpileItemId = excluded.StokpileItemId
+                """,
+                notification.NotificationKey,
+                notification.Type,
+                notification.DateCreated.Ticks,
+                notification.IsRead,
+                notification.StokpileItemId);
+        }
+
+        public async Task<string?> GetAppSettingAsync(string key)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+            await InitializeAsync();
+
+            var setting = await _database!
+                .Table<AppSettingsTable>()
+                .Where(setting => setting.SettingKey == key)
+                .FirstOrDefaultAsync();
+
+            return setting?.SettingValue;
+        }
+
+        public async Task SetAppSettingAsync(string key, string value)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(key);
+            ArgumentNullException.ThrowIfNull(value);
+
+            await InitializeAsync();
+
+            await _database!.ExecuteAsync("""
+                INSERT INTO AppSettings (SettingKey, SettingValue)
+                VALUES (?, ?)
+                ON CONFLICT(SettingKey)
+                DO UPDATE SET SettingValue = excluded.SettingValue
+                """, key, value);
         }
 
         private sealed class CategoryExpirationMigrationRow

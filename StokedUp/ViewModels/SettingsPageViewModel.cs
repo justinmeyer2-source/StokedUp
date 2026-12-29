@@ -15,39 +15,41 @@ namespace StokedUp.ViewModels
         private readonly ISettingsService _settingsService;
         private readonly IExpirationAlertService _expirationAlertService;
         private readonly IThemeService _themeService;
+        private readonly SemaphoreSlim _settingsSaveLock = new(1, 1);
 
         public ObservableCollection<CategoryTable> Categories { get; } = [];
 
 
         //Minimum default expiration dates for transferred shopping list items based on their category
-        public DateTime MinimumDefaultCategoryExpiration => DateTime.Today;
+        public static DateTime MinimumDefaultCategoryExpiration => DateTime.Today;
 
 
         //Settings XAML binding
         public IReadOnlyList<string> ExpirationAlertOptions => _settingsService.ExpirationAlertOptions;
 
-        private int _expirationAlertDays;
+        private int _expirationAlertDays = SettingsService.DefaultExpirationAlertDays;
         public int ExpirationAlertDays
         {
             get => _expirationAlertDays;
             set
             {
-                if (SetProperty(ref _expirationAlertDays, value))
-                {
-                    _settingsService.ExpirationAlertDays = _expirationAlertDays;
+                if (!SetProperty(ref _expirationAlertDays, value))
+                    return;
 
-                    string expectedOption = _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
-                    if (_selectedExpirationAlertOption != expectedOption)
-                    {
-                        _selectedExpirationAlertOption = expectedOption;
-                        OnPropertyChanged(nameof(SelectedExpirationAlertOption));
-                    }
-                    _ = RefreshUnreadAlertCountAsync();
+                string expectedOption =
+                    _settingsService.FormatExpirationAlertOption(value);
+
+                if (_selectedExpirationAlertOption != expectedOption)
+                {
+                    _selectedExpirationAlertOption = expectedOption;
+                    OnPropertyChanged(nameof(SelectedExpirationAlertOption));
                 }
+
+                _ = SaveExpirationAlertDaysAsync();
             }
         }
 
-        private string _selectedExpirationAlertOption;
+        private string _selectedExpirationAlertOption = "7 days";
         public string SelectedExpirationAlertOption
         {
             get => _selectedExpirationAlertOption;
@@ -58,30 +60,30 @@ namespace StokedUp.ViewModels
 
                 if (SetProperty(ref _selectedExpirationAlertOption, value))
                 {
-                    int days = _settingsService.ParseExpirationAlertDays(value);
-                    ExpirationAlertDays = days;
+                    ExpirationAlertDays =
+                        _settingsService.ParseExpirationAlertDays(value);
                 }
             }
         }
 
         //Bound to SettingsXAML toggle
+        private bool _sendExpirationNotifications = true;
         public bool SendExpirationNotifications
         {
-            get => _settingsService.SendExpirationNotifications;
+            get => _sendExpirationNotifications;
             set
             {
-                if (_settingsService.SendExpirationNotifications == value)
+                if (!SetProperty(ref _sendExpirationNotifications, value))
                     return;
 
-                _settingsService.SendExpirationNotifications = value;
-                OnPropertyChanged();
+                _ = SaveSendExpirationNotificationsAsync();
             }
         }
 
         //Theme options
         public IReadOnlyList<string> ThemeOptions { get; } = ["Light", "Dark"];
 
-        private string _selectedThemeOption;
+        private string _selectedThemeOption = SettingsService.DefaultAppTheme;
         public string SelectedThemeOption
         {
             get => _selectedThemeOption;
@@ -99,6 +101,8 @@ namespace StokedUp.ViewModels
 
                 if (_themeService.CurrentTheme != newTheme)
                     _themeService.SetTheme(newTheme);
+
+                _ = SaveAppThemeAsync();
             }
         }
 
@@ -122,7 +126,7 @@ namespace StokedUp.ViewModels
             _themeService = themeService;
 
             //Ensure defaults are written/readable immediately on first launch
-            _expirationAlertDays = _settingsService.ExpirationAlertDays;
+            _expirationAlertDays = SettingsService.DefaultExpirationAlertDays;
             _selectedExpirationAlertOption = _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
             _selectedThemeOption = _themeService.CurrentTheme == AppThemeMode.Dark ? "Dark" : "Light";
 
@@ -162,6 +166,114 @@ namespace StokedUp.ViewModels
             if (EditCategoryNameCommand is Command<CategoryTable> edit) edit.ChangeCanExecute();
 
             if (NavigateCommand is Command nav) nav.ChangeCanExecute();
+        }
+
+        public async Task InitializeSettingsAsync()
+        {
+            await _settingsService.InitializeAsync();
+
+            _expirationAlertDays =
+                await _settingsService.GetExpirationAlertDaysAsync();
+
+            _selectedExpirationAlertOption =
+                _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
+
+            _sendExpirationNotifications =
+                await _settingsService.GetSendExpirationNotificationsAsync();
+
+            _selectedThemeOption = await _settingsService.GetAppThemeAsync();
+
+            AppThemeMode appTheme = _selectedThemeOption == "Dark"
+               ? AppThemeMode.Dark
+               : AppThemeMode.Light;
+
+            _themeService.SetTheme(appTheme, force: true);
+
+            OnPropertyChanged(nameof(ExpirationAlertDays));
+            OnPropertyChanged(nameof(SelectedExpirationAlertOption));
+            OnPropertyChanged(nameof(SendExpirationNotifications));
+            OnPropertyChanged(nameof(SelectedThemeOption));
+        }
+
+        private async Task SaveExpirationAlertDaysAsync()
+        {
+            await _settingsSaveLock.WaitAsync();
+
+            try
+            {
+                int latestDays = ExpirationAlertDays;
+
+                await _settingsService.SetExpirationAlertDaysAsync(latestDays);
+                await _expirationAlertService.RefreshUnreadAlertCountAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Unable to save expiration alert days: {ex.Message}");
+            }
+            finally
+            {
+                _settingsSaveLock.Release();
+            }
+        }
+
+        private async Task SaveSendExpirationNotificationsAsync()
+        {
+            await _settingsSaveLock.WaitAsync();
+
+            try
+            {
+                bool latestEnabled = SendExpirationNotifications;
+
+                if (latestEnabled)
+                {
+                    bool permissionGranted =
+                        await _expirationAlertService.RequestNotificationPermissionAsync();
+
+                    if (!permissionGranted)
+                    {
+                        await _dialogs.AlertAsync(
+                            "Notification Permission",
+                            "StokedUp does not have permission to post phone notifications. " +
+                            "You can enable notification permission in your Android app settings. " +
+                            "The in-app expiration alert badge will continue to work.");
+                    }
+                }
+
+                await _settingsService.SetSendExpirationNotificationsAsync(latestEnabled);
+
+                await _expirationAlertService.RefreshUnreadAlertCountAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Unable to save notification setting: {ex.Message}");
+            }
+            finally
+            {
+                _settingsSaveLock.Release();
+            }
+        }
+
+        private async Task SaveAppThemeAsync()
+        {
+            await _settingsSaveLock.WaitAsync();
+
+            try
+            {
+                string latestTheme = SelectedThemeOption;
+
+                await _settingsService.SetAppThemeAsync(latestTheme);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Unable to save app theme: {ex.Message}");
+            }
+            finally
+            {
+                _settingsSaveLock.Release();
+            }
         }
 
         // STOK-389: Expand or collapse the Manage Categories section and load its categories.
@@ -373,19 +485,6 @@ namespace StokedUp.ViewModels
             }
 
             OnPropertyChanged(nameof(MinimumDefaultCategoryExpiration));
-        }
-
-        private async Task RefreshUnreadAlertCountAsync()
-        {
-            try
-            {
-                await _expirationAlertService.RefreshUnreadAlertCountAsync();
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine(
-                    $"Unable to refresh unread expiration-alert count: {ex.Message}");
-            }
         }
 
         // STOK-421: Reorder categories using drag and drop

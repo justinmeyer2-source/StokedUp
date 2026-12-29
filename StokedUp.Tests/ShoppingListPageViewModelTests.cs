@@ -1,9 +1,9 @@
 using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
+using StokedUp.Services.Contracts;
 using StokedUp.Services.Interfaces;
 using StokedUp.ViewModels;
-using System.Xml.Linq;
 
 namespace StokedUp.Tests;
 
@@ -14,6 +14,7 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
     private readonly IShoppingListItemService _shoppingListItemService;
     private readonly IStokpileItemService _stokpileItemService;
     private readonly IItemTransferService _itemTransferService;
+    private readonly FakeExpirationAlertService _expirationAlertService = new();
     private readonly Dialogs _dialogs = new();
     private readonly ShoppingListPageViewModel _page;
 
@@ -24,7 +25,7 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
         _stokpileItemService = new StokpileItemService(_database);
         _itemTransferService = new ItemTransferService(_database);
 
-        _page = new ShoppingListPageViewModel(_shoppingListItemService, _itemTransferService, null!, _dialogs);
+        _page = new ShoppingListPageViewModel(_shoppingListItemService, _itemTransferService, _expirationAlertService, null!, _dialogs);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -97,7 +98,7 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
 
         Assert.True(Assert.Single(shoppingItems).IsChecked);
 
-        var stokpileItems = await _database.FindMatchingStokpileItemsAsync("Milk");
+        var stokpileItems = await _stokpileItemService.GetStokpileItemsAsync();
 
         Assert.Empty(stokpileItems);
     }
@@ -134,12 +135,11 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
 
         Assert.Equal("Butter", Assert.Single(_page.ShoppingListItems).Item.Name);
 
-        var milkMatches = await _database.FindMatchingStokpileItemsAsync("Milk");
+        var stokpileItems = await _stokpileItemService.GetStokpileItemsAsync();
 
-        var creamMatches = await _database.FindMatchingStokpileItemsAsync("Cream");
-
-        Assert.Single(milkMatches);
-        Assert.Single(creamMatches);
+        Assert.Contains(stokpileItems, item => item.Name == "Milk");
+        Assert.Contains(stokpileItems, item => item.Name == "Cream");
+        Assert.DoesNotContain(stokpileItems, item => item.Name == "Butter");
 
         var successMessage = Assert.Single(_dialogs.SuccessMessages);
 
@@ -172,7 +172,7 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
 
         Assert.True(Assert.Single(shoppingItems).IsChecked);
 
-        var stokpileItems = await _database.FindMatchingStokpileItemsAsync("Milk");
+        var stokpileItems = await _stokpileItemService.GetStokpileItemsAsync();
 
         Assert.Empty(stokpileItems);
 
@@ -216,5 +216,34 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
             SuccessMessages.Add(message);
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class FakeExpirationAlertService : IExpirationAlertService
+    {
+        public event EventHandler<int>? UnreadAlertCountChanged;
+
+        public Task<List<ExpirationAlert>> GetExpirationAlertsAsync() =>
+            Task.FromResult(new List<ExpirationAlert>());
+
+        public Task<IReadOnlyDictionary<int, ExpirationStatus>> GetExpirationStatusesAsync(
+            IReadOnlyCollection<StokpileItemTable> items) =>
+            Task.FromResult<IReadOnlyDictionary<int, ExpirationStatus>>(
+                new Dictionary<int, ExpirationStatus>());
+
+        public Task SetAlertReadStatusAsync(string notificationKey, bool isRead) =>
+            Task.CompletedTask;
+
+        public Task MarkAllAlertsAsReadAsync() => Task.CompletedTask;
+
+        public Task RefreshUnreadAlertCountAsync()
+        {
+            UnreadAlertCountChanged?.Invoke(this, 0);
+            return Task.CompletedTask;
+        }
+
+        public Task<int> GetUnreadAlertCountAsync() => Task.FromResult(0);
+
+        public Task<bool> RequestNotificationPermissionAsync() =>
+            Task.FromResult(true);
     }
 }

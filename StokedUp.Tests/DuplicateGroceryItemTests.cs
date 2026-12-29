@@ -209,7 +209,7 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
 
     // STOK-277: Verify that the Shopping List service returns duplicates.
     [Fact]
-    public async Task DuplicateService_DuplicateExists_ReturnsMatch()
+    public async Task ShoppingListAdd_DuplicateExists_ReturnsStokpileMatch()
     {
         var existing = await AddStokpileItemAsync("Milk");
 
@@ -223,7 +223,7 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
 
     // STOK-277: Verify that the Shopping List service handles no matches.
     [Fact]
-    public async Task DuplicateService_NoDuplicate_ReturnsEmpty()
+    public async Task ShoppingListAdd_NoDuplicate_ReturnsEmpty()
     {
         await AddStokpileItemAsync("Milk");
 
@@ -236,7 +236,6 @@ public class DuplicateGroceryItemTests : IAsyncLifetime
     public async Task AddStokpileItemAsync_DuplicateName_AllowsAddingItem()
     {
         await AddStokpileItemAsync("Milk");
-        var stokpileService = new StokpileItemService(_database);
 
         var input = new StokpileItemInput(
            Name: "Milk",

@@ -1,4 +1,5 @@
-﻿using StokedUp.Services.Contracts;
+﻿using StokedUp.Data;
+using StokedUp.Services.Contracts;
 using StokedUp.Services.Interfaces;
 using StokedUp.Models;
 
@@ -6,21 +7,100 @@ namespace StokedUp.Services;
 
 public sealed class ExpirationAlertService : IExpirationAlertService
 {
+    private readonly ILocalDatabase _database;
     private readonly IStokpileItemService _stokpileItemService;
     private readonly ISettingsService _settingsService;
     public event EventHandler<int>? UnreadAlertCountChanged;
+    private readonly IExpirationNotificationService _notificationService;
+    private readonly SemaphoreSlim _unreadAlertCountLock = new(1, 1);
 
-    public ExpirationAlertService(IStokpileItemService stokpileItemService, ISettingsService settingsService)
+    public ExpirationAlertService(ILocalDatabase database,
+        IStokpileItemService stokpileItemService,
+        ISettingsService settingsService, IExpirationNotificationService notificationService)
     {
+        _database = database;
         _stokpileItemService = stokpileItemService;
         _settingsService = settingsService;
+        _notificationService = notificationService;
+    }
+
+    public async Task<IReadOnlyDictionary<int, ExpirationStatus>>
+        GetExpirationStatusesAsync(IReadOnlyCollection<StokpileItemTable> items)
+    {
+        int daysBefore = await _settingsService.GetExpirationAlertDaysAsync();
+
+        DateTime today = DateTime.Today;
+        DateTime approachingCutoff = today.AddDays(daysBefore);
+
+        var statuses = new Dictionary<int, ExpirationStatus>();
+
+        foreach (var item in items)
+        {
+            ExpirationStatus status = ExpirationStatus.Normal;
+
+            if (item.ExpirationDate != default &&
+                item.ExpirationDate != DateTime.MinValue)
+            {
+                DateTime expirationDate = item.ExpirationDate.Date;
+
+                if (expirationDate < today)
+                {
+                    status = ExpirationStatus.Overdue;
+                }
+                else if (expirationDate <= approachingCutoff)
+                {
+                    status = ExpirationStatus.Approaching;
+                }
+            }
+            statuses[item.Id] = status;
+        }
+
+        return statuses;
     }
 
     private async Task NotifyUnreadAlertCountChangedAsync()
     {
-        int count = await GetUnreadAlertCountAsync();
+        await _unreadAlertCountLock.WaitAsync();
 
-        UnreadAlertCountChanged?.Invoke(this, count);
+        try
+        {
+            int count = await GetUnreadAlertCountAsync();
+
+            bool notificationsEnabled =
+                await _settingsService.GetSendExpirationNotificationsAsync();
+
+            try
+            {
+                if (notificationsEnabled && count > 0)
+                {
+                    await _notificationService.ShowOrUpdateNotificationAsync(count);
+                }
+                else
+                {
+                    await _notificationService.CancelNotificationAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Unable to update expiration notification: {ex.Message}");
+            }
+            UnreadAlertCountChanged?.Invoke(this, count);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Unable to update unread expiration alert count: {ex.Message}");
+        }
+        finally
+        {
+            _unreadAlertCountLock.Release();
+        }
+    }
+
+    public Task<bool> RequestNotificationPermissionAsync()
+    {
+        return _notificationService.RequestPermissionAsync();
     }
 
     public async Task<List<ExpirationAlert>> GetExpirationAlertsAsync()
@@ -28,10 +108,10 @@ public sealed class ExpirationAlertService : IExpirationAlertService
         var items = await _stokpileItemService.GetStokpileItemsAsync();
 
         var readKeys = new HashSet<string>(
-            _settingsService.GetReadExpirationAlertKeys(),
+             await _database.GetReadNotificationKeysAsync(),
             StringComparer.Ordinal);
 
-        int daysBefore = _settingsService.ExpirationAlertDays;
+        int daysBefore = await _settingsService.GetExpirationAlertDaysAsync();
 
         DateTime today = DateTime.Today;
         DateTime approachingCutoff = today.AddDays(daysBefore);
@@ -55,13 +135,13 @@ public sealed class ExpirationAlertService : IExpirationAlertService
             if (!isExpired && expirationDate > approachingCutoff)
                 continue;
 
-            string alertKey = BuildAlertKey(item);
+            string notificationKey = BuildNotificationKey(item);
 
             alerts.Add(new ExpirationAlert(
                 item,
-                alertKey,
+                notificationKey,
                 isExpired,
-                readKeys.Contains(alertKey)));
+                readKeys.Contains(notificationKey)));
         }
 
         // Preserve the existing expiration-date and name sorting.
@@ -73,40 +153,49 @@ public sealed class ExpirationAlertService : IExpirationAlertService
             .ToList();
     }
 
-    public async Task SetAlertReadStatusAsync(string alertKey, bool isRead)
+    public async Task SetAlertReadStatusAsync(string notificationKey, bool isRead)
     {
-        if (string.IsNullOrWhiteSpace(alertKey))
+        if (string.IsNullOrWhiteSpace(notificationKey))
             return;
 
-        var readKeys = new HashSet<string>(
-            _settingsService.GetReadExpirationAlertKeys(),
-            StringComparer.Ordinal);
+        var alerts = await GetExpirationAlertsAsync();
 
-        bool changed = isRead
-            ? readKeys.Add(alertKey)
-            : readKeys.Remove(alertKey);
+        var alert = alerts.FirstOrDefault(
+           item => item.NotificationKey == notificationKey);
 
-        if (changed)
-        {
-            _settingsService.SaveReadExpirationAlertKeys(readKeys);
-            await NotifyUnreadAlertCountChangedAsync();
-        }
+        if (alert == null)
+            return;
+
+        await _database.SetNotificationReadStatusAsync(
+            new NotificationTable
+            {
+                NotificationKey = notificationKey,
+                Type = "Expiration",
+                DateCreated = DateTime.Now,
+                IsRead = isRead,
+                StokpileItemId = alert.Item.Id
+            });
+
+        await NotifyUnreadAlertCountChangedAsync();
     }
 
     public async Task MarkAllAlertsAsReadAsync()
     {
         var alerts = await GetExpirationAlertsAsync();
 
-        var readKeys = new HashSet<string>(
-            _settingsService.GetReadExpirationAlertKeys(),
-            StringComparer.Ordinal);
-
-        foreach (var alert in alerts)
+        foreach (var alert in alerts.Where(alert => !alert.IsRead))
         {
-            readKeys.Add(alert.AlertKey);
+            await _database.SetNotificationReadStatusAsync(
+                new NotificationTable
+                {
+                    NotificationKey = alert.NotificationKey,
+                    Type = "Expiration",
+                    DateCreated = DateTime.Now,
+                    IsRead = true,
+                    StokpileItemId = alert.Item.Id
+                });
         }
 
-        _settingsService.SaveReadExpirationAlertKeys(readKeys);
         await NotifyUnreadAlertCountChangedAsync();
     }
 
@@ -122,7 +211,7 @@ public sealed class ExpirationAlertService : IExpirationAlertService
         return alerts.Count(alert => !alert.IsRead);
     }
 
-    private static string BuildAlertKey(StokpileItemTable item)
+    private static string BuildNotificationKey(StokpileItemTable item)
     {
         return $"{item.Id}:{item.ExpirationDate.Ticks}";
     }

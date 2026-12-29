@@ -32,6 +32,9 @@ public static class MauiProgram
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
         builder.Services.AddSingleton<IExpirationAlertService, ExpirationAlertService>();
         builder.Services.AddSingleton<IThemeService, ThemeService>();
+#if ANDROID
+        builder.Services.AddSingleton<IExpirationNotificationService, StokedUp.Platforms.Android.ExpirationNotificationService>();
+#endif
 
 
         //register ViewModels

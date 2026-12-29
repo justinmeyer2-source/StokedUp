@@ -1,7 +1,8 @@
-﻿using System;
+﻿using StokedUp.Models;
+using StokedUp.Services.Contracts;
+using System;
 using System.Collections.Generic;
 using System.Text;
-using StokedUp.Services.Contracts;
 
 namespace StokedUp.Services.Interfaces
 {
@@ -11,12 +12,17 @@ namespace StokedUp.Services.Interfaces
 
         Task<List<ExpirationAlert>> GetExpirationAlertsAsync();
 
-        Task SetAlertReadStatusAsync(string alertKey, bool isRead);
+        Task<IReadOnlyDictionary<int, ExpirationStatus>> GetExpirationStatusesAsync(
+            IReadOnlyCollection<StokpileItemTable> items);
+
+        Task SetAlertReadStatusAsync(string notificationKey, bool isRead);
 
         Task MarkAllAlertsAsReadAsync();
 
         Task RefreshUnreadAlertCountAsync();
 
         Task<int> GetUnreadAlertCountAsync();
+
+        Task<bool> RequestNotificationPermissionAsync();
     }
 }

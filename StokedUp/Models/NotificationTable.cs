@@ -8,18 +8,17 @@ public class NotificationTable
     [PrimaryKey, AutoIncrement]
     public int Id { get; set; }
 
-    [NotNull]
-    public string Title { get; set; } = string.Empty;
+    [Unique, NotNull]
+    public string NotificationKey { get; set; } = string.Empty;
 
     [NotNull]
-    public string Message { get; set; } = string.Empty;
+    public string Type { get; set; } = string.Empty;
 
     [NotNull]
-    public string NotificationType { get; set; } = string.Empty;
-
     public DateTime DateCreated { get; set; } = DateTime.Now;
 
+    [NotNull]
     public bool IsRead { get; set; }
 
-    public int? RelatedItemId { get; set; }
+    public int? StokpileItemId { get; set; }
 }

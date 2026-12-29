@@ -101,6 +101,9 @@ public partial class NavigationBar : ContentView
 
     private void OnUnreadAlertCountChanged(object? sender, int count)
     {
+        _cachedUnreadAlertCount = count;
+        _hasLoadedUnreadAlertCount = true;
+
         MainThread.BeginInvokeOnMainThread(() =>
         {
             UnreadAlertCount = count;

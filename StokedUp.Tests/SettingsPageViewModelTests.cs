@@ -1,10 +1,11 @@
-using System.Linq;
+using Microsoft.Maui.ApplicationModel;
 using StokedUp.Data;
 using StokedUp.Models;
 using StokedUp.Services;
-using StokedUp.Services.Interfaces;
 using StokedUp.Services.Contracts;
+using StokedUp.Services.Interfaces;
 using StokedUp.ViewModels;
+using System.Linq;
 
 namespace StokedUp.Tests;
 
@@ -86,8 +87,19 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
     private async Task WaitForIdleAsync()
     {
+        var timeout = TimeSpan.FromSeconds(5);
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
         while (_page.IsBusy)
-            await Task.Delay(1);
+        {
+            if (stopwatch.Elapsed >= timeout)
+            {
+                throw new TimeoutException(
+                    "The SettingsPageViewModel did not finish its operation.");
+            }
+
+            await Task.Delay(10);
+        }
     }
 
     [Fact]
@@ -95,9 +107,9 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     {
         int originalRefreshCalls = _expirationAlertService.RefreshCalls;
 
-        _page.ExpirationAlertDays = 7;
+        _page.ExpirationAlertDays = 5;
 
-        Assert.Equal(7, _settingsService.ExpirationAlertDays);
+        Assert.Equal(5, _settingsService.ExpirationAlertDays);
 
         Assert.Equal(
             originalRefreshCalls + 1, _expirationAlertService.RefreshCalls);
@@ -135,33 +147,28 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     {
         await LoadCategoriesAsync();
 
-        Console.WriteLine($"Test database path: {_path}");
-
         var existingCategories = await _categoryService.GetCategoryRecordsAsync();
 
-        foreach (var category in existingCategories)
-        {
-            Console.WriteLine(
-                $"Category: {category.Name}, Key: {category.NameKey}, ID: {category.Id}");
-        }
-
-        //var existingCategories = await _categoryService.GetCategoryRecordsAsync();
 
         Assert.DoesNotContain(
-            existingCategories,
-            category => category.NameKey == "bakery");
+           existingCategories,
+           category => category.NameKey == "bakery");
 
         _dialogs.PromptResult = "Bakery";
 
         _page.AddCategoryCommand.Execute(null);
         await WaitForIdleAsync();
 
-        Assert.Contains(_page.Categories, category => category.Name == "Bakery");
+        Assert.Contains(
+            _page.Categories,
+            category => category.Name == "Bakery");
 
-        Assert.Contains("Category 'Bakery' was added.",
+        Assert.Contains(
+            "Category 'Bakery' was added.",
             Assert.Single(_dialogs.SuccessMessages));
 
-        Assert.Contains(await _categoryService.GetCategoryRecordsAsync(),
+        Assert.Contains(
+            await _categoryService.GetCategoryRecordsAsync(),
             category => category.Name == "Bakery");
     }
 
@@ -328,6 +335,7 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
         Assert.DoesNotContain(categories, item => item.Name == "Bakery");
 
+        Assert.Contains(category.Id, _categoryService.DeleteRequests);
         Assert.Contains("Category 'Bakery' was deleted.", _dialogs.SuccessMessages);
     }
 
@@ -350,6 +358,7 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
         Assert.Contains(categories, item => item.Name == "Bakery");
         Assert.Empty(_dialogs.SuccessMessages);
+        Assert.DoesNotContain(category.Id, _categoryService.DeleteRequests);
     }
 
     [Fact]
@@ -487,39 +496,62 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
     private sealed class SettingsService : ISettingsService
     {
-        private readonly HashSet<string> _readExpirationAlertKeys = [];
-
         // STOK-297: Match the supported expiration alert options.
-        public IReadOnlyList<string> ExpirationAlertOptions { get; } =
-            ["3 days", "5 days", "7 days", "10 days", "14 days"];
-
         public IReadOnlyList<int> ExpirationAlertDayValues { get; } =
             [3, 5, 7, 10, 14];
 
-        public int ExpirationAlertDays { get; set; } = 5;
+        public IReadOnlyList<string> ExpirationAlertOptions =>
+            ExpirationAlertDayValues
+                .Select(FormatExpirationAlertOption)
+                .ToList();
 
-        public bool SendExpirationNotifications { get; set; } = true;
+        public int ExpirationAlertDays { get; private set; } = 5;
+        public bool SendExpirationNotifications { get; private set; } = true;
+        public string AppTheme { get; private set; } = "Light";
 
-        public IReadOnlyCollection<string> GetReadExpirationAlertKeys()
+        public Task InitializeAsync() => Task.CompletedTask;
+
+        public Task<int> GetExpirationAlertDaysAsync() =>
+            Task.FromResult(ExpirationAlertDays);
+
+        public Task SetExpirationAlertDaysAsync(int days)
         {
-            return _readExpirationAlertKeys;
-        }
-
-        public void SaveReadExpirationAlertKeys(IEnumerable<string> keys)
-        {
-            _readExpirationAlertKeys.Clear();
-
-            foreach (string key in keys)
-            {
-                _readExpirationAlertKeys.Add(key);
-            }
+            ExpirationAlertDays = days;
+            return Task.CompletedTask;
         }
 
         public string FormatExpirationAlertOption(int days) =>
             $"{days} days";
 
-        public int ParseExpirationAlertDays(string? option) =>
-            int.TryParse(option?.Split(' ')[0], out int days) ? days : 5;
+        public int ParseExpirationAlertDays(string? option)
+        {
+            if (string.IsNullOrWhiteSpace(option))
+                return ExpirationAlertDays;
+
+            var digits = new string(option.Where(char.IsDigit).ToArray());
+
+            return int.TryParse(digits, out int days)
+                ? days
+                : ExpirationAlertDays;
+        }
+
+        public Task<bool> GetSendExpirationNotificationsAsync() =>
+            Task.FromResult(SendExpirationNotifications);
+
+        public Task SetSendExpirationNotificationsAsync(bool enabled)
+        {
+            SendExpirationNotifications = enabled;
+            return Task.CompletedTask;
+        }
+
+        public Task<string> GetAppThemeAsync() =>
+            Task.FromResult(AppTheme);
+
+        public Task SetAppThemeAsync(string theme)
+        {
+            AppTheme = theme;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FakeExpirationAlertService : IExpirationAlertService
@@ -561,5 +593,23 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         {
             return Task.CompletedTask;
         }
+
+        public Task<int> GetExpirationAlertDaysAsync()
+        {
+            return Task.FromResult(5);
+        }
+
+        public Task<IReadOnlyDictionary<int, ExpirationStatus>> GetExpirationStatusesAsync(
+                IReadOnlyCollection<StokpileItemTable> items)
+        {
+            return Task.FromResult<IReadOnlyDictionary<int, ExpirationStatus>>(
+                new Dictionary<int, ExpirationStatus>());
+        }
+
+        public Task<bool> RequestNotificationPermissionAsync()
+        {
+            return Task.FromResult(true);
+        }
+
     }
 }
