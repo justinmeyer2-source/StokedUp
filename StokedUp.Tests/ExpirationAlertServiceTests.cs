@@ -453,6 +453,117 @@ public class ExpirationAlertServiceTests : IAsyncLifetime
         Assert.Equal(1, _notifications.PermissionRequestCount);
     }
 
+    [Fact]
+    public async Task RefreshUnreadAlertCountAsync_IncreasingAlertDaysUpdatesNotification()
+    {
+        _settings.ExpirationAlertDays = 3;
+        _settings.SendExpirationNotifications = true;
+
+        await AddItemAsync("Milk", DateTime.Today.AddDays(2));
+        await AddItemAsync("Cheese", DateTime.Today.AddDays(8));
+        await AddItemAsync("Butter", DateTime.Today.AddDays(12));
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(1, _notifications.LastUnreadCount);
+
+        _notifications.Reset();
+
+        _settings.ExpirationAlertDays = 10;
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(2, await _service.GetUnreadAlertCountAsync());
+        Assert.Equal(2, _notifications.LastUnreadCount);
+        Assert.Equal(1, _notifications.ShowCallCount);
+        Assert.Equal(0, _notifications.CancelCallCount);
+    }
+
+    [Fact]
+    public async Task RefreshUnreadAlertCountAsync_DecreasingAlertDaysUpdatesNotification()
+    {
+        _settings.ExpirationAlertDays = 14;
+        _settings.SendExpirationNotifications = true;
+
+        await AddItemAsync("Milk", DateTime.Today.AddDays(2));
+        await AddItemAsync("Cheese", DateTime.Today.AddDays(8));
+        await AddItemAsync("Butter", DateTime.Today.AddDays(12));
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(3, _notifications.LastUnreadCount);
+
+        _notifications.Reset();
+
+        _settings.ExpirationAlertDays = 3;
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(1, await _service.GetUnreadAlertCountAsync());
+        Assert.Equal(1, _notifications.LastUnreadCount);
+        Assert.Equal(1, _notifications.ShowCallCount);
+        Assert.Equal(0, _notifications.CancelCallCount);
+    }
+
+    [Fact]
+    public async Task RefreshUnreadAlertCountAsync_DisablingNotificationsPreservesInAppAlerts()
+    {
+        _settings.ExpirationAlertDays = 7;
+        _settings.SendExpirationNotifications = true;
+
+        await AddItemAsync("Milk", DateTime.Today.AddDays(2));
+        await AddItemAsync("Cheese", DateTime.Today.AddDays(5));
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(2, _notifications.LastUnreadCount);
+
+        _notifications.Reset();
+
+        int? raisedCount = null;
+
+        _service.UnreadAlertCountChanged += (_, count) =>
+        {
+            raisedCount = count;
+        };
+
+        _settings.SendExpirationNotifications = false;
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(2, await _service.GetUnreadAlertCountAsync());
+        Assert.Equal(2, (await _service.GetExpirationAlertsAsync()).Count);
+        Assert.Equal(2, raisedCount);
+        Assert.Equal(0, _notifications.ShowCallCount);
+        Assert.Equal(1, _notifications.CancelCallCount);
+    }
+
+    [Fact]
+    public async Task RefreshUnreadAlertCountAsync_ReenablingNotificationsRestoresNotification()
+    {
+        _settings.ExpirationAlertDays = 7;
+        _settings.SendExpirationNotifications = false;
+
+        await AddItemAsync("Milk", DateTime.Today.AddDays(2));
+        await AddItemAsync("Cheese", DateTime.Today.AddDays(5));
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(0, _notifications.ShowCallCount);
+        Assert.Equal(1, _notifications.CancelCallCount);
+        Assert.Equal(2, await _service.GetUnreadAlertCountAsync());
+
+        _notifications.Reset();
+
+        _settings.SendExpirationNotifications = true;
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(1, _notifications.ShowCallCount);
+        Assert.Equal(2, _notifications.LastUnreadCount);
+        Assert.Equal(0, _notifications.CancelCallCount);
+    }
+
     private sealed class FakeSettingsService : ISettingsService
     {
         public int ExpirationAlertDays { get; set; } = 7;

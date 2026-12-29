@@ -36,7 +36,6 @@ public class SettingsServiceTests : IAsyncLifetime
         Assert.Equal(7, days);
     }
 
-    // STOK-297: Verify all supported expiration alert options.
     [Fact]
     public void ExpirationAlertDayValues_ContainsExpectedOptions()
     {
@@ -68,6 +67,30 @@ public class SettingsServiceTests : IAsyncLifetime
         var secondService = new SettingsService(_database);
 
         Assert.Equal(5, await secondService.GetExpirationAlertDaysAsync());
+    }
+
+    [Fact]
+    public async Task SetExpirationAlertDaysAsync_PersistsTenDayOptionAfterDatabaseReopens()
+    {
+        await _service.SetExpirationAlertDaysAsync(10);
+
+        Assert.Equal(10, await _service.GetExpirationAlertDaysAsync());
+
+        await _database.CloseAsync();
+
+        var reopenedDatabase = new LocalDatabase(_path);
+
+        try
+        {
+            var reopenedService = new SettingsService(reopenedDatabase);
+
+            Assert.Equal(10,
+                await reopenedService.GetExpirationAlertDaysAsync());
+        }
+        finally
+        {
+            await reopenedDatabase.CloseAsync();
+        }
     }
 
     [Fact]
@@ -132,7 +155,6 @@ public class SettingsServiceTests : IAsyncLifetime
         Assert.Equal("Dark", await secondService.GetAppThemeAsync());
     }
 
-    // STOK-297: Verify formatting for all supported options.
     [Theory]
     [InlineData(3, "3 days")]
     [InlineData(5, "5 days")]
@@ -146,7 +168,6 @@ public class SettingsServiceTests : IAsyncLifetime
         Assert.Equal(expected, _service.FormatExpirationAlertOption(days));
     }
 
-    // STOK-297: Verify parsing for all supported options.
     [Theory]
     [InlineData("3 days", 3)]
     [InlineData("5 days", 5)]
@@ -160,7 +181,6 @@ public class SettingsServiceTests : IAsyncLifetime
         Assert.Equal(expected, _service.ParseExpirationAlertDays(option));
     }
 
-    // STOK-297 and STOK-298: Invalid options default to seven days.
     [Theory]
     [InlineData(null)]
     [InlineData("")]
