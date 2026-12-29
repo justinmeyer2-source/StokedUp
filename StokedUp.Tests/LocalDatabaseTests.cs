@@ -57,10 +57,14 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task AddCategoryAsync_Duplicate_IsIdempotent()
     {
-        var first = await AddCategoryAsync("Herbs");
-        var second = await AddCategoryAsync("  herbs  ");
+        var first = await _categories.AddCategoryAsync("Herbs");
+        var second = await _categories.AddCategoryAsync("  herbs  ");
 
-        Assert.Equal(first, second);
+        Assert.Equal("Herbs", first.Name);
+        Assert.True(first.WasCreated);
+
+        Assert.Equal("Herbs", second.Name);
+        Assert.False(second.WasCreated);
 
         var matches = (await _database.GetCategoriesAsync())
             .Where(c => c.Equals("Herbs", StringComparison.OrdinalIgnoreCase))
@@ -96,6 +100,43 @@ public class LocalDatabaseTests : IAsyncLifetime
         Assert.Equal(new DateTime(2026, 12, 20), saved.ExpirationDate);
         Assert.Equal("Plain", saved.Notes);
         Assert.True(saved.CategoryId > 0);
+    }
+
+    [Fact]
+    public async Task UpdateStokpileItemAsync_UpdatesItem()
+    {
+        var item = new StokpileItemTable
+        {
+            Name = "Milk",
+            Quantity = 1,
+            Unit = "gal",
+            Category = "Dairy",
+            ExpirationDate = DateTime.Today.AddDays(5),
+            Notes = "Original notes",
+            DateAdded = DateTime.Today.AddDays(-2)
+        };
+
+        await _database.AddStokpileItemAsync(item);
+
+        item.Name = "Chocolate Milk";
+        item.Quantity = 2;
+        item.Unit = "bottles";
+        item.ExpirationDate = DateTime.Today.AddDays(7);
+        item.Notes = "Updated notes";
+
+        await _database.UpdateStokpileItemAsync(item);
+
+        var savedItems = await _database.GetStokpileItemsAsync();
+        var saved = Assert.Single(savedItems);
+
+        Assert.Equal(item.Id, saved.Id);
+        Assert.Equal("Chocolate Milk", saved.Name);
+        Assert.Equal(2, saved.Quantity);
+        Assert.Equal("bottles", saved.Unit);
+        Assert.Equal("Dairy", saved.Category);
+        Assert.Equal(DateTime.Today.AddDays(7), saved.ExpirationDate);
+        Assert.Equal("Updated notes", saved.Notes);
+        Assert.Equal(DateTime.Today.AddDays(-2), saved.DateAdded);
     }
 
     [Fact]
@@ -174,6 +215,41 @@ public class LocalDatabaseTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UpdateShoppingListItemAsync_UpdatesItem()
+    {
+        var item = new ShoppingListItemTable
+        {
+            Name = "Yogurt",
+            Quantity = 1,
+            Unit = "tub",
+            Category = "Dairy",
+            Notes = "Original notes",
+            IsChecked = false
+        };
+
+        await _database.AddShoppingListItemAsync(item);
+
+        item.Name = "Greek Yogurt";
+        item.Quantity = 2;
+        item.Unit = "tubs";
+        item.Notes = "Updated notes";
+        item.IsChecked = true;
+
+        await _database.UpdateShoppingListItemAsync(item);
+
+        var savedItems = await _database.GetShoppingListItemsAsync();
+        var saved = Assert.Single(savedItems);
+
+        Assert.Equal(item.Id, saved.Id);
+        Assert.Equal("Greek Yogurt", saved.Name);
+        Assert.Equal(2, saved.Quantity);
+        Assert.Equal("tubs", saved.Unit);
+        Assert.Equal("Dairy", saved.Category);
+        Assert.Equal("Updated notes", saved.Notes);
+        Assert.True(saved.IsChecked);
+    }
+
+    [Fact]
     public async Task DeleteShoppingListItemAsync_RemovesOnlyTarget()
     {
         var a = new ShoppingListItemTable
@@ -242,11 +318,15 @@ public class LocalDatabaseTests : IAsyncLifetime
     [Fact]
     public async Task AddCategoryAsync_DuplicateWithDifferentCase_ReturnsExistingName()
     {
-        await AddCategoryAsync("Bakery");
+        var first = await _categories.AddCategoryAsync("Bakery");
 
-        var result = await AddCategoryAsync("  BAKERY  ");
+        var result = await _categories.AddCategoryAsync("  BAKERY  ");
 
-        Assert.Equal("Bakery", result);
+        Assert.Equal("Bakery", first.Name);
+        Assert.True(first.WasCreated);
+
+        Assert.Equal("Bakery", result.Name);
+        Assert.False(result.WasCreated);
 
         var categories = await _database.GetCategoriesAsync();
 
@@ -383,7 +463,8 @@ public class LocalDatabaseTests : IAsyncLifetime
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == "Bakery");
 
-        await _categories.DeleteCategoryAsync(category.Id);
+        var deleted = await _categories.DeleteCategoryAsync(category.Id);
+        Assert.True(deleted);
 
         var remaining = await _database.GetCategoryRecordsAsync();
 
@@ -409,11 +490,18 @@ public class LocalDatabaseTests : IAsyncLifetime
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == "Bakery");
 
-        await _categories.DeleteCategoryAsync(category.Id);
+        var deleted = await _categories.DeleteCategoryAsync(category.Id);
+        Assert.False(deleted);
 
         var remaining = await _database.GetCategoryRecordsAsync();
 
         Assert.Contains(remaining, c => c.Id == category.Id);
+
+        var savedItems = await _database.GetStokpileItemsAsync();
+        var savedItem = Assert.Single(savedItems);
+
+        Assert.Equal(category.Id, savedItem.CategoryId);
+        Assert.Equal("Bakery", savedItem.Category);
     }
 
     [Fact]
@@ -434,11 +522,18 @@ public class LocalDatabaseTests : IAsyncLifetime
         var categories = await _database.GetCategoryRecordsAsync();
         var category = Assert.Single(categories, c => c.Name == "Bakery");
 
-        await _categories.DeleteCategoryAsync(category.Id);
+        var deleted = await _categories.DeleteCategoryAsync(category.Id);
+        Assert.False(deleted);
 
         var remaining = await _database.GetCategoryRecordsAsync();
 
         Assert.Contains(remaining, c => c.Id == category.Id);
+
+        var savedItems = await _database.GetShoppingListItemsAsync();
+        var savedItem = Assert.Single(savedItems);
+
+        Assert.Equal(category.Id, savedItem.CategoryId);
+        Assert.Equal("Bakery", savedItem.Category);
     }
 
     [Fact]
@@ -498,9 +593,11 @@ public class LocalDatabaseTests : IAsyncLifetime
 
         await _categories.UpdateCategoryOrderAsync(reordered);
 
-        for (int i = 0; i < reordered.Count; i++)
+        var saved = await _database.GetCategoryRecordsAsync();
+
+        for (int i = 0; i < saved.Count; i++)
         {
-            Assert.Equal(i, reordered[i].SortOrder);
+            Assert.Equal(i, saved[i].SortOrder);
         }
     }
 
@@ -509,5 +606,86 @@ public class LocalDatabaseTests : IAsyncLifetime
     {
         await Assert.ThrowsAsync<ArgumentNullException>(
             () => _categories.UpdateCategoryOrderAsync(null!));
+    }
+
+    [Fact]
+    public async Task SetAppSettingAsync_AddsAndUpdatesSetting()
+    {
+        const string key = "TestSetting";
+
+        var missing = await _database.GetAppSettingAsync(key);
+
+        Assert.Null(missing);
+
+        await _database.SetAppSettingAsync(key, "FirstValue");
+
+        var inserted = await _database.GetAppSettingAsync(key);
+
+        Assert.Equal("FirstValue", inserted);
+
+        await _database.SetAppSettingAsync(key, "UpdatedValue");
+
+        var updated = await _database.GetAppSettingAsync(key);
+
+        Assert.Equal("UpdatedValue", updated);
+    }
+
+    [Fact]
+    public async Task SetNotificationReadStatusAsync_AddsAndUpdatesNotification()
+    {
+        const string notificationKey = "1:638000000000000000";
+
+        var notification = new NotificationTable
+        {
+            NotificationKey = notificationKey,
+            Type = "Expiration",
+            DateCreated = DateTime.Now,
+            IsRead = false,
+            StokpileItemId = 1
+        };
+
+        await _database.SetNotificationReadStatusAsync(notification);
+
+        var unreadKeys = await _database.GetReadNotificationKeysAsync();
+
+        Assert.DoesNotContain(notificationKey, unreadKeys);
+
+        notification.IsRead = true;
+
+        await _database.SetNotificationReadStatusAsync(notification);
+
+        var readKeys = await _database.GetReadNotificationKeysAsync();
+
+        Assert.Contains(notificationKey, readKeys);
+        Assert.Single(readKeys);
+    }
+
+    [Fact]
+    public async Task GetReadNotificationKeysAsync_ReturnsOnlyReadNotifications()
+    {
+        var readNotification = new NotificationTable
+        {
+            NotificationKey = "read:1",
+            Type = "Expiration",
+            DateCreated = DateTime.Now,
+            IsRead = true
+        };
+
+        var unreadNotification = new NotificationTable
+        {
+            NotificationKey = "unread:1",
+            Type = "Expiration",
+            DateCreated = DateTime.Now,
+            IsRead = false
+        };
+
+        await _database.SetNotificationReadStatusAsync(readNotification);
+        await _database.SetNotificationReadStatusAsync(unreadNotification);
+
+        var readKeys = await _database.GetReadNotificationKeysAsync();
+
+        Assert.Contains("read:1", readKeys);
+        Assert.DoesNotContain("unread:1", readKeys);
+        Assert.Single(readKeys);
     }
 }
