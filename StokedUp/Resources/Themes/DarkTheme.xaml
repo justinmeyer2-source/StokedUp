@@ -1,4 +1,4 @@
-﻿ ﻿<?xml version="1.0" encoding="UTF-8" ?>
+﻿<?xml version="1.0" encoding="UTF-8" ?>
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                     x:Class="StokedUp.Resources.Themes.DarkTheme">
@@ -38,7 +38,7 @@
 
     <!-- Misc -->
     <Color x:Key="CheckBoxColor">#66BB6A</Color>
-    <SolidColorBrush x:Key="ShadowBrush" Color="#d1d1d1"/>
+    <SolidColorBrush x:Key="ShadowBrush" Color="#212020"/>
     <Color x:Key="Gradient2">#393939</Color>
     <Color x:Key="Gradient1">#2D2D2D</Color>
     <Color x:Key="InsetBackground">#131313</Color>

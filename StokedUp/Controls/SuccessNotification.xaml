@@ -7,8 +7,8 @@
 
     <Border
         Padding="16,12"
-        BackgroundColor="{DynamicResource PageBackground}"
-        Stroke="{DynamicResource NavText}"
+        BackgroundColor="{DynamicResource TextBackground}"
+        Stroke="{DynamicResource ButtonBorder}"
         StrokeThickness="2"
         StrokeShape="RoundRectangle 12"
         HorizontalOptions="Center"
