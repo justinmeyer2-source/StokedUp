@@ -71,10 +71,10 @@
             <VerticalStackLayout Spacing="18">
 
                 <!--SECTION 1: EXPIRED-->
-                <Border Stroke="{DynamicResource BorderColor}"
-        StrokeThickness="1.5"
-        BackgroundColor="{DynamicResource CardHolderBackground}"
-        Padding="0">
+                <Border Stroke="{DynamicResource DestructiveText}"
+                        StrokeThickness="1.5"
+                        BackgroundColor="{DynamicResource CardHolderBackground}"
+                        Padding="0">
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="6"/>
                     </Border.StrokeShape>
@@ -128,7 +128,7 @@
                             </CollectionView.ItemsLayout>
                             <CollectionView.ItemTemplate>
                                 <DataTemplate x:DataType="viewmodels:ExpirationAlertItemViewModel">
-                                    <Border Stroke="{DynamicResource BorderColor}"
+                                    <Border Stroke="{DynamicResource DestructiveText}"
                                             StrokeThickness="1.5"
                                             BackgroundColor="{DynamicResource CardBackground}"
                                             Opacity="{Binding CardOpacity}"
@@ -195,7 +195,7 @@
                 </Border>
 
                 <!--SECTION 2: Expires Within X Days-->
-                <Border Stroke="{DynamicResource BorderColor}"
+                <Border Stroke="{DynamicResource ButtonBorder}"
                         StrokeThickness="1.5"
                         BackgroundColor="{DynamicResource CardHolderBackground}"
                         Padding="0">
@@ -248,7 +248,7 @@
                             <CollectionView.ItemTemplate>
                                 <DataTemplate x:DataType="viewmodels:ExpirationAlertItemViewModel">
                                     <!-- Single alert card -->
-                                    <Border Stroke="{DynamicResource BorderColor}"
+                                    <Border Stroke="{DynamicResource ButtonBorder}"
                                             StrokeThickness="1.5"
                                             BackgroundColor="{DynamicResource CardBackground}"
                                             Opacity="{Binding CardOpacity}"

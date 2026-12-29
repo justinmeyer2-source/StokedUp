@@ -1,45 +1,47 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+﻿ ﻿<?xml version="1.0" encoding="UTF-8" ?>
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                     x:Class="StokedUp.Resources.Themes.DarkTheme">
 
-    <!-- Backgrounds -->
-    <Color x:Key="PageBackground">Black</Color>
-    <Color x:Key="CardBackground">#1c2a1f</Color>
-    <Color x:Key="CardHolderHeaderBackground">#152315</Color>
-    <Color x:Key="CardHolderBackground">#0e140e</Color>
-    <Color x:Key="SecondaryBackground">#1c2a1f</Color>
-    <Color x:Key="NavBarBackground">#15301d</Color>
-    <Color x:Key="TextBackground">#1e3a24</Color>
-    <Color x:Key="SortBackground">#243828</Color>
+    <!-- Backgrounds (pure neutral black & charcoal) -->
+    <Color x:Key="PageBackground">#0E0E0E</Color>
+    <Color x:Key="CardBackground">#1A1A1A</Color>
+    <Color x:Key="CardHolderHeaderBackground">#222222</Color>
+    <Color x:Key="CardHolderBackground">#141414</Color>
+    <Color x:Key="SecondaryBackground">#202020</Color>
+    <Color x:Key="NavBarBackground">#161616</Color>
+    <Color x:Key="TextBackground">#1C261B</Color>
+    <Color x:Key="SortBackground">#242424</Color>
 
     <!-- Text -->
-    <Color x:Key="TitleText">#7dcf85</Color>
-    <Color x:Key="PrimaryText">White</Color>
-    <Color x:Key="SecondaryText">#cbd1cc</Color>
-    <Color x:Key="AccentText">#81c784</Color>
-    <Color x:Key="EmptyText">#7a8f7d</Color>
-    <Color x:Key="NavText">#a5d6a7</Color>
-    <Color x:Key="BadgeText">White</Color>
-    <Color x:Key="ErrorText">#ef9a9a</Color>
-    <Color x:Key="DestructiveText">#ef5350</Color>
+    <Color x:Key="TitleText">#66BB6A</Color>
+    <Color x:Key="PrimaryText">#F3F4F6</Color>
+    <Color x:Key="SecondaryText">#AEB6BD</Color>
+    <Color x:Key="AccentText">#66BB6A</Color>
+    <Color x:Key="EmptyText">#7C858D</Color>
+    <Color x:Key="NavText">#C7D0CC</Color>
+    <Color x:Key="BadgeText">#FFFFFF</Color>
+    <Color x:Key="ErrorText">#EF9A9A</Color>
+    <Color x:Key="DestructiveText">#EF5350</Color>
 
     <!-- Borders / Strokes -->
-    <Color x:Key="BorderColor">White</Color>
-    <Color x:Key="SubtleBorder">#388e3c</Color>
-    <Color x:Key="DividerColor">White</Color>
+    <Color x:Key="BorderColor">#333333</Color>
+    <Color x:Key="SubtleBorder">#262626</Color>
+    <Color x:Key="DividerColor">#2E2E2E</Color>
+    <Color x:Key="ButtonBorder">#265A2C</Color>
+    <Color x:Key="DeleteBorder">#7d7d7d</Color>
 
-    <!-- Interactive -->
-    <Color x:Key="SelectedBackground">#2e7d32</Color>
-    <Color x:Key="ButtonBackground">#1b5e20</Color>
-    <Color x:Key="FloatingButtonBackground">#388e3c</Color>
+    <!-- Interactive (green accents) -->
+    <Color x:Key="SelectedBackground">#162B1A</Color>
+    <Color x:Key="ButtonBackground">#17281B</Color>
+    <Color x:Key="FloatingButtonBackground">#43A047</Color>
 
     <!-- Misc -->
-    <Color x:Key="CheckBoxColor">#66bb6a</Color>
-    <SolidColorBrush x:Key="ShadowBrush" Color="White"/>
-    <Color x:Key="Gradient1">#394047</Color>
-    <Color x:Key="Gradient2">#15191e</Color>
-    <Color x:Key="InsetBackground">#060f08</Color>
+    <Color x:Key="CheckBoxColor">#66BB6A</Color>
+    <SolidColorBrush x:Key="ShadowBrush" Color="#d1d1d1"/>
+    <Color x:Key="Gradient2">#393939</Color>
+    <Color x:Key="Gradient1">#2D2D2D</Color>
+    <Color x:Key="InsetBackground">#131313</Color>
 
     <!-- Images -->
     <x:String x:Key="UnreadAlertIcon">unread_alert_button.svg</x:String>

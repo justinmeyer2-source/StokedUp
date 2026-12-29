@@ -243,13 +243,20 @@
                                                 FontSize="{OnIdiom Phone=12, Tablet=14}"
                                                 Padding="10,5"
                                                 BackgroundColor="{DynamicResource DestructiveText}"
-                                                TextColor="{DynamicResource CardBackground}"
+                                                TextColor="{DynamicResource PrimaryText}"
+                                                BorderColor="{DynamicResource DeleteBorder}"
                                                 VerticalOptions="Center"
                                                 HorizontalOptions="End"
                                                 Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
                                                             Path=BindingContext.DeleteCategoryCommand}"
-                                                CommandParameter="{Binding .}" />
-
+                                                CommandParameter="{Binding .}" >
+                                            <Button.Shadow>
+                                                <Shadow Brush="{DynamicResource ShadowBrush}"
+                                                         Offset="0,2"
+                                                         Radius="4"
+                                                         Opacity="0.30"/>
+                                            </Button.Shadow>
+                                        </Button>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -273,7 +280,7 @@
                                 ThumbColor="{DynamicResource FloatingButtonBackground}"
                                 IsToggled="{Binding SendExpirationNotifications, Mode=TwoWay}"
                                 OnColor="{DynamicResource FloatingButtonBackground}"
-                                OffColor="{DynamicResource CardBackground}"
+                                OffColor="{DynamicResource BorderColor}"
                                 VerticalOptions="Center"
                                 HorizontalOptions="End" />
                 </Grid>
