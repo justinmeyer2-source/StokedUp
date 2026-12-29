@@ -9,5 +9,6 @@ namespace StokedUp.Services.Contracts
     StokpileItemTable Item,
     string NotificationKey,
     bool IsExpired,
-    bool IsRead);
+    bool IsRead,
+    ExpirationNotificationType? DueNotification = null);
 }

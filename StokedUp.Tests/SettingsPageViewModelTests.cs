@@ -31,6 +31,26 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
     public Task InitializeAsync() => Task.CompletedTask;
 
+    [Fact]
+    public void NotificationToggle_RequestsOnlyWhenEnabled_AndAllowsRetryAfterDenial()
+    {
+        _page.SendExpirationNotifications = false;
+        Assert.Equal(0, _expirationAlertService.PermissionRequests);
+        Assert.False(_settingsService.SendExpirationNotifications);
+
+        _expirationAlertService.PermissionGranted = false;
+        _page.SendExpirationNotifications = true;
+        Assert.Equal(1, _expirationAlertService.PermissionRequests);
+        Assert.Equal("Notification Permission", Assert.Single(_dialogs.Alerts).Title);
+
+        _page.SendExpirationNotifications = false;
+        _expirationAlertService.PermissionGranted = true;
+        _page.SendExpirationNotifications = true;
+        Assert.Equal(2, _expirationAlertService.PermissionRequests);
+        Assert.True(_settingsService.SendExpirationNotifications);
+        Assert.Single(_dialogs.Alerts);
+    }
+
     private sealed class FakeThemeService : IThemeService
     {
         public AppThemeMode CurrentTheme { get; private set; } = AppThemeMode.Light;
@@ -605,9 +625,13 @@ public class SettingsPageViewModelTests : IAsyncLifetime
                 new Dictionary<int, ExpirationStatus>());
         }
 
+        public int PermissionRequests { get; private set; }
+        public bool PermissionGranted { get; set; } = true;
+
         public Task<bool> RequestNotificationPermissionAsync()
         {
-            return Task.FromResult(true);
+            PermissionRequests++;
+            return Task.FromResult(PermissionGranted);
         }
 
     }

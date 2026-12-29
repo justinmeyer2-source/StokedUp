@@ -5,6 +5,8 @@ namespace StokedUp.Data;
 public interface ILocalDatabase
 {
     Task<List<StokpileItemTable>> GetStokpileItemsAsync();
+    Task<bool> HasStokpileExpirationsFromAsync(DateTime date);
+    Task<List<StokpileItemTable>> GetStokpileItemsExpiringThroughAsync(DateTime throughDate);
     Task<List<StokpileItemTable>> FindMatchingStokpileItemsAsync(string name);
     Task AddStokpileItemAsync(StokpileItemTable item);
     Task UpdateStokpileItemAsync(StokpileItemTable item);

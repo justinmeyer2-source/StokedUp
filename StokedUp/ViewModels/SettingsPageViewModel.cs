@@ -234,8 +234,9 @@ namespace StokedUp.ViewModels
                     {
                         await _dialogs.AlertAsync(
                             "Notification Permission",
-                            "StokedUp does not have permission to post phone notifications. " +
-                            "You can enable notification permission in your Android app settings. " +
+                            "Android is blocking expiration notifications. In Android settings, " +
+                            "open StokedUp’s notifications and enable notifications for the app " +
+                            "and the Expiration Reminders channel if listed. " +
                             "The in-app expiration alert badge will continue to work.");
                     }
                 }

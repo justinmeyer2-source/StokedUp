@@ -29,8 +29,7 @@ public sealed class ExpirationAlertService : IExpirationAlertService
     {
         int daysBefore = await _settingsService.GetExpirationAlertDaysAsync();
 
-        DateTime today = DateTime.Today;
-        DateTime approachingCutoff = today.AddDays(daysBefore);
+        var today = DateOnly.FromDateTime(DateTime.Today);
 
         var statuses = new Dictionary<int, ExpirationStatus>();
 
@@ -38,16 +37,14 @@ public sealed class ExpirationAlertService : IExpirationAlertService
         {
             ExpirationStatus status = ExpirationStatus.Normal;
 
-            if (item.ExpirationDate != default &&
-                item.ExpirationDate != DateTime.MinValue)
+            var schedule = ExpirationNotificationSchedule.Calculate(item.ExpirationDate, daysBefore);
+            if (schedule != null)
             {
-                DateTime expirationDate = item.ExpirationDate.Date;
-
-                if (expirationDate < today)
+                if (schedule.ExpirationDate < today)
                 {
                     status = ExpirationStatus.Overdue;
                 }
-                else if (expirationDate <= approachingCutoff)
+                else if (today >= (schedule.ReminderDate ?? schedule.ExpirationDate))
                 {
                     status = ExpirationStatus.Approaching;
                 }
@@ -64,21 +61,16 @@ public sealed class ExpirationAlertService : IExpirationAlertService
 
         try
         {
-            int count = await GetUnreadAlertCountAsync();
+            var alerts = await GetExpirationAlertsAsync();
+            int count = alerts.Count(alert => !alert.IsRead);
 
-            bool notificationsEnabled =
-                await _settingsService.GetSendExpirationNotificationsAsync();
+            bool notificationsEnabled = await _settingsService.GetSendExpirationNotificationsAsync();
+            await UpdateReminderScheduleAsync(notificationsEnabled);
 
             try
             {
-                if (notificationsEnabled && count > 0)
-                {
-                    await _notificationService.ShowOrUpdateNotificationAsync(count);
-                }
-                else
-                {
-                    await _notificationService.CancelNotificationAsync();
-                }
+                await SyncRemindersAsync(alerts, notificationsEnabled, CancellationToken.None);
+                await SyncSummaryAsync(alerts, notificationsEnabled);
             }
             catch (Exception ex)
             {
@@ -98,6 +90,124 @@ public sealed class ExpirationAlertService : IExpirationAlertService
         }
     }
 
+    private async Task SyncSummaryAsync(List<ExpirationAlert> alerts, bool enabled)
+    {
+        const string key = "LastPostedExpirationSummary";
+        var unread = alerts.Where(a => !a.IsRead).Select(a => a.NotificationKey).Order(StringComparer.Ordinal).ToArray();
+        var previous = await _database.GetAppSettingAsync(key);
+        if (!enabled || unread.Length == 0)
+        {
+            await _notificationService.CancelNotificationAsync();
+            if (!string.IsNullOrEmpty(previous))
+                await _database.SetAppSettingAsync(key, string.Empty);
+            return;
+        }
+
+        // A dismissed summary stays dismissed until the unread set changes.
+        var current = string.Join(",", unread);
+        if (current != previous && await _notificationService.ShowOrUpdateNotificationAsync(unread.Length))
+            await _database.SetAppSettingAsync(key, current);
+    }
+
+    private async Task UpdateReminderScheduleAsync(bool enabled)
+    {
+        try
+        {
+            // The alert list excludes future items outside the current reminder window.
+            bool needed = enabled && await _database.HasStokpileExpirationsFromAsync(DateTime.Today);
+            _notificationService.SetReminderScheduleEnabled(needed);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Unable to schedule expiration reminders: {ex.Message}");
+        }
+    }
+
+    public async Task CheckRemindersAsync(CancellationToken cancellationToken)
+    {
+        await _unreadAlertCountLock.WaitAsync(cancellationToken);
+        try
+        {
+            var alerts = await GetExpirationAlertsAsync();
+            bool enabled = await _settingsService.GetSendExpirationNotificationsAsync();
+            await SyncRemindersAsync(alerts, enabled, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            await SyncSummaryAsync(alerts, enabled);
+            // Cancelling the last scheduled job can stop this run, so do it last.
+            await UpdateReminderScheduleAsync(enabled);
+        }
+        finally
+        {
+            _unreadAlertCountLock.Release();
+        }
+    }
+
+    private async Task SyncRemindersAsync(List<ExpirationAlert> alerts, bool enabled, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var active = _notificationService.GetActiveReminders();
+        var due = alerts.Where(a => a.DueNotification.HasValue)
+            .Select(a => (a.Item.Id, a.DueNotification!.Value)).ToHashSet();
+        foreach (var reminder in active.Keys)
+        {
+            if (!enabled || !due.Contains(reminder))
+                _notificationService.CancelReminder(reminder.Id, reminder.Type);
+        }
+        foreach (var type in Enum.GetValues<ExpirationNotificationType>())
+        {
+            var group = alerts.Where(a => a.DueNotification == type).ToList();
+            await DeliverReminderGroupAsync(group, type, today, active, enabled, cancellationToken);
+        }
+    }
+
+    private async Task DeliverReminderGroupAsync(List<ExpirationAlert> due, ExpirationNotificationType type,
+        DateOnly today, IReadOnlyDictionary<(int, ExpirationNotificationType), string> active,
+        bool enabled, CancellationToken cancellationToken)
+    {
+        // Preserve existing advance reminder history and track expiration day separately.
+        var key = type == ExpirationNotificationType.ExpirationDay
+            ? "DeliveredExpirationDayReminders" : "DeliveredApproachingReminders";
+        var prefix = $"{today.DayNumber}:";
+        var saved = await _database.GetAppSettingAsync(key);
+        // The leading day is the last write date. Item/date tokens remain valid
+        // across midnight until the item leaves its reminder window.
+        var separator = saved?.IndexOf(':') ?? -1;
+        var sent = separator > 0
+            ? saved![(separator + 1)..].Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet()
+            : new HashSet<string>();
+        var valid = due.Select(a => $"{a.Item.Id}:{DateOnly.FromDateTime(a.Item.ExpirationDate).DayNumber}").ToHashSet();
+        if (sent.RemoveWhere(token => !valid.Contains(token)) > 0)
+            await _database.SetAppSettingAsync(key, prefix + string.Join(",", sent));
+        if (!enabled)
+            return;
+        foreach (var alert in due)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var item = alert.Item;
+            var expiration = DateOnly.FromDateTime(item.ExpirationDate);
+            var token = $"{item.Id}:{expiration.DayNumber}";
+            int days = expiration.DayNumber - today.DayNumber;
+            if (days < 0 || (days == 0) != (type == ExpirationNotificationType.ExpirationDay))
+                continue; // The local date changed while loading alerts.
+
+            string message = days switch
+            {
+                0 => $"{item.Name} expires today.",
+                1 => $"{item.Name} expires tomorrow.",
+                _ => $"{item.Name} expires in {days} days."
+            };
+            // Update visible text after a rename without reposting a dismissed reminder.
+            if (sent.Contains(token) && (!active.TryGetValue((item.Id, type), out var text) || text == message))
+                continue;
+            if (await _notificationService.ShowReminderAsync(item.Id, message, type))
+            {
+                sent.Add(token);
+                await _database.SetAppSettingAsync(key, prefix + string.Join(",", sent));
+            }
+        }
+    }
+
     public Task<bool> RequestNotificationPermissionAsync()
     {
         return _notificationService.RequestPermissionAsync();
@@ -105,34 +215,21 @@ public sealed class ExpirationAlertService : IExpirationAlertService
 
     public async Task<List<ExpirationAlert>> GetExpirationAlertsAsync()
     {
-        var items = await _stokpileItemService.GetStokpileItemsAsync();
+        int daysBefore = await _settingsService.GetExpirationAlertDaysAsync();
+        DateTime today = DateTime.Today;
+        var items = await _stokpileItemService.GetStokpileItemsExpiringThroughAsync(today.AddDays(daysBefore));
+        var localDay = DateOnly.FromDateTime(today);
 
         var readKeys = new HashSet<string>(
              await _database.GetReadNotificationKeysAsync(),
             StringComparer.Ordinal);
 
-        int daysBefore = await _settingsService.GetExpirationAlertDaysAsync();
-
-        DateTime today = DateTime.Today;
-        DateTime approachingCutoff = today.AddDays(daysBefore);
-
         var alerts = new List<ExpirationAlert>();
 
         foreach (var item in items)
         {
-            // Skip items with no meaningful expiration.
-            if (item.ExpirationDate == default ||
-                item.ExpirationDate == DateTime.MinValue)
-            {
-                continue;
-            }
-
-            DateTime expirationDate = item.ExpirationDate.Date;
-
-            bool isExpired = expirationDate < today;
-
-            // Include expired items and items approaching expiration.
-            if (!isExpired && expirationDate > approachingCutoff)
+            var schedule = ExpirationNotificationSchedule.Calculate(item.ExpirationDate, daysBefore);
+            if (schedule == null)
                 continue;
 
             string notificationKey = BuildNotificationKey(item);
@@ -140,8 +237,9 @@ public sealed class ExpirationAlertService : IExpirationAlertService
             alerts.Add(new ExpirationAlert(
                 item,
                 notificationKey,
-                isExpired,
-                readKeys.Contains(notificationKey)));
+                schedule.ExpirationDate < localDay,
+                readKeys.Contains(notificationKey),
+                schedule.DueOn(localDay)));
         }
 
         // Preserve the existing expiration-date and name sorting.

@@ -35,6 +35,294 @@ public class ExpirationAlertServiceTests : IAsyncLifetime
 
     public Task InitializeAsync() => Task.CompletedTask;
 
+    [Fact]
+    public async Task NewItemInsideWindow_PostsOnceAndDoesNotRecreateDismissedSummary()
+    {
+        var milk = await AddItemAsync("Milk", DateTime.Today.AddDays(3));
+        await _service.RefreshUnreadAlertCountAsync();
+        Assert.Equal((milk.Id, "Milk expires in 3 days."), Assert.Single(_notifications.Reminders));
+        _notifications.Active.Clear();
+        var restarted = new ExpirationAlertService(_database, _stokpileItemService, _settings, _notifications);
+        await restarted.CheckRemindersAsync(default);
+        await restarted.RefreshUnreadAlertCountAsync();
+        Assert.Single(_notifications.Reminders);
+        Assert.Equal(1, _notifications.ShowCallCount);
+
+        await _database.DeleteStokpileItemAsync(milk.Id);
+        await AddItemAsync("Bread", DateTime.Today.AddDays(1));
+        await restarted.CheckRemindersAsync(default);
+        Assert.Equal(2, _notifications.ShowCallCount);
+        Assert.Equal(1, _notifications.LastUnreadCount);
+        Assert.Equal("Bread expires tomorrow.", _notifications.Reminders.Last().Message);
+    }
+
+    [Fact]
+    public async Task Summary_RetriesAfterPermissionAndResetsAfterDisable()
+    {
+        await AddItemAsync("Milk", DateTime.Today);
+        _notifications.PermissionGranted = false;
+        await _service.CheckRemindersAsync(default);
+        _notifications.PermissionGranted = true;
+        await _service.CheckRemindersAsync(default);
+        Assert.Equal(1, _notifications.ShowCallCount);
+        _settings.SendExpirationNotifications = false;
+        await _service.RefreshUnreadAlertCountAsync();
+        _settings.SendExpirationNotifications = true;
+        await _service.RefreshUnreadAlertCountAsync();
+        Assert.Equal(2, _notifications.ShowCallCount);
+    }
+
+    [Fact]
+    public async Task BackgroundCheck_UpdatesUnreadSummaryAndCancelsItAfterLastDeletion()
+    {
+        var milk = await AddItemAsync("Milk", DateTime.Today.AddDays(7));
+        var bread = await AddItemAsync("Bread", DateTime.Today);
+        var butter = await AddItemAsync("Butter", DateTime.Today.AddDays(8));
+        await _service.RefreshUnreadAlertCountAsync();
+        Assert.Equal(2, _notifications.LastUnreadCount);
+
+        await _database.DeleteStokpileItemAsync(bread.Id);
+        milk.ExpirationDate = DateTime.Today.AddDays(8);
+        butter.ExpirationDate = DateTime.Today.AddDays(7);
+        await _database.UpdateStokpileItemAsync(milk);
+        await _database.UpdateStokpileItemAsync(butter);
+        await _service.CheckRemindersAsync(default);
+        Assert.Equal(1, _notifications.LastUnreadCount);
+        Assert.Equal(butter.Id, Assert.Single(_notifications.Active).Key.Id);
+
+        await _database.DeleteStokpileItemAsync(butter.Id);
+        await _database.DeleteStokpileItemAsync(milk.Id);
+        await _service.CheckRemindersAsync(default);
+        Assert.Equal(1, _notifications.CancelCallCount);
+        Assert.Empty(_notifications.Active);
+        Assert.False(_notifications.ScheduleEnabled);
+    }
+
+    [Fact]
+    public async Task Edit_ReplacesDueReminderAndCancelsItWhenMovedOutsideWindow()
+    {
+        var milk = await AddItemAsync("Milk", DateTime.Today.AddDays(7));
+        await _service.RefreshUnreadAlertCountAsync();
+        milk.ExpirationDate = DateTime.Today;
+        await _database.UpdateStokpileItemAsync(milk);
+        await _service.RefreshUnreadAlertCountAsync();
+        Assert.Equal("Milk expires today.", Assert.Single(_notifications.Active).Value);
+
+        milk.ExpirationDate = DateTime.Today.AddDays(30);
+        await _database.UpdateStokpileItemAsync(milk);
+        await _service.RefreshUnreadAlertCountAsync();
+        Assert.Empty(_notifications.Active);
+        Assert.True(_notifications.ScheduleEnabled);
+
+        milk.ExpirationDate = DateTime.Today.AddDays(7);
+        await _database.UpdateStokpileItemAsync(milk);
+        await _service.RefreshUnreadAlertCountAsync();
+        Assert.Equal("Milk expires in 7 days.", Assert.Single(_notifications.Active).Value);
+    }
+
+    [Fact]
+    public async Task Delete_CancelsOnlyDeletedItemsReminderAndPreservesRenamedItem()
+    {
+        var milk = await AddItemAsync("Milk", DateTime.Today);
+        var butter = await AddItemAsync("Butter", DateTime.Today);
+        await _service.RefreshUnreadAlertCountAsync();
+        await _database.DeleteStokpileItemAsync(milk.Id);
+        butter.Name = "Salted butter";
+        await _database.UpdateStokpileItemAsync(butter);
+        await _service.RefreshUnreadAlertCountAsync();
+        var remaining = Assert.Single(_notifications.Active);
+        Assert.Equal(butter.Id, remaining.Key.Id);
+        Assert.Equal("Salted butter expires today.", remaining.Value);
+        _notifications.Active.Clear(); // User dismissed the notification.
+        await _service.CheckRemindersAsync(default);
+        Assert.Empty(_notifications.Active);
+        Assert.Equal(3, _notifications.Reminders.Count);
+    }
+
+    [Fact]
+    public async Task ReminderSchedule_TracksFutureInventoryAndSettings()
+    {
+        await _service.RefreshUnreadAlertCountAsync();
+        Assert.False(_notifications.ScheduleEnabled);
+        var item = await AddItemAsync("Milk", DateTime.Today.AddDays(30));
+        await _service.RefreshUnreadAlertCountAsync();
+        Assert.True(_notifications.ScheduleEnabled);
+        Assert.Empty(_notifications.Reminders);
+
+        _settings.SendExpirationNotifications = false;
+        await _service.RefreshUnreadAlertCountAsync();
+        Assert.False(_notifications.ScheduleEnabled);
+        _settings.SendExpirationNotifications = true;
+        await _service.RefreshUnreadAlertCountAsync();
+        Assert.True(_notifications.ScheduleEnabled);
+
+        await _database.DeleteStokpileItemAsync(item.Id);
+        await _service.RefreshUnreadAlertCountAsync();
+        Assert.False(_notifications.ScheduleEnabled);
+    }
+
+    [Fact]
+    public async Task ReminderSchedule_StopsAfterLastExpirationDay()
+    {
+        var item = await AddItemAsync("Milk", DateTime.Today);
+        await _service.RefreshUnreadAlertCountAsync();
+        Assert.True(_notifications.ScheduleEnabled);
+        item.ExpirationDate = DateTime.Today.AddDays(-1);
+        await _database.UpdateStokpileItemAsync(item);
+        await _service.CheckRemindersAsync(default);
+        Assert.False(_notifications.ScheduleEnabled);
+    }
+
+    [Fact]
+    public async Task ExpirationDay_PostsOnceEvenWhenReadAndAdvanceReminderAlreadyRecorded()
+    {
+        var milk = await AddItemAsync("Milk", DateTime.Today);
+        var day = DateOnly.FromDateTime(DateTime.Today).DayNumber;
+        await _database.SetAppSettingAsync("DeliveredApproachingReminders", $"{day - 7}:{milk.Id}:{day}");
+        _settings.SendExpirationNotifications = false;
+        await _service.MarkAllAlertsAsReadAsync();
+        Assert.Empty(_notifications.Reminders);
+        _settings.SendExpirationNotifications = true;
+        await _service.CheckRemindersAsync(default);
+        await _service.RefreshUnreadAlertCountAsync();
+        var restarted = new ExpirationAlertService(_database, _stokpileItemService, _settings, _notifications);
+        await restarted.CheckRemindersAsync(default);
+        Assert.Equal((milk.Id, "Milk expires today."), Assert.Single(_notifications.Reminders));
+        Assert.Equal(ExpirationNotificationType.ExpirationDay, Assert.Single(_notifications.Types));
+    }
+
+    [Fact]
+    public async Task ExpirationDay_CanCoincideWithAnotherItemsReminderAndSkipsOverdueItems()
+    {
+        await AddItemAsync("Milk", DateTime.Today);
+        await AddItemAsync("Butter", DateTime.Today.AddDays(7));
+        await _database.AddStokpileItemAsync(new StokpileItemTable
+        {
+            Name = "Cheese", Category = "Dairy", Quantity = 1, ExpirationDate = DateTime.Today.AddDays(-1)
+        });
+        await _service.CheckRemindersAsync(default);
+        Assert.Equal(2, _notifications.Reminders.Count);
+        Assert.Contains(_notifications.Reminders, r => r.Message == "Milk expires today.");
+        Assert.Contains(_notifications.Reminders, r => r.Message == "Butter expires in 7 days.");
+    }
+
+    [Fact]
+    public async Task MissedReminder_RetriesUntilDeliveredAndUsesRemainingDays()
+    {
+        var item = new StokpileItemTable
+        {
+            Name = "Milk", Category = "Dairy", Quantity = 1,
+            DateAdded = DateTime.Today.AddDays(-10), ExpirationDate = DateTime.Today.AddDays(6)
+        };
+        await _database.AddStokpileItemAsync(item);
+        _notifications.PermissionGranted = false;
+        await _service.CheckRemindersAsync(default);
+        Assert.Empty(_notifications.Reminders);
+        _notifications.PermissionGranted = true;
+        await _service.CheckRemindersAsync(default);
+        _notifications.Active.Clear();
+        await _service.RefreshUnreadAlertCountAsync();
+        Assert.Equal((item.Id, "Milk expires in 6 days."), Assert.Single(_notifications.Reminders));
+    }
+
+    [Fact]
+    public async Task MissedReminder_PreservesEarlierDeliveryWhenAnotherItemIsDue()
+    {
+        var milk = new StokpileItemTable
+        {
+            Name = "Milk", Category = "Dairy", Quantity = 1,
+            DateAdded = DateTime.Today.AddDays(-10), ExpirationDate = DateTime.Today.AddDays(1)
+        };
+        await _database.AddStokpileItemAsync(milk);
+        var day = DateOnly.FromDateTime(DateTime.Today).DayNumber;
+        await _database.SetAppSettingAsync("DeliveredApproachingReminders", $"{day - 6}:{milk.Id}:{day + 1}");
+        var bread = await AddItemAsync("Bread", DateTime.Today.AddDays(7));
+        await _service.CheckRemindersAsync(default);
+        await _service.CheckRemindersAsync(default);
+        Assert.Equal((bread.Id, "Bread expires in 7 days."), Assert.Single(_notifications.Reminders));
+    }
+
+    [Fact]
+    public void Recovery_EndsOnExpirationDay()
+    {
+        var expiration = new DateOnly(2027, 1, 15);
+        var schedule = ExpirationNotificationSchedule.Calculate(expiration.ToDateTime(TimeOnly.MinValue), 3)!;
+        var added = expiration.AddDays(-3);
+        Assert.Null(schedule.DueOn(added.AddDays(-1)));
+        Assert.Equal(ExpirationNotificationType.Approaching, schedule.DueOn(expiration.AddDays(-1)));
+        Assert.Equal(ExpirationNotificationType.ExpirationDay, schedule.DueOn(expiration));
+        Assert.Null(schedule.DueOn(expiration.AddDays(1)));
+    }
+
+    [Fact]
+    public async Task SevenDayReminder_OnlyPostsOnceAcrossRefreshAndRestart()
+    {
+        var milk = await AddItemAsync("Milk", DateTime.Today.AddDays(7));
+        await AddItemAsync("Cheese", DateTime.Today.AddDays(9));
+        await AddItemAsync("Butter", DateTime.Today.AddDays(8));
+        await _service.MarkAllAlertsAsReadAsync();
+        await _service.RefreshUnreadAlertCountAsync();
+        var restarted = new ExpirationAlertService(_database, _stokpileItemService, _settings, _notifications);
+        await restarted.CheckRemindersAsync(default);
+        Assert.Equal((milk.Id, "Milk expires in 7 days."), Assert.Single(_notifications.Reminders));
+    }
+
+    [Fact]
+    public async Task Reminder_RetriesAfterPermissionGrantedAndRespectsSettings()
+    {
+        await AddItemAsync("Milk", DateTime.Today.AddDays(3));
+        _settings.ExpirationAlertDays = 3;
+        _settings.SendExpirationNotifications = false;
+        await _service.CheckRemindersAsync(default);
+        _settings.SendExpirationNotifications = true;
+        _notifications.PermissionGranted = false;
+        await _service.CheckRemindersAsync(default);
+        Assert.Empty(_notifications.Reminders);
+        _notifications.PermissionGranted = true;
+        await _service.CheckRemindersAsync(default);
+        Assert.Equal("Milk expires in 3 days.", Assert.Single(_notifications.Reminders).Message);
+    }
+
+    [Theory]
+    [InlineData(7, 2024, 2, 29)]
+    [InlineData(3, 2024, 3, 4)]
+    [InlineData(14, 2024, 2, 22)]
+    public void Schedule_QualifiesThroughoutReminderWindow(int days, int year, int month, int day)
+    {
+        var schedule = ExpirationNotificationSchedule.Calculate(new DateTime(2024, 3, 7, 23, 59, 0), days)!;
+        var reminder = new DateOnly(year, month, day);
+        var expiration = new DateOnly(2024, 3, 7);
+        Assert.Equal(reminder, schedule.ReminderDate);
+        Assert.Null(schedule.DueOn(reminder.AddDays(-1)));
+        Assert.Equal(ExpirationNotificationType.Approaching, schedule.DueOn(reminder));
+        Assert.Equal(ExpirationNotificationType.Approaching, schedule.DueOn(reminder.AddDays(1)));
+        Assert.Equal(ExpirationNotificationType.ExpirationDay, schedule.DueOn(expiration));
+        Assert.Null(schedule.DueOn(expiration.AddDays(1)));
+    }
+
+    [Fact]
+    public void Schedule_SkipsMissingDatesAndAvoidsDuplicateSameDayReminders()
+    {
+        Assert.Null(ExpirationNotificationSchedule.Calculate(default, 7));
+        var schedule = ExpirationNotificationSchedule.Calculate(new DateTime(2027, 1, 1), 0)!;
+        Assert.Null(schedule.ReminderDate);
+        Assert.Equal(ExpirationNotificationType.ExpirationDay, schedule.DueOn(schedule.ExpirationDate));
+    }
+
+    [Fact]
+    public async Task DueNotification_UsesCurrentSettingsIndependentlyOfReadStatus()
+    {
+        _settings.ExpirationAlertDays = 1;
+        await AddItemAsync("Milk", DateTime.Today.AddDays(3));
+        Assert.Empty(await _service.GetExpirationAlertsAsync());
+        _settings.ExpirationAlertDays = 7;
+        await _service.MarkAllAlertsAsReadAsync();
+        _settings.ExpirationAlertDays = 3;
+        var alert = Assert.Single(await _service.GetExpirationAlertsAsync());
+        Assert.True(alert.IsRead);
+        Assert.Equal(ExpirationNotificationType.Approaching, alert.DueNotification);
+    }
+
     public async Task DisposeAsync()
     {
         await _database.CloseAsync();
@@ -511,6 +799,8 @@ public class ExpirationAlertServiceTests : IAsyncLifetime
         : IExpirationNotificationService
     {
         public int ShowCallCount { get; private set; }
+        public bool ScheduleEnabled { get; private set; }
+        public void SetReminderScheduleEnabled(bool enabled) => ScheduleEnabled = enabled;
 
         public int CancelCallCount { get; private set; }
 
@@ -520,17 +810,38 @@ public class ExpirationAlertServiceTests : IAsyncLifetime
 
         public bool PermissionGranted { get; set; } = true;
 
+        public List<(int Id, string Message)> Reminders { get; } = [];
+
+        public List<ExpirationNotificationType> Types { get; } = [];
+        public Dictionary<(int Id, ExpirationNotificationType Type), string> Active { get; } = [];
+        public IReadOnlyDictionary<(int Id, ExpirationNotificationType Type), string> GetActiveReminders() =>
+            new Dictionary<(int, ExpirationNotificationType), string>(Active);
+        public void CancelReminder(int itemId, ExpirationNotificationType type) => Active.Remove((itemId, type));
+
+        public Task<bool> ShowReminderAsync(int itemId, string message, ExpirationNotificationType type)
+        {
+            if (PermissionGranted)
+            {
+                Reminders.Add((itemId, message));
+                Active[(itemId, type)] = message;
+                Types.Add(type);
+            }
+            return Task.FromResult(PermissionGranted);
+        }
+
         public Task<bool> RequestPermissionAsync()
         {
             PermissionRequestCount++;
             return Task.FromResult(PermissionGranted);
         }
 
-        public Task ShowOrUpdateNotificationAsync(int unreadCount)
+        public Task<bool> ShowOrUpdateNotificationAsync(int unreadCount)
         {
+            if (!PermissionGranted)
+                return Task.FromResult(false);
             ShowCallCount++;
             LastUnreadCount = unreadCount;
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
 
         public Task CancelNotificationAsync()

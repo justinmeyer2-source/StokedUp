@@ -553,6 +553,34 @@ namespace StokedUp.Data
             await InitializeAsync();
 
             var items = await _database!.Table<StokpileItemTable>().ToListAsync();
+            return await PopulateStokpileCategoriesAsync(items);
+        }
+
+        public async Task<bool> HasStokpileExpirationsFromAsync(DateTime date)
+        {
+            await InitializeAsync();
+            return await _database!.ExecuteScalarAsync<int>(
+                "SELECT EXISTS(SELECT 1 FROM StokpileItems WHERE ExpirationDate > 0 AND ExpirationDate >= ?)",
+                date.Date.Ticks) != 0;
+        }
+
+        public async Task<List<StokpileItemTable>> GetStokpileItemsExpiringThroughAsync(DateTime throughDate)
+        {
+            await InitializeAsync();
+
+            // SQLite stores ticks. Include the full cutoff day and exclude missing dates.
+            long lastTick = throughDate.Date.Ticks + TimeSpan.TicksPerDay - 1;
+            var items = await _database!.QueryAsync<StokpileItemTable>(
+                "SELECT * FROM StokpileItems WHERE ExpirationDate > 0 AND ExpirationDate <= ?",
+                lastTick);
+            return await PopulateStokpileCategoriesAsync(items);
+        }
+
+        private async Task<List<StokpileItemTable>> PopulateStokpileCategoriesAsync(List<StokpileItemTable> items)
+        {
+            if (items.Count == 0)
+                return items;
+
             var categories = await ReadCategoriesAsync();
 
             var namesById = categories.ToDictionary(category => category.Id, category => category.Name);
