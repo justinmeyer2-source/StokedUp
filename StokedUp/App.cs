@@ -25,7 +25,9 @@ namespace StokedUp
         protected override Window CreateWindow(IActivationState? activationState)
         {
             var window = new Window(new NavigationPage(_stokpilePage));
+
             window.Created += OnWindowCreated;
+            window.Resumed += OnWindowResumed;
 
             return window;
         }
@@ -57,7 +59,7 @@ namespace StokedUp
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine(
-                    $"Unable to initialize expiration notifications: {ex.Message}");
+                    $"Unable to refresh expiration notifications: {ex.Message}");
             }
         }
     }

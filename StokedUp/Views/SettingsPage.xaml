@@ -202,7 +202,7 @@
                                             </Border.Stroke>
                                             <Border.GestureRecognizers>
                                                 <TapGestureRecognizer NumberOfTapsRequired="2"
-                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, 
+                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
                                                                                 Path=BindingContext.EditCategoryNameCommand}"
                                                                       CommandParameter="{Binding .}" />
                                             </Border.GestureRecognizers>
@@ -277,6 +277,32 @@
                                 VerticalOptions="Center"
                                 HorizontalOptions="End" />
                 </Grid>
+
+                <!-- STOK-299: Display the effective notification status
+                and provide access to Android notification settings. -->
+                <VerticalStackLayout Padding="20,0,20,16"
+                                    Spacing="10">
+
+                    <Label Text="{Binding NotificationStatusMessage}"
+                        FontSize="{OnIdiom Phone=13, Tablet=15}"
+                        TextColor="{DynamicResource PrimaryText}"
+                        LineBreakMode="WordWrap" />
+
+                    <Button Text="Open Notification Settings"
+                            Command="{Binding OpenNotificationSettingsCommand}"
+                            IsVisible="{Binding IsNotificationPermissionBlocked}"
+                            BackgroundColor="{DynamicResource FloatingButtonBackground}"
+                            TextColor="{DynamicResource CardBackground}"
+                            FontSize="{OnIdiom Phone=14, Tablet=16}"
+                            HorizontalOptions="Fill"
+                            CornerRadius="10" />
+
+                    <Label Text="In-app expiration alerts remain available."
+                        FontSize="{OnIdiom Phone=12, Tablet=14}"
+                        TextColor="{DynamicResource PrimaryText}"
+                        LineBreakMode="WordWrap" />
+
+                </VerticalStackLayout>
 
                 <BoxView HeightRequest="1" Color="{DynamicResource SubtleBorder}" Margin="20,0" />
 

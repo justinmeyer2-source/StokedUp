@@ -68,17 +68,52 @@ namespace StokedUp.ViewModels
 
         //Bound to SettingsXAML toggle
         private bool _sendExpirationNotifications = true;
+
         public bool SendExpirationNotifications
         {
             get => _sendExpirationNotifications;
             set
             {
                 if (!SetProperty(ref _sendExpirationNotifications, value))
-                    return;
+                return;
 
-                _ = SaveSendExpirationNotificationsAsync();
+            OnPropertyChanged(nameof(IsNotificationPermissionBlocked));
+            OnPropertyChanged(nameof(NotificationStatusMessage));
+
+            _ = SaveSendExpirationNotificationsAsync();
             }
         }
+
+        // STOK-299: Track Android system notification permissions
+        // separately from the user's saved notification preference.
+        private bool _systemNotificationsEnabled;
+
+        public bool SystemNotificationsEnabled
+        {
+            get => _systemNotificationsEnabled;
+            private set
+            {
+                if (_systemNotificationsEnabled == value)
+                    return;
+
+                _systemNotificationsEnabled = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsNotificationPermissionBlocked));
+                OnPropertyChanged(nameof(NotificationStatusMessage));
+            }
+        }
+
+        // STOK-299: Determine whether Android is blocking notifications.
+        public bool IsNotificationPermissionBlocked =>
+            SendExpirationNotifications && !SystemNotificationsEnabled;
+
+        // STOK-299: Display the effective notification status.
+        public string NotificationStatusMessage =>
+            !SendExpirationNotifications
+                ? "Device notifications are disabled."
+                : SystemNotificationsEnabled
+                    ? "Device notifications are enabled."
+                : "Notifications are blocked by Android. Enable them in your device settings.";
 
         //Theme options
         public IReadOnlyList<string> ThemeOptions { get; } = ["System", "Light", "Dark"];
@@ -115,11 +150,12 @@ namespace StokedUp.ViewModels
         public ICommand AddCategoryCommand { get; }
         public ICommand DeleteCategoryCommand { get; }
         public ICommand EditCategoryNameCommand { get; }
+        public ICommand OpenNotificationSettingsCommand { get; }
 
         public SettingsPageViewModel(ICategoryService categoryService,
                                      INavigationService navigationService,
                                      IDialogService dialogs,
-                                     ISettingsService settingsService, 
+                                     ISettingsService settingsService,
                                      IExpirationAlertService expirationAlertService,
                                      IThemeService themeService)
                                         : base(navigationService)
@@ -150,6 +186,9 @@ namespace StokedUp.ViewModels
             EditCategoryNameCommand = new Command<CategoryTable>
                 (async category => await EditCategoryNameAsync(category),
                 category => !IsBusy && category != null);
+
+            OpenNotificationSettingsCommand =
+                new Command(async () => await OpenNotificationSettingsAsync());
         }
 
         //Categories expanded visibility
@@ -195,6 +234,46 @@ namespace StokedUp.ViewModels
             OnPropertyChanged(nameof(SelectedExpirationAlertOption));
             OnPropertyChanged(nameof(SendExpirationNotifications));
             OnPropertyChanged(nameof(SelectedThemeOption));
+
+            await RefreshNotificationPermissionAsync();
+            OnPropertyChanged(nameof(IsNotificationPermissionBlocked));
+            OnPropertyChanged(nameof(NotificationStatusMessage));
+        }
+
+        // Refresh Android notification permission status
+        // without requesting permission or changing saved preferences.
+        public async Task RefreshNotificationPermissionAsync()
+        {
+            try
+            {
+                SystemNotificationsEnabled =
+                    await _expirationAlertService.AreNotificationsEnabledAsync();
+            }
+            catch (Exception ex)
+            {
+                SystemNotificationsEnabled = false;
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Unable to check notification permission: {ex.Message}");
+            }
+        }
+
+        // STOK-299: Allow users to open Android notification settings.
+        private async Task OpenNotificationSettingsAsync()
+        {
+            try
+            {
+                await _expirationAlertService.OpenNotificationSettingsAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Unable to open notification settings: {ex.Message}");
+
+                await _dialogs.AlertAsync(
+                    "Notification Settings",
+                    "Unable to open Android notification settings.");
+            }
         }
 
         private async Task SaveExpirationAlertDaysAsync()
@@ -219,6 +298,7 @@ namespace StokedUp.ViewModels
             }
         }
 
+        // Save notification preferences and synchronize Android permissions.
         private async Task SaveSendExpirationNotificationsAsync()
         {
             await _settingsSaveLock.WaitAsync();
@@ -229,22 +309,17 @@ namespace StokedUp.ViewModels
 
                 if (latestEnabled)
                 {
-                    bool permissionGranted =
-                        await _expirationAlertService.RequestNotificationPermissionAsync();
-
-                    if (!permissionGranted)
-                    {
-                        await _dialogs.AlertAsync(
-                            "Notification Permission",
-                            "StokedUp does not have permission to post phone notifications. " +
-                            "You can enable notification permission in your Android app settings. " +
-                            "The in-app expiration alert badge will continue to work.");
-                    }
+                    await _expirationAlertService
+                        .RequestNotificationPermissionAsync();
                 }
 
-                await _settingsService.SetSendExpirationNotificationsAsync(latestEnabled);
+                await _settingsService
+                    .SetSendExpirationNotificationsAsync(latestEnabled);
 
-                await _expirationAlertService.RefreshUnreadAlertCountAsync();
+                await RefreshNotificationPermissionAsync();
+
+                await _expirationAlertService
+                    .RefreshUnreadAlertCountAsync();
             }
             catch (Exception ex)
             {
@@ -300,7 +375,7 @@ namespace StokedUp.ViewModels
 
                 foreach (var category in categories)
                 {
-                    category.DefaultCategoryExpirationDate = 
+                    category.DefaultCategoryExpirationDate =
                         DateTime.Today.AddDays(category.DefaultCategoryExpirationDays);
                     Categories.Add(category);
                 }

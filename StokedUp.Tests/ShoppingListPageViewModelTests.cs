@@ -245,5 +245,16 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
 
         public Task<bool> RequestNotificationPermissionAsync() =>
             Task.FromResult(true);
+
+        public Task<bool> AreNotificationsEnabledAsync()
+        {
+            return Task.FromResult(true);
+        }
+
+        public Task OpenNotificationSettingsAsync()
+
+        {
+            return Task.CompletedTask;
+        }
     }
 }

@@ -24,5 +24,9 @@ namespace StokedUp.Services.Interfaces
         Task<int> GetUnreadAlertCountAsync();
 
         Task<bool> RequestNotificationPermissionAsync();
+
+        Task<bool> AreNotificationsEnabledAsync();
+
+        Task OpenNotificationSettingsAsync();
     }
 }

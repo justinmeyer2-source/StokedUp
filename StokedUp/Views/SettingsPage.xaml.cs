@@ -33,9 +33,34 @@ public partial class SettingsPage : ContentPage
     {
         base.OnAppearing();
 
+        if (Window is not null)
+        {
+            Window.Resumed -= OnWindowResumed;
+            Window.Resumed += OnWindowResumed;
+        }
+
         await _viewModel.InitializeSettingsAsync();
 
         _viewModel.RefreshCategoryExpirationDates();
+    }
+
+    // STOK-299: Remove the resume event subscription
+    // when navigating away from Settings.
+    protected override void OnDisappearing()
+    {
+        if (Window is not null)
+        {
+            Window.Resumed -= OnWindowResumed;
+        }
+
+        base.OnDisappearing();
+    }
+
+    // STOK-299: Update the displayed notification permission
+    // after returning from Android system settings.
+    private async void OnWindowResumed(object? sender, EventArgs e)
+    {
+        await _viewModel.RefreshNotificationPermissionAsync();
     }
 
     // STOK-419: Save changes to a category's default expiration date.
