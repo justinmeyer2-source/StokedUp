@@ -13,7 +13,7 @@
         <!--Stokpile-->
         <Border x:Name="BtnStokpile"
             Grid.Column="0"
-            Stroke="{DynamicResource BorderColor}"
+            Stroke="{DynamicResource ButtonBorder}"
             StrokeThickness="1.5"
             Padding="2"
             StrokeShape="RoundRectangle 8"
@@ -54,7 +54,7 @@
         <!--Shopping List-->
         <Border x:Name="BtnShopping"
             Grid.Column="1"
-            Stroke="{DynamicResource BorderColor}"
+            Stroke="{DynamicResource ButtonBorder}"
             StrokeThickness="1.5"
             Padding="2"
             StrokeShape="RoundRectangle 8"
@@ -96,7 +96,7 @@
         <!--Expiration Alerts-->
         <Border x:Name="BtnExpirationAlerts"
             Grid.Column="2"
-            Stroke="{DynamicResource BorderColor}"
+            Stroke="{DynamicResource ButtonBorder}"
             StrokeThickness="1.5"
             Padding="2"
             StrokeShape="RoundRectangle 8"
@@ -165,7 +165,7 @@
         <!--Settings-->
         <Border x:Name="BtnSettings"
             Grid.Column="3"
-            Stroke="{DynamicResource BorderColor}"
+            Stroke="{DynamicResource ButtonBorder}"
             StrokeThickness="1.5"
             Padding="2"
             StrokeShape="RoundRectangle 8"

@@ -124,7 +124,7 @@
 
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="viewmodels:ShoppingListItemViewModel">
-                        <Border Stroke="{DynamicResource BorderColor}"
+                        <Border Stroke="{DynamicResource ButtonBorder}"
                                 StrokeThickness="1.5"
                                 BackgroundColor="{DynamicResource CardBackground}"
                                 Padding="14,8,14,6"
