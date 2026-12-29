@@ -62,5 +62,18 @@ namespace StokedUp
                     $"Unable to refresh expiration notifications: {ex.Message}");
             }
         }
+
+        private async void OnWindowResumed(object? sender, EventArgs e)
+        {
+            try
+            {
+                await _expirationAlertService.RefreshUnreadAlertCountAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Unable to refresh expiration notifications: {ex.Message}");
+            }
+        }
     }
 }
