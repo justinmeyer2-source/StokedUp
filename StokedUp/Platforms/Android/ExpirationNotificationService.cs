@@ -20,25 +20,67 @@ public sealed class ExpirationNotificationService
 
     public async Task<bool> RequestPermissionAsync()
     {
-        // Android versions before 13 do not require runtime permission.
-        if (!OperatingSystem.IsAndroidVersionAtLeast(33))
-            return true;
-
-        var status =
-            await Microsoft.Maui.ApplicationModel.Permissions
-                .CheckStatusAsync<
-                    Microsoft.Maui.ApplicationModel.Permissions.PostNotifications>();
-
-        if (status != Microsoft.Maui.ApplicationModel.PermissionStatus.Granted)
+        if (OperatingSystem.IsAndroidVersionAtLeast(33))
         {
-            status =
+            var status =
+                await Microsoft.Maui.ApplicationModel.Permissions
+                    .CheckStatusAsync<
+                        Microsoft.Maui.ApplicationModel.Permissions.PostNotifications>();
+
+            if (status != Microsoft.Maui.ApplicationModel.PermissionStatus.Granted)
+            {
                 await Microsoft.Maui.ApplicationModel.Permissions
                     .RequestAsync<
                         Microsoft.Maui.ApplicationModel.Permissions.PostNotifications>();
+            }
         }
 
-        return status ==
-            Microsoft.Maui.ApplicationModel.PermissionStatus.Granted;
+        return await AreNotificationsEnabledAsync();
+    }
+
+    // STOK-299: Check whether Android allows StokedUp
+    // to display device notifications.
+    public Task<bool> AreNotificationsEnabledAsync()
+    {
+        var notificationManager =
+            NotificationManagerCompat.From(_context);
+
+        bool enabled =
+            notificationManager?.AreNotificationsEnabled() ?? false;
+
+        return Task.FromResult(enabled);
+    }
+
+    public Task OpenNotificationSettingsAsync()
+    {
+        return Microsoft.Maui.ApplicationModel.MainThread
+            .InvokeOnMainThreadAsync(() =>
+            {
+                Intent intent;
+
+                if (OperatingSystem.IsAndroidVersionAtLeast(26))
+                {
+                    intent = new Intent(
+                        global::Android.Provider.Settings.ActionAppNotificationSettings);
+
+                    intent.PutExtra(
+                        global::Android.Provider.Settings.ExtraAppPackage,
+                        _context.PackageName);
+                }
+                else
+                {
+                    intent = new Intent(
+                        global::Android.Provider.Settings.ActionApplicationDetailsSettings);
+
+                    intent.SetData(
+                        global::Android.Net.Uri.Parse(
+                            $"package:{_context.PackageName}"));
+                }
+
+                intent.AddFlags(ActivityFlags.NewTask);
+
+                _context.StartActivity(intent);
+            });
     }
 
     public async Task ShowOrUpdateNotificationAsync(int unreadCount)
@@ -50,15 +92,10 @@ public sealed class ExpirationNotificationService
         }
 
         // Check permission only on Android 13 and later.
-        if (OperatingSystem.IsAndroidVersionAtLeast(33))
+        if (!await AreNotificationsEnabledAsync())
         {
-            var status =
-                await Microsoft.Maui.ApplicationModel.Permissions
-                    .CheckStatusAsync<
-                        Microsoft.Maui.ApplicationModel.Permissions.PostNotifications>();
-
-            if (status != Microsoft.Maui.ApplicationModel.PermissionStatus.Granted)
-                return;
+            await CancelNotificationAsync();
+            return;
         }
 
         // Android 8+ requires a notification channel.

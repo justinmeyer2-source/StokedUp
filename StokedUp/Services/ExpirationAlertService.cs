@@ -103,6 +103,18 @@ public sealed class ExpirationAlertService : IExpirationAlertService
         return _notificationService.RequestPermissionAsync();
     }
 
+    // STOK-299: Retrieve the current Android notification status.
+    public Task<bool> AreNotificationsEnabledAsync()
+    {
+        return _notificationService.AreNotificationsEnabledAsync();
+    }
+
+    // STOK-299: Open the Android notification settings.
+    public Task OpenNotificationSettingsAsync()
+    {
+        return _notificationService.OpenNotificationSettingsAsync();
+    }
+
     public async Task<List<ExpirationAlert>> GetExpirationAlertsAsync()
     {
         var items = await _stokpileItemService.GetStokpileItemsAsync();

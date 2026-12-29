@@ -564,6 +564,30 @@ public class ExpirationAlertServiceTests : IAsyncLifetime
         Assert.Equal(0, _notifications.CancelCallCount);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AreNotificationsEnabledAsync_ReturnsSystemPermission(
+        bool systemEnabled)
+    {
+        _notifications.SystemNotificationsEnabled = systemEnabled;
+
+        bool result = await _service.AreNotificationsEnabledAsync();
+
+        Assert.Equal(systemEnabled, result);
+        Assert.Equal(0, _notifications.PermissionRequestCount);
+    }
+
+    [Fact]
+    public async Task OpenNotificationSettingsAsync_DelegatesToNotificationService()
+    {
+        _notifications.Reset();
+
+        await _service.OpenNotificationSettingsAsync();
+
+        Assert.Equal(1, _notifications.OpenSettingsCallCount);
+        Assert.Equal(0, _notifications.PermissionRequestCount);
+    }
     private sealed class FakeSettingsService : ISettingsService
     {
         public int ExpirationAlertDays { get; set; } = 7;
@@ -657,6 +681,23 @@ public class ExpirationAlertServiceTests : IAsyncLifetime
             CancelCallCount = 0;
             LastUnreadCount = 0;
             PermissionRequestCount = 0;
+            OpenSettingsCallCount = 0;
+        }
+
+        // STOK-299: Simulate Android system notification settings.
+        public bool SystemNotificationsEnabled { get; set; } = true;
+
+        public int OpenSettingsCallCount { get; private set; }
+
+        public Task<bool> AreNotificationsEnabledAsync()
+        {
+            return Task.FromResult(SystemNotificationsEnabled);
+        }
+
+        public Task OpenNotificationSettingsAsync()
+        {
+            OpenSettingsCallCount++;
+            return Task.CompletedTask;
         }
     }
 }
