@@ -24,7 +24,11 @@ namespace StokedUp.Services
 
             //do not navigate to page if already selected
             if (rootPage.GetType().Name == $"{pageName}Page")
+            {
+                if (rootPage.BindingContext is ExpirationAlertsPageViewModel alerts)
+                    alerts.RefreshExpirationAlertSettings();
                 return;
+            }
 
             Page? page = pageName switch
             {

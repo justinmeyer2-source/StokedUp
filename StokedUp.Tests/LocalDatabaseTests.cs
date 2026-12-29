@@ -74,6 +74,39 @@ public class LocalDatabaseTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ExpirationQuery_IncludesFullCutoffDayAndReflectsChanges()
+    {
+        var cutoff = new DateTime(2027, 1, 15);
+        var lastTick = cutoff.AddDays(1).AddTicks(-1);
+        async Task<StokpileItemTable> AddAsync(string name, DateTime date)
+        {
+            var item = new StokpileItemTable
+            {
+                Name = name, Category = "Dairy", Quantity = 1, ExpirationDate = date
+            };
+            await _database.AddStokpileItemAsync(item);
+            return item;
+        }
+
+        await AddAsync("Undated", default);
+        await AddAsync("Later", cutoff.AddDays(1));
+        var earlier = await AddAsync("Milk", cutoff.AddDays(-8));
+        var boundary = await AddAsync("Yogurt", lastTick);
+
+        var items = await _database.GetStokpileItemsExpiringThroughAsync(cutoff);
+        Assert.Equal(2, items.Count);
+        Assert.Contains(items, item => item.Id == earlier.Id);
+        var saved = Assert.Single(items, item => item.Id == boundary.Id);
+        Assert.Equal(lastTick, saved.ExpirationDate);
+        Assert.Equal("Dairy", saved.Category);
+
+        saved.ExpirationDate = cutoff.AddDays(2);
+        await _database.UpdateStokpileItemAsync(saved);
+        await _database.DeleteStokpileItemAsync(earlier.Id);
+        Assert.Empty(await _database.GetStokpileItemsExpiringThroughAsync(cutoff));
+    }
+
+    [Fact]
     public async Task AddAndGetStokpileItems_RoundTripsCorrectly()
     {
         var item = new StokpileItemTable

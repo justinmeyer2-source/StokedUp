@@ -124,7 +124,7 @@ public class SettingsServiceTests : IAsyncLifetime
     {
         string theme = await _service.GetAppThemeAsync();
 
-        Assert.Equal("Light", theme);
+        Assert.Equal("System", theme);
     }
 
     [Theory]
@@ -140,19 +140,24 @@ public class SettingsServiceTests : IAsyncLifetime
     [Fact]
     public async Task SetAppThemeAsync_IgnoresInvalidTheme()
     {
+        await _service.SetAppThemeAsync("Light");
         await _service.SetAppThemeAsync("Blue");
 
         Assert.Equal("Light", await _service.GetAppThemeAsync());
     }
 
-    [Fact]
-    public async Task SetAppThemeAsync_PersistsTheme()
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    [InlineData("System")]
+    public async Task SetAppThemeAsync_PersistsTheme(string theme)
     {
         await _service.SetAppThemeAsync("Dark");
+        await _service.SetAppThemeAsync(theme);
 
         var secondService = new SettingsService(_database);
 
-        Assert.Equal("Dark", await secondService.GetAppThemeAsync());
+        Assert.Equal(theme, await secondService.GetAppThemeAsync());
     }
 
     [Theory]

@@ -101,6 +101,8 @@ public class ServicePolicyTests
         public List<(int, int)> Order { get; } = [];
 
         public Task<List<StokpileItemTable>> GetStokpileItemsAsync() => throw new NotSupportedException();
+        public Task<bool> HasStokpileExpirationsFromAsync(DateTime date) => throw new NotSupportedException();
+        public Task<List<StokpileItemTable>> GetStokpileItemsExpiringThroughAsync(DateTime throughDate) => throw new NotSupportedException();
         public Task<List<StokpileItemTable>> FindMatchingStokpileItemsAsync(string name) { Lookups++; return Task.FromResult(new List<StokpileItemTable>()); }
         public Task AddStokpileItemAsync(StokpileItemTable item) => throw new NotSupportedException();
         public Task UpdateStokpileItemAsync(StokpileItemTable item) => throw new NotSupportedException();
