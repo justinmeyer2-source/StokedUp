@@ -115,6 +115,93 @@ public class SettingsPageViewModelTests : IAsyncLifetime
             originalRefreshCalls + 1, _expirationAlertService.RefreshCalls);
     }
 
+    [Theory]
+    [InlineData(true, true, false, "Device notifications are enabled.")]
+    [InlineData(true, false, true, "Notifications are blocked by Android. Enable them in your device settings.")]
+    [InlineData(false, true, false, "Device notifications are disabled.")]
+    [InlineData(false, false, false, "Device notifications are disabled.")]
+    public async Task InitializeSettingsAsync_DisplaysCorrectNotificationStatus(
+        bool appEnabled,
+        bool systemEnabled,
+        bool expectedBlocked,
+        string expectedMessage)
+    {
+        await _settingsService
+            .SetSendExpirationNotificationsAsync(appEnabled);
+
+        _expirationAlertService.SystemNotificationsEnabled =
+            systemEnabled;
+
+        await _page.InitializeSettingsAsync();
+
+        Assert.Equal(appEnabled, _page.SendExpirationNotifications);
+        Assert.Equal(systemEnabled, _page.SystemNotificationsEnabled);
+        Assert.Equal(expectedBlocked, _page.IsNotificationPermissionBlocked);
+        Assert.Equal(expectedMessage, _page.NotificationStatusMessage);
+    }
+
+    [Fact]
+    public async Task RefreshNotificationPermissionAsync_UpdatesRestoredPermission()
+    {
+        _expirationAlertService.SystemNotificationsEnabled = false;
+
+        await _page.InitializeSettingsAsync();
+
+        Assert.True(_page.IsNotificationPermissionBlocked);
+
+        _expirationAlertService.SystemNotificationsEnabled = true;
+
+        await _page.RefreshNotificationPermissionAsync();
+
+        Assert.True(_page.SystemNotificationsEnabled);
+        Assert.False(_page.IsNotificationPermissionBlocked);
+
+        Assert.Equal(
+            "Device notifications are enabled.",
+            _page.NotificationStatusMessage);
+
+        Assert.True(_settingsService.SendExpirationNotifications);
+
+        Assert.Equal(
+            0, _expirationAlertService.PermissionRequestCount);
+    }
+
+    [Fact]
+    public async Task OpenNotificationSettingsCommand_OpensAndroidSettings()
+    {
+        _expirationAlertService.SystemNotificationsEnabled = false;
+
+        await _page.InitializeSettingsAsync();
+
+        _page.OpenNotificationSettingsCommand.Execute(null);
+
+        Assert.Equal(
+            1, _expirationAlertService.OpenSettingsCallCount);
+    }
+
+    [Fact]
+    public async Task SendExpirationNotifications_PermissionDeniedPreservesPreference()
+    {
+        await _settingsService
+            .SetSendExpirationNotificationsAsync(false);
+
+        _expirationAlertService.SystemNotificationsEnabled = false;
+
+        await _page.InitializeSettingsAsync();
+
+        _page.SendExpirationNotifications = true;
+
+        Assert.True(_settingsService.SendExpirationNotifications);
+        Assert.True(_page.SendExpirationNotifications);
+        Assert.False(_page.SystemNotificationsEnabled);
+        Assert.True(_page.IsNotificationPermissionBlocked);
+
+        Assert.Equal(
+            1, _expirationAlertService.PermissionRequestCount);
+
+        Assert.Empty(_dialogs.Alerts);
+    }
+
     [Fact]
     public async Task ToggleCategories_ExpandsAndLoadsCategories()
     {
@@ -496,8 +583,9 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
     private sealed class SettingsService : ISettingsService
     {
+        // STOK-297: Match the supported expiration alert options.
         public IReadOnlyList<int> ExpirationAlertDayValues { get; } =
-        new[] { 1, 3, 5, 7, 14 };
+            [3, 5, 7, 10, 14];
 
         public IReadOnlyList<string> ExpirationAlertOptions =>
             ExpirationAlertDayValues
@@ -520,7 +608,7 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         }
 
         public string FormatExpirationAlertOption(int days) =>
-            days == 1 ? "1 day" : $"{days} days";
+            $"{days} days";
 
         public int ParseExpirationAlertDays(string? option)
         {
@@ -605,9 +693,30 @@ public class SettingsPageViewModelTests : IAsyncLifetime
                 new Dictionary<int, ExpirationStatus>());
         }
 
+        public int PermissionRequestCount { get; private set; }
+
+        // STOK-304: Simulate granted or denied Android permission.
         public Task<bool> RequestNotificationPermissionAsync()
         {
-            return Task.FromResult(true);
+            PermissionRequestCount++;
+
+            return Task.FromResult(SystemNotificationsEnabled);
+        }
+
+        // STOK-299: Simulate Android notification permissions.
+        public bool SystemNotificationsEnabled { get; set; } = true;
+
+        public int OpenSettingsCallCount { get; private set; }
+
+        public Task<bool> AreNotificationsEnabledAsync()
+        {
+            return Task.FromResult(SystemNotificationsEnabled);
+        }
+
+        public Task OpenNotificationSettingsAsync()
+        {
+            OpenSettingsCallCount++;
+            return Task.CompletedTask;
         }
 
     }

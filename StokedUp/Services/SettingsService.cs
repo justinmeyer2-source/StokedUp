@@ -19,7 +19,8 @@ namespace StokedUp.Services
         private bool _sendExpirationNotifications = DefaultSendExpirationNotifications;
         private string _appTheme = DefaultAppTheme;
 
-        public IReadOnlyList<int> ExpirationAlertDayValues { get; } = [1, 3, 5, 7, 14];
+        // STOK-297: Available expiration notification and alert preferences.
+        public IReadOnlyList<int> ExpirationAlertDayValues { get; } = [3, 5, 7, 10, 14];
 
         public IReadOnlyList<string> ExpirationAlertOptions { get; }
 
@@ -155,7 +156,7 @@ namespace StokedUp.Services
         {
             int sanitized = SanitizeDays(days);
 
-            return sanitized == 1 ? "1 day" : $"{sanitized} days";
+            return $"{sanitized} days";
         }
 
         public int ParseExpirationAlertDays(string? option)
