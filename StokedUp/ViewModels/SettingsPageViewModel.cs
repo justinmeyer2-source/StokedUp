@@ -81,7 +81,7 @@ namespace StokedUp.ViewModels
         }
 
         //Theme options
-        public IReadOnlyList<string> ThemeOptions { get; } = ["Light", "Dark"];
+        public IReadOnlyList<string> ThemeOptions { get; } = ["System", "Light", "Dark"];
 
         private string _selectedThemeOption = SettingsService.DefaultAppTheme;
         public string SelectedThemeOption
@@ -95,16 +95,21 @@ namespace StokedUp.ViewModels
                 if (!SetProperty(ref _selectedThemeOption, value))
                     return;
 
-                var newTheme = value.Equals("Dark", StringComparison.OrdinalIgnoreCase)
-                    ? AppThemeMode.Dark
-                    : AppThemeMode.Light;
+                var newTheme = ParseThemeMode(value);
 
-                if (_themeService.CurrentTheme != newTheme)
+                if (_themeService.SelectedTheme != newTheme)
                     _themeService.SetTheme(newTheme);
 
                 _ = SaveAppThemeAsync();
             }
         }
+
+        private static AppThemeMode ParseThemeMode(string? theme) => theme switch
+        {
+            "Dark" => AppThemeMode.Dark,
+            "Light" => AppThemeMode.Light,
+            _ => AppThemeMode.System
+        };
 
         public ICommand ToggleCategoriesCommand { get; }
         public ICommand AddCategoryCommand { get; }
@@ -128,7 +133,7 @@ namespace StokedUp.ViewModels
             //Ensure defaults are written/readable immediately on first launch
             _expirationAlertDays = SettingsService.DefaultExpirationAlertDays;
             _selectedExpirationAlertOption = _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
-            _selectedThemeOption = _themeService.CurrentTheme == AppThemeMode.Dark ? "Dark" : "Light";
+            _selectedThemeOption = _themeService.SelectedTheme.ToString();
 
 
             //Commands
@@ -183,10 +188,7 @@ namespace StokedUp.ViewModels
 
             _selectedThemeOption = await _settingsService.GetAppThemeAsync();
 
-            AppThemeMode appTheme = _selectedThemeOption == "Dark"
-               ? AppThemeMode.Dark
-               : AppThemeMode.Light;
-
+            AppThemeMode appTheme = ParseThemeMode(_selectedThemeOption);
             _themeService.SetTheme(appTheme, force: true);
 
             OnPropertyChanged(nameof(ExpirationAlertDays));

@@ -33,17 +33,32 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
     private sealed class FakeThemeService : IThemeService
     {
-        public AppThemeMode CurrentTheme { get; private set; } = AppThemeMode.Light;
+        public AppThemeMode SelectedTheme { get; private set; } = AppThemeMode.System;
+        public AppThemeMode EffectiveTheme { get; private set; } = AppThemeMode.Light;
+        public AppThemeMode CurrentTheme => EffectiveTheme;
+
         public int SetThemeCalls { get; private set; }
+        public bool LastForce { get; private set; }
 
         public void SetTheme(AppThemeMode theme, bool force = false)
         {
             SetThemeCalls++;
-            CurrentTheme = theme;
+            LastForce = force;
+            SelectedTheme = theme;
+            EffectiveTheme = theme == AppThemeMode.System ? AppThemeMode.Light : theme;
         }
 
-        public void ToggleTheme() =>
-            SetTheme(CurrentTheme == AppThemeMode.Light ? AppThemeMode.Dark : AppThemeMode.Light);
+        public void ToggleTheme()
+        {
+            AppThemeMode next = SelectedTheme switch
+            {
+                AppThemeMode.System => AppThemeMode.Light,
+                AppThemeMode.Light => AppThemeMode.Dark,
+                _ => AppThemeMode.System
+            };
+
+            SetTheme(next);
+        }
     }
 
     private sealed class RecordingCategoryService(ICategoryService inner) : ICategoryService

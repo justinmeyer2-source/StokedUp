@@ -9,7 +9,7 @@ namespace StokedUp.Services
     {
         public const int DefaultExpirationAlertDays = 7;
         public const bool DefaultSendExpirationNotifications = true;
-        public const string DefaultAppTheme = "Light";
+        public const string DefaultAppTheme = "System";
 
         private readonly ILocalDatabase _database;
         private readonly SemaphoreSlim _initializationLock = new(1, 1);
@@ -62,7 +62,7 @@ namespace StokedUp.Services
                         ? enabled
                         : DefaultSendExpirationNotifications;
 
-                _appTheme = themeValue is "Light" or "Dark"
+                _appTheme = themeValue is "System" or "Light" or "Dark"
                     ? themeValue
                     : DefaultAppTheme;
 
@@ -138,7 +138,7 @@ namespace StokedUp.Services
         {
             await InitializeAsync();
 
-            if (theme is not ("Light" or "Dark"))
+            if (theme is not ("System" or "Light" or "Dark"))
                 return;
 
             if (_appTheme == theme)

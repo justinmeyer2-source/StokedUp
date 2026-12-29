@@ -6,13 +6,16 @@ namespace StokedUp.Services
 {
     public enum AppThemeMode
     {
+        System,
         Light,
         Dark
     }
 
     public interface IThemeService
     {
-        AppThemeMode CurrentTheme { get; }
+        AppThemeMode SelectedTheme { get; }
+        AppThemeMode EffectiveTheme { get; }
+        AppThemeMode CurrentTheme => EffectiveTheme;
         void SetTheme(AppThemeMode theme, bool force = false);
         void ToggleTheme();
     }
