@@ -1,0 +1,170 @@
+﻿
+using StokedUp.Data;
+using StokedUp.Services;
+
+namespace StokedUp.Tests;
+
+public class SettingsServiceTests : IAsyncLifetime
+{
+    private readonly string _path =
+        Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.db3");
+
+    private readonly LocalDatabase _database;
+    private readonly SettingsService _service;
+
+    public SettingsServiceTests()
+    {
+        _database = new LocalDatabase(_path);
+        _service = new SettingsService(_database);
+    }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        await _database.CloseAsync();
+
+        if (File.Exists(_path))
+            File.Delete(_path);
+    }
+
+    [Fact]
+    public async Task GetExpirationAlertDaysAsync_ReturnsDefaultValue()
+    {
+        int days = await _service.GetExpirationAlertDaysAsync();
+
+        Assert.Equal(7, days);
+    }
+
+    [Fact]
+    public void ExpirationAlertDayValues_ContainsExpectedOptions()
+    {
+        Assert.Equal([1, 3, 5, 7, 14],
+            _service.ExpirationAlertDayValues);
+    }
+
+    [Fact]
+    public async Task SetExpirationAlertDaysAsync_SavesValidValue()
+    {
+        await _service.SetExpirationAlertDaysAsync(14);
+
+        Assert.Equal(14, await _service.GetExpirationAlertDaysAsync());
+    }
+
+    [Fact]
+    public async Task SetExpirationAlertDaysAsync_UsesDefaultForInvalidValue()
+    {
+        await _service.SetExpirationAlertDaysAsync(2);
+
+        Assert.Equal(7, await _service.GetExpirationAlertDaysAsync());
+    }
+
+    [Fact]
+    public async Task SetExpirationAlertDaysAsync_PersistsValue()
+    {
+        await _service.SetExpirationAlertDaysAsync(5);
+
+        var secondService = new SettingsService(_database);
+
+        Assert.Equal(5, await secondService.GetExpirationAlertDaysAsync());
+    }
+
+    [Fact]
+    public async Task GetSendExpirationNotificationsAsync_ReturnsDefaultValue()
+    {
+        bool enabled = await _service.GetSendExpirationNotificationsAsync();
+
+        Assert.True(enabled);
+    }
+
+    [Fact]
+    public async Task SetSendExpirationNotificationsAsync_DisablesNotifications()
+    {
+        await _service.SetSendExpirationNotificationsAsync(false);
+
+        Assert.False(await _service.GetSendExpirationNotificationsAsync());
+    }
+
+    [Fact]
+    public async Task SetSendExpirationNotificationsAsync_PersistsValue()
+    {
+        await _service.SetSendExpirationNotificationsAsync(false);
+
+        var secondService = new SettingsService(_database);
+
+        Assert.False(await secondService.GetSendExpirationNotificationsAsync());
+    }
+
+    [Fact]
+    public async Task GetAppThemeAsync_ReturnsDefaultTheme()
+    {
+        string theme = await _service.GetAppThemeAsync();
+
+        Assert.Equal("Light", theme);
+    }
+
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public async Task SetAppThemeAsync_SavesValidTheme(string theme)
+    {
+        await _service.SetAppThemeAsync(theme);
+
+        Assert.Equal(theme, await _service.GetAppThemeAsync());
+    }
+
+    [Fact]
+    public async Task SetAppThemeAsync_IgnoresInvalidTheme()
+    {
+        await _service.SetAppThemeAsync("Blue");
+
+        Assert.Equal("Light", await _service.GetAppThemeAsync());
+    }
+
+    [Fact]
+    public async Task SetAppThemeAsync_PersistsTheme()
+    {
+        await _service.SetAppThemeAsync("Dark");
+
+        var secondService = new SettingsService(_database);
+
+        Assert.Equal("Dark", await secondService.GetAppThemeAsync());
+    }
+
+    [Theory]
+    [InlineData(1, "1 day")]
+    [InlineData(3, "3 days")]
+    [InlineData(5, "5 days")]
+    [InlineData(7, "7 days")]
+    [InlineData(14, "14 days")]
+    public void FormatExpirationAlertOption_ReturnsExpectedText(
+        int days,
+        string expected)
+    {
+        Assert.Equal(expected, _service.FormatExpirationAlertOption(days));
+    }
+
+    [Theory]
+    [InlineData("1 day", 1)]
+    [InlineData("3 days", 3)]
+    [InlineData("5 days", 5)]
+    [InlineData("7 days", 7)]
+    [InlineData("14 days", 14)]
+    public void ParseExpirationAlertDays_ReturnsExpectedValue(
+        string option,
+        int expected)
+    {
+        Assert.Equal(expected, _service.ParseExpirationAlertDays(option));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("invalid")]
+    [InlineData("2 days")]
+    public void ParseExpirationAlertDays_ReturnsDefaultForInvalidOption(
+        string? option)
+    {
+        Assert.Equal(7, _service.ParseExpirationAlertDays(option));
+    }
+}
