@@ -741,14 +741,150 @@ public class ExpirationAlertServiceTests : IAsyncLifetime
         Assert.Equal(1, _notifications.PermissionRequestCount);
     }
 
+    [Fact]
+    public async Task RefreshUnreadAlertCountAsync_IncreasingAlertDaysUpdatesNotification()
+    {
+        _settings.ExpirationAlertDays = 3;
+        _settings.SendExpirationNotifications = true;
+
+        await AddItemAsync("Milk", DateTime.Today.AddDays(2));
+        await AddItemAsync("Cheese", DateTime.Today.AddDays(8));
+        await AddItemAsync("Butter", DateTime.Today.AddDays(12));
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(1, _notifications.LastUnreadCount);
+
+        _notifications.Reset();
+
+        _settings.ExpirationAlertDays = 10;
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(2, await _service.GetUnreadAlertCountAsync());
+        Assert.Equal(2, _notifications.LastUnreadCount);
+        Assert.Equal(1, _notifications.ShowCallCount);
+        Assert.Equal(0, _notifications.CancelCallCount);
+    }
+
+    [Fact]
+    public async Task RefreshUnreadAlertCountAsync_DecreasingAlertDaysUpdatesNotification()
+    {
+        _settings.ExpirationAlertDays = 14;
+        _settings.SendExpirationNotifications = true;
+
+        await AddItemAsync("Milk", DateTime.Today.AddDays(2));
+        await AddItemAsync("Cheese", DateTime.Today.AddDays(8));
+        await AddItemAsync("Butter", DateTime.Today.AddDays(12));
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(3, _notifications.LastUnreadCount);
+
+        _notifications.Reset();
+
+        _settings.ExpirationAlertDays = 3;
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(1, await _service.GetUnreadAlertCountAsync());
+        Assert.Equal(1, _notifications.LastUnreadCount);
+        Assert.Equal(1, _notifications.ShowCallCount);
+        Assert.Equal(0, _notifications.CancelCallCount);
+    }
+
+    [Fact]
+    public async Task RefreshUnreadAlertCountAsync_DisablingNotificationsPreservesInAppAlerts()
+    {
+        _settings.ExpirationAlertDays = 7;
+        _settings.SendExpirationNotifications = true;
+
+        await AddItemAsync("Milk", DateTime.Today.AddDays(2));
+        await AddItemAsync("Cheese", DateTime.Today.AddDays(5));
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(2, _notifications.LastUnreadCount);
+
+        _notifications.Reset();
+
+        int? raisedCount = null;
+
+        _service.UnreadAlertCountChanged += (_, count) =>
+        {
+            raisedCount = count;
+        };
+
+        _settings.SendExpirationNotifications = false;
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(2, await _service.GetUnreadAlertCountAsync());
+        Assert.Equal(2, (await _service.GetExpirationAlertsAsync()).Count);
+        Assert.Equal(2, raisedCount);
+        Assert.Equal(0, _notifications.ShowCallCount);
+        Assert.Equal(1, _notifications.CancelCallCount);
+    }
+
+    [Fact]
+    public async Task RefreshUnreadAlertCountAsync_ReenablingNotificationsRestoresNotification()
+    {
+        _settings.ExpirationAlertDays = 7;
+        _settings.SendExpirationNotifications = false;
+
+        await AddItemAsync("Milk", DateTime.Today.AddDays(2));
+        await AddItemAsync("Cheese", DateTime.Today.AddDays(5));
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(0, _notifications.ShowCallCount);
+        Assert.Equal(1, _notifications.CancelCallCount);
+        Assert.Equal(2, await _service.GetUnreadAlertCountAsync());
+
+        _notifications.Reset();
+
+        _settings.SendExpirationNotifications = true;
+
+        await _service.RefreshUnreadAlertCountAsync();
+
+        Assert.Equal(1, _notifications.ShowCallCount);
+        Assert.Equal(2, _notifications.LastUnreadCount);
+        Assert.Equal(0, _notifications.CancelCallCount);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AreNotificationsEnabledAsync_ReturnsSystemPermission(
+        bool systemEnabled)
+    {
+        _notifications.SystemNotificationsEnabled = systemEnabled;
+
+        bool result = await _service.AreNotificationsEnabledAsync();
+
+        Assert.Equal(systemEnabled, result);
+        Assert.Equal(0, _notifications.PermissionRequestCount);
+    }
+
+    [Fact]
+    public async Task OpenNotificationSettingsAsync_DelegatesToNotificationService()
+    {
+        _notifications.Reset();
+
+        await _service.OpenNotificationSettingsAsync();
+
+        Assert.Equal(1, _notifications.OpenSettingsCallCount);
+        Assert.Equal(0, _notifications.PermissionRequestCount);
+    }
     private sealed class FakeSettingsService : ISettingsService
     {
         public int ExpirationAlertDays { get; set; } = 7;
 
         public bool SendExpirationNotifications { get; set; } = true;
 
+        // STOK-297: Match the supported expiration alert options.
         public IReadOnlyList<int> ExpirationAlertDayValues { get; } =
-            [1, 3, 5, 7, 14];
+            [3, 5, 7, 10, 14];
 
         public IReadOnlyList<string> ExpirationAlertOptions =>
             ExpirationAlertDayValues
@@ -767,7 +903,7 @@ public class ExpirationAlertServiceTests : IAsyncLifetime
         }
 
         public string FormatExpirationAlertOption(int days) =>
-            days == 1 ? "1 day" : $"{days} days";
+            $"{days} days";
 
         public int ParseExpirationAlertDays(string? option)
         {
@@ -856,6 +992,23 @@ public class ExpirationAlertServiceTests : IAsyncLifetime
             CancelCallCount = 0;
             LastUnreadCount = 0;
             PermissionRequestCount = 0;
+            OpenSettingsCallCount = 0;
+        }
+
+        // STOK-299: Simulate Android system notification settings.
+        public bool SystemNotificationsEnabled { get; set; } = true;
+
+        public int OpenSettingsCallCount { get; private set; }
+
+        public Task<bool> AreNotificationsEnabledAsync()
+        {
+            return Task.FromResult(SystemNotificationsEnabled);
+        }
+
+        public Task OpenNotificationSettingsAsync()
+        {
+            OpenSettingsCallCount++;
+            return Task.CompletedTask;
         }
     }
 }

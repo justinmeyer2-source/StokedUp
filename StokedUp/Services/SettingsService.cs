@@ -9,7 +9,7 @@ namespace StokedUp.Services
     {
         public const int DefaultExpirationAlertDays = 7;
         public const bool DefaultSendExpirationNotifications = true;
-        public const string DefaultAppTheme = "Light";
+        public const string DefaultAppTheme = "System";
 
         private readonly ILocalDatabase _database;
         private readonly SemaphoreSlim _initializationLock = new(1, 1);
@@ -19,7 +19,8 @@ namespace StokedUp.Services
         private bool _sendExpirationNotifications = DefaultSendExpirationNotifications;
         private string _appTheme = DefaultAppTheme;
 
-        public IReadOnlyList<int> ExpirationAlertDayValues { get; } = [1, 3, 5, 7, 14];
+        // STOK-297: Available expiration notification and alert preferences.
+        public IReadOnlyList<int> ExpirationAlertDayValues { get; } = [3, 5, 7, 10, 14];
 
         public IReadOnlyList<string> ExpirationAlertOptions { get; }
 
@@ -62,7 +63,7 @@ namespace StokedUp.Services
                         ? enabled
                         : DefaultSendExpirationNotifications;
 
-                _appTheme = themeValue is "Light" or "Dark"
+                _appTheme = themeValue is "System" or "Light" or "Dark"
                     ? themeValue
                     : DefaultAppTheme;
 
@@ -138,7 +139,7 @@ namespace StokedUp.Services
         {
             await InitializeAsync();
 
-            if (theme is not ("Light" or "Dark"))
+            if (theme is not ("System" or "Light" or "Dark"))
                 return;
 
             if (_appTheme == theme)
@@ -155,7 +156,7 @@ namespace StokedUp.Services
         {
             int sanitized = SanitizeDays(days);
 
-            return sanitized == 1 ? "1 day" : $"{sanitized} days";
+            return $"{sanitized} days";
         }
 
         public int ParseExpirationAlertDays(string? option)

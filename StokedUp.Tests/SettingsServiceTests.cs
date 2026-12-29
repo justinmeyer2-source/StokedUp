@@ -39,7 +39,7 @@ public class SettingsServiceTests : IAsyncLifetime
     [Fact]
     public void ExpirationAlertDayValues_ContainsExpectedOptions()
     {
-        Assert.Equal([1, 3, 5, 7, 14],
+        Assert.Equal([3, 5, 7, 10, 14],
             _service.ExpirationAlertDayValues);
     }
 
@@ -67,6 +67,30 @@ public class SettingsServiceTests : IAsyncLifetime
         var secondService = new SettingsService(_database);
 
         Assert.Equal(5, await secondService.GetExpirationAlertDaysAsync());
+    }
+
+    [Fact]
+    public async Task SetExpirationAlertDaysAsync_PersistsTenDayOptionAfterDatabaseReopens()
+    {
+        await _service.SetExpirationAlertDaysAsync(10);
+
+        Assert.Equal(10, await _service.GetExpirationAlertDaysAsync());
+
+        await _database.CloseAsync();
+
+        var reopenedDatabase = new LocalDatabase(_path);
+
+        try
+        {
+            var reopenedService = new SettingsService(reopenedDatabase);
+
+            Assert.Equal(10,
+                await reopenedService.GetExpirationAlertDaysAsync());
+        }
+        finally
+        {
+            await reopenedDatabase.CloseAsync();
+        }
     }
 
     [Fact]
@@ -100,7 +124,7 @@ public class SettingsServiceTests : IAsyncLifetime
     {
         string theme = await _service.GetAppThemeAsync();
 
-        Assert.Equal("Light", theme);
+        Assert.Equal("System", theme);
     }
 
     [Theory]
@@ -116,26 +140,31 @@ public class SettingsServiceTests : IAsyncLifetime
     [Fact]
     public async Task SetAppThemeAsync_IgnoresInvalidTheme()
     {
+        await _service.SetAppThemeAsync("Light");
         await _service.SetAppThemeAsync("Blue");
 
         Assert.Equal("Light", await _service.GetAppThemeAsync());
     }
 
-    [Fact]
-    public async Task SetAppThemeAsync_PersistsTheme()
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    [InlineData("System")]
+    public async Task SetAppThemeAsync_PersistsTheme(string theme)
     {
         await _service.SetAppThemeAsync("Dark");
+        await _service.SetAppThemeAsync(theme);
 
         var secondService = new SettingsService(_database);
 
-        Assert.Equal("Dark", await secondService.GetAppThemeAsync());
+        Assert.Equal(theme, await secondService.GetAppThemeAsync());
     }
 
     [Theory]
-    [InlineData(1, "1 day")]
     [InlineData(3, "3 days")]
     [InlineData(5, "5 days")]
     [InlineData(7, "7 days")]
+    [InlineData(10, "10 days")]
     [InlineData(14, "14 days")]
     public void FormatExpirationAlertOption_ReturnsExpectedText(
         int days,
@@ -145,10 +174,10 @@ public class SettingsServiceTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("1 day", 1)]
     [InlineData("3 days", 3)]
     [InlineData("5 days", 5)]
     [InlineData("7 days", 7)]
+    [InlineData("10 days", 10)]
     [InlineData("14 days", 14)]
     public void ParseExpirationAlertDays_ReturnsExpectedValue(
         string option,
@@ -162,9 +191,16 @@ public class SettingsServiceTests : IAsyncLifetime
     [InlineData("")]
     [InlineData("invalid")]
     [InlineData("2 days")]
+    [InlineData("1 day")]
     public void ParseExpirationAlertDays_ReturnsDefaultForInvalidOption(
         string? option)
     {
         Assert.Equal(7, _service.ParseExpirationAlertDays(option));
+    }
+    [Fact]
+    public void FormatExpirationAlertOption_UsesDefaultForUnsupportedValue()
+    {
+        Assert.Equal("7 days",
+            _service.FormatExpirationAlertOption(1));
     }
 }

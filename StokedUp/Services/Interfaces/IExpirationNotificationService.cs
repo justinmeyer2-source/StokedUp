@@ -11,6 +11,12 @@ public interface IExpirationNotificationService
     void CancelReminder(int itemId, ExpirationNotificationType type);
     Task<bool> ShowReminderAsync(int itemId, string message, ExpirationNotificationType type);
 
+    // STOK-299: Check Android system notification settings.
+    Task<bool> AreNotificationsEnabledAsync();
+
+    // STOK-299: Open Android notification settings.
+    Task OpenNotificationSettingsAsync();
+
     Task<bool> ShowOrUpdateNotificationAsync(int unreadCount);
 
     Task CancelNotificationAsync();

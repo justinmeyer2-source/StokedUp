@@ -9,27 +9,51 @@ namespace StokedUp
     public sealed partial class App : Application
     {
         private readonly IThemeService _themeService;
+        private readonly ISettingsService _settingsService;
         private readonly StokpilePage _stokpilePage;
         private readonly IExpirationAlertService _expirationAlertService;
 
-        private readonly ISettingsService _settingsService;
-
-        public App(StokpilePage stokpilePage, IThemeService themeService,
-            IExpirationAlertService expirationAlertService, ISettingsService settingsService)
+        public App(StokpilePage stokpilePage, IThemeService themeService, ISettingsService settingsService, IExpirationAlertService expirationAlertService)
         {
             _stokpilePage = stokpilePage;
             _themeService = themeService;
-            _themeService.SetTheme(_themeService.CurrentTheme, force:true);
-            _expirationAlertService = expirationAlertService;
             _settingsService = settingsService;
+            _expirationAlertService = expirationAlertService;
+
+            _themeService.SetTheme(AppThemeMode.System, force: true);
         }
 
         protected override Window CreateWindow(IActivationState? activationState)
         {
             var window = new Window(new NavigationPage(_stokpilePage));
+
+            window.Created += OnWindowCreated;
+            window.Resumed += OnWindowResumed;
             window.Activated += OnFirstActivation;
 
             return window;
+        }
+
+        private async void OnWindowCreated(object? sender, EventArgs e)
+        {
+            try
+            {
+                await _settingsService.InitializeAsync();
+                string savedTheme = await _settingsService.GetAppThemeAsync();
+                AppThemeMode mode = savedTheme switch
+                {
+                    "Dark" => AppThemeMode.Dark,
+                    "Light" => AppThemeMode.Light,
+                    _ => AppThemeMode.System
+                };
+
+                _themeService.SetTheme(mode, force: true);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Unable to apply saved app theme: {ex.Message}");
+            }
         }
 
         private async void OnFirstActivation(object? sender, EventArgs e)
@@ -60,7 +84,20 @@ namespace StokedUp
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine(
-                    $"Unable to initialize expiration notifications: {ex.Message}");
+                    $"Unable to refresh expiration notifications: {ex.Message}");
+            }
+        }
+
+        private async void OnWindowResumed(object? sender, EventArgs e)
+        {
+            try
+            {
+                await _expirationAlertService.RefreshUnreadAlertCountAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Unable to refresh expiration notifications: {ex.Message}");
             }
         }
     }

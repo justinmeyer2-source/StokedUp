@@ -62,6 +62,40 @@ public sealed class ExpirationNotificationService
         return status == PermissionStatus.Granted && CanPostNotifications();
     }
 
+    public Task<bool> AreNotificationsEnabledAsync() => Task.FromResult(CanPostNotifications());
+
+    public Task OpenNotificationSettingsAsync()
+    {
+        return Microsoft.Maui.ApplicationModel.MainThread
+            .InvokeOnMainThreadAsync(() =>
+            {
+                Intent intent;
+
+                if (OperatingSystem.IsAndroidVersionAtLeast(26))
+                {
+                    intent = new Intent(
+                        global::Android.Provider.Settings.ActionAppNotificationSettings);
+
+                    intent.PutExtra(
+                        global::Android.Provider.Settings.ExtraAppPackage,
+                        _context.PackageName);
+                }
+                else
+                {
+                    intent = new Intent(
+                        global::Android.Provider.Settings.ActionApplicationDetailsSettings);
+
+                    intent.SetData(
+                        global::Android.Net.Uri.Parse(
+                            $"package:{_context.PackageName}"));
+                }
+
+                intent.AddFlags(ActivityFlags.NewTask);
+
+                _context.StartActivity(intent);
+            });
+    }
+
     private static string ReminderTag(ExpirationNotificationType type) =>
         type == ExpirationNotificationType.ExpirationDay ? "expiration-day" : "approaching";
 
@@ -120,20 +154,11 @@ public sealed class ExpirationNotificationService
             return false;
         }
 
-        // Check permission only on Android 13 and later.
-        if (OperatingSystem.IsAndroidVersionAtLeast(33))
-        {
-            var status =
-                await Microsoft.Maui.ApplicationModel.Permissions
-                    .CheckStatusAsync<
-                        Microsoft.Maui.ApplicationModel.Permissions.PostNotifications>();
-
-            if (status != Microsoft.Maui.ApplicationModel.PermissionStatus.Granted)
-                return false;
-        }
-
         if (!CanPostNotifications(ChannelId))
+        {
+            await CancelNotificationAsync();
             return false;
+        }
 
         var builder = new NotificationCompat.Builder(_context, ChannelId);
 

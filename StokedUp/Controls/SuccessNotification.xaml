@@ -7,9 +7,9 @@
 
     <Border
         Padding="16,12"
-        BackgroundColor="#DFF2E1"
-        Stroke="#4CAF50"
-        StrokeThickness="1"
+        BackgroundColor="{DynamicResource PageBackground}"
+        Stroke="{DynamicResource NavText}"
+        StrokeThickness="2"
         StrokeShape="RoundRectangle 12"
         HorizontalOptions="Center"
         VerticalOptions="End"
@@ -17,7 +17,7 @@
 
         <Label
             x:Name="MessageLabel"
-            TextColor="#245D26"
+            TextColor="{DynamicResource PrimaryText}"
             FontSize="14"
             FontAttributes="Bold"
             HorizontalTextAlignment="Center"

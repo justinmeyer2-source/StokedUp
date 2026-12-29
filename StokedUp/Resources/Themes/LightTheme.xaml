@@ -42,8 +42,6 @@
     <Color x:Key="InsetBackground">#f2faf4</Color>
 
     <!-- Images -->
-    <Color x:Key="UnreadIconTint">#2E7D32</Color>
-    <Color x:Key="ReadIconTint">#8E8E93</Color>
     <x:String x:Key="UnreadAlertIcon">unread_alert_button.svg</x:String>
     <x:String x:Key="ReadAlertIcon">read_alert_button.svg</x:String>
 
