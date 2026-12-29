@@ -77,6 +77,9 @@ public class StokpileItemService : IStokpileItemService
         return _database.GetStokpileItemsAsync();
     }
 
+    public Task<List<StokpileItemTable>> GetStokpileItemsExpiringThroughAsync(DateTime throughDate) =>
+        _database.GetStokpileItemsExpiringThroughAsync(throughDate);
+
     public Task DeleteStokpileItemAsync(int id)
     {
         return _database.DeleteStokpileItemAsync(id);

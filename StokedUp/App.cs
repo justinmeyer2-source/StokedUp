@@ -1,4 +1,5 @@
 
+using StokedUp.Constants;
 using StokedUp.Services;
 using StokedUp.Services.Interfaces;
 using StokedUp.Views;
@@ -28,6 +29,7 @@ namespace StokedUp
 
             window.Created += OnWindowCreated;
             window.Resumed += OnWindowResumed;
+            window.Activated += OnFirstActivation;
 
             return window;
         }
@@ -52,6 +54,29 @@ namespace StokedUp
                 System.Diagnostics.Debug.WriteLine(
                     $"Unable to apply saved app theme: {ex.Message}");
             }
+        }
+
+        private async void OnFirstActivation(object? sender, EventArgs e)
+        {
+            // The permission dialog can activate the window again.
+            if (sender is Window window)
+                window.Activated -= OnFirstActivation;
+
+            try
+            {
+                if (OperatingSystem.IsAndroidVersionAtLeast(33) &&
+                    !Preferences.Default.Get(AppSettingKeys.NotificationPermissionRequested, false) &&
+                    await _settingsService.GetSendExpirationNotificationsAsync())
+                {
+                    await _expirationAlertService.RequestNotificationPermissionAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Unable to request notification permission: {ex.Message}");
+            }
+
             try
             {
                 await _expirationAlertService.RefreshUnreadAlertCountAsync();

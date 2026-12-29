@@ -30,7 +30,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<IItemDuplicateService, ItemDuplicateService>();
         builder.Services.AddSingleton<ICategoryService, CategoryService>();
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
-        builder.Services.AddSingleton<IExpirationAlertService, ExpirationAlertService>();
+        builder.Services.AddSingleton<ExpirationAlertService>();
+        builder.Services.AddSingleton<IExpirationAlertService>(sp => sp.GetRequiredService<ExpirationAlertService>());
         builder.Services.AddSingleton<IThemeService, ThemeService>();
 #if ANDROID
         builder.Services.AddSingleton<IExpirationNotificationService, StokedUp.Platforms.Android.ExpirationNotificationService>();

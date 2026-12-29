@@ -1,8 +1,11 @@
 ﻿
 using Android.App;
 using Android.Content;
-using Android.OS;
 using AndroidX.Core.App;
+using StokedUp.Constants;
+using StokedUp.Services.Contracts;
+using Permissions = Microsoft.Maui.ApplicationModel.Permissions;
+using PermissionStatus = Microsoft.Maui.ApplicationModel.PermissionStatus;
 using StokedUp.Services.Interfaces;
 using System.Runtime.Versioning;
 
@@ -13,43 +16,53 @@ public sealed class ExpirationNotificationService
     : IExpirationNotificationService
 {
     private const string ChannelId = "stokedup_badge";
+    private const string ReminderChannelId = "stokedup_expiration_reminders";
     private const int NotificationId = 4201;
 
     private readonly Context _context =
         global::Android.App.Application.Context;
 
+    public ExpirationNotificationService()
+    {
+        // Make the channel available in Android settings before the first alert.
+        CreateNotificationChannel();
+    }
+
+    public void SetReminderScheduleEnabled(bool enabled) =>
+        ExpirationReminderJob.SetEnabled(enabled);
+
+    private bool CanPostNotifications(string channelId = ReminderChannelId)
+    {
+        if (NotificationManagerCompat.From(_context)?.AreNotificationsEnabled() != true)
+            return false;
+
+        if (!OperatingSystem.IsAndroidVersionAtLeast(26))
+            return true;
+
+        var manager = (NotificationManager?)_context.GetSystemService(Context.NotificationService);
+        var channel = manager?.GetNotificationChannel(channelId);
+        return channel != null && channel.Importance != NotificationImportance.None;
+    }
+
     public async Task<bool> RequestPermissionAsync()
     {
-        if (OperatingSystem.IsAndroidVersionAtLeast(33))
-        {
-            var status =
-                await Microsoft.Maui.ApplicationModel.Permissions
-                    .CheckStatusAsync<
-                        Microsoft.Maui.ApplicationModel.Permissions.PostNotifications>();
+        // Android versions before 13 do not require runtime permission.
+        if (!OperatingSystem.IsAndroidVersionAtLeast(33))
+            return CanPostNotifications();
 
-            if (status != Microsoft.Maui.ApplicationModel.PermissionStatus.Granted)
-            {
-                await Microsoft.Maui.ApplicationModel.Permissions
-                    .RequestAsync<
-                        Microsoft.Maui.ApplicationModel.Permissions.PostNotifications>();
-            }
+        var status = await Permissions.CheckStatusAsync<Permissions.PostNotifications>();
+        if (status != PermissionStatus.Granted)
+        {
+            status = await MainThread.InvokeOnMainThreadAsync(
+                () => Permissions.RequestAsync<Permissions.PostNotifications>());
         }
 
-        return await AreNotificationsEnabledAsync();
+        // Both startup and Settings count. Only an explicit retry should prompt after denial.
+        Preferences.Default.Set(AppSettingKeys.NotificationPermissionRequested, true);
+        return status == PermissionStatus.Granted && CanPostNotifications();
     }
 
-    // STOK-299: Check whether Android allows StokedUp
-    // to display device notifications.
-    public Task<bool> AreNotificationsEnabledAsync()
-    {
-        var notificationManager =
-            NotificationManagerCompat.From(_context);
-
-        bool enabled =
-            notificationManager?.AreNotificationsEnabled() ?? false;
-
-        return Task.FromResult(enabled);
-    }
+    public Task<bool> AreNotificationsEnabledAsync() => Task.FromResult(CanPostNotifications());
 
     public Task OpenNotificationSettingsAsync()
     {
@@ -83,28 +96,75 @@ public sealed class ExpirationNotificationService
             });
     }
 
-    public async Task ShowOrUpdateNotificationAsync(int unreadCount)
+    private static string ReminderTag(ExpirationNotificationType type) =>
+        type == ExpirationNotificationType.ExpirationDay ? "expiration-day" : "approaching";
+
+    private PendingIntent? OpenAlertsIntent()
+    {
+        var intent = new Intent(_context, typeof(MainActivity));
+        intent.SetAction(MainActivity.OpenExpirationAlerts);
+        intent.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
+        return PendingIntent.GetActivity(_context, 178, intent, PendingIntentFlags.Immutable);
+    }
+
+    public IReadOnlyDictionary<(int Id, ExpirationNotificationType Type), string> GetActiveReminders()
+    {
+        var manager = (NotificationManager?)_context.GetSystemService(Context.NotificationService);
+        var result = new Dictionary<(int, ExpirationNotificationType), string>();
+        foreach (var entry in manager?.GetActiveNotifications() ?? [])
+        {
+            foreach (var type in Enum.GetValues<ExpirationNotificationType>())
+            {
+                if (entry.Tag == ReminderTag(type))
+                    result[(entry.Id, type)] = entry.Notification?.Extras?.GetString("android.text") ?? "";
+            }
+        }
+        return result;
+    }
+
+    public void CancelReminder(int itemId, ExpirationNotificationType type) =>
+        NotificationManagerCompat.From(_context)?.Cancel(ReminderTag(type), itemId);
+
+    public Task<bool> ShowReminderAsync(int itemId, string message, ExpirationNotificationType type)
+    {
+        var manager = NotificationManagerCompat.From(_context);
+        if (manager == null || !CanPostNotifications())
+            return Task.FromResult(false);
+
+        var builder = new NotificationCompat.Builder(_context, ReminderChannelId);
+        if (!OperatingSystem.IsAndroidVersionAtLeast(26))
+            builder.SetDefaults(NotificationCompat.DefaultSound | NotificationCompat.DefaultVibrate);
+        builder.SetSmallIcon(Resource.Drawable.stokedup_notification);
+        builder.SetContentTitle("Stokpile expiration reminder");
+        builder.SetContentIntent(OpenAlertsIntent());
+        builder.SetContentText(message);
+        builder.SetStyle(new NotificationCompat.BigTextStyle().BigText(message));
+        builder.SetAutoCancel(true);
+        builder.SetOnlyAlertOnce(true);
+        builder.SetTimeoutAfter((long)(DateTime.Today.AddDays(1) - DateTime.Now).TotalMilliseconds);
+        manager.Notify(ReminderTag(type), itemId, builder.Build());
+        return Task.FromResult(true);
+    }
+
+    public async Task<bool> ShowOrUpdateNotificationAsync(int unreadCount)
     {
         if (unreadCount <= 0)
         {
             await CancelNotificationAsync();
-            return;
+            return false;
         }
 
-        // Check permission only on Android 13 and later.
-        if (!await AreNotificationsEnabledAsync())
+        if (!CanPostNotifications(ChannelId))
         {
             await CancelNotificationAsync();
-            return;
+            return false;
         }
-
-        // Android 8+ requires a notification channel.
-        CreateNotificationChannel();
 
         var builder = new NotificationCompat.Builder(_context, ChannelId);
 
         builder.SetSmallIcon(Resource.Drawable.stokedup_notification);
         builder.SetContentTitle("StokedUp Expiration Alerts");
+        builder.SetContentIntent(OpenAlertsIntent());
         builder.SetContentText(unreadCount == 1
                 ? "You have 1 unread expiration alert."
                 : $"You have {unreadCount} unread expiration alerts.");
@@ -117,7 +177,10 @@ public sealed class ExpirationNotificationService
 
         var notificationManager = NotificationManagerCompat.From(_context);
 
-        notificationManager?.Notify(NotificationId, notification);
+        if (notificationManager == null)
+            return false;
+        notificationManager.Notify(NotificationId, notification);
+        return true;
     }
 
     public Task CancelNotificationAsync()
@@ -140,6 +203,14 @@ public sealed class ExpirationNotificationService
 
         if (manager == null)
             return;
+
+        if (manager.GetNotificationChannel(ReminderChannelId) == null)
+        {
+            var reminders = new NotificationChannel(ReminderChannelId,
+                "Expiration Reminders", NotificationImportance.Default);
+            reminders.EnableVibration(true);
+            manager.CreateNotificationChannel(reminders);
+        }
 
         if (manager.GetNotificationChannel(ChannelId) != null)
             return;

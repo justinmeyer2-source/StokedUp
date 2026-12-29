@@ -31,6 +31,27 @@ public class SettingsPageViewModelTests : IAsyncLifetime
 
     public Task InitializeAsync() => Task.CompletedTask;
 
+    [Fact]
+    public void NotificationToggle_RequestsOnlyWhenEnabled_AndAllowsRetryAfterDenial()
+    {
+        _page.SendExpirationNotifications = false;
+        Assert.Equal(0, _expirationAlertService.PermissionRequestCount);
+        Assert.False(_settingsService.SendExpirationNotifications);
+
+        _expirationAlertService.SystemNotificationsEnabled = false;
+        _page.SendExpirationNotifications = true;
+        Assert.Equal(1, _expirationAlertService.PermissionRequestCount);
+        Assert.True(_page.IsNotificationPermissionBlocked);
+
+        _page.SendExpirationNotifications = false;
+        _expirationAlertService.SystemNotificationsEnabled = true;
+        _page.SendExpirationNotifications = true;
+        Assert.Equal(2, _expirationAlertService.PermissionRequestCount);
+        Assert.True(_settingsService.SendExpirationNotifications);
+        Assert.False(_page.IsNotificationPermissionBlocked);
+        Assert.Empty(_dialogs.Alerts);
+    }
+
     private sealed class FakeThemeService : IThemeService
     {
         public AppThemeMode SelectedTheme { get; private set; } = AppThemeMode.System;

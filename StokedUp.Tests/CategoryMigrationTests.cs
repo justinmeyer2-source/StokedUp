@@ -456,7 +456,7 @@ public class CategoryMigrationTests
                 "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",
                 AppSettingKeys.SendExpirationNotifications));
 
-            Assert.Equal("Light", inspector.ExecuteScalar<string>(
+            Assert.Equal(SettingsService.DefaultAppTheme, inspector.ExecuteScalar<string>(
                 "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",
                 AppSettingKeys.AppTheme));
 
