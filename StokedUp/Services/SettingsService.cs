@@ -63,9 +63,15 @@ namespace StokedUp.Services
                         ? enabled
                         : DefaultSendExpirationNotifications;
 
+                string? prefTheme = Preferences.Default.Get<string?>(AppSettingKeys.AppTheme, null);
+
                 _appTheme = themeValue is "System" or "Light" or "Dark"
                     ? themeValue
-                    : DefaultAppTheme;
+                    : prefTheme is "System" or "Light" or "Dark"
+                        ? prefTheme
+                        : DefaultAppTheme;
+
+                Preferences.Default.Set(AppSettingKeys.AppTheme, _appTheme);
 
                 await _database.SetAppSettingAsync(
                     AppSettingKeys.ExpirationAlertDays,
@@ -144,6 +150,8 @@ namespace StokedUp.Services
 
             if (_appTheme == theme)
                 return;
+
+            Preferences.Default.Set(AppSettingKeys.AppTheme, theme);
 
             await _database.SetAppSettingAsync(
                 AppSettingKeys.AppTheme,

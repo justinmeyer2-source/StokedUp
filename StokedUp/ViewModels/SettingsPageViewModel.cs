@@ -109,11 +109,9 @@ namespace StokedUp.ViewModels
 
         // STOK-299: Display the effective notification status.
         public string NotificationStatusMessage =>
-            !SendExpirationNotifications
-                ? "Device notifications are disabled."
-                : SystemNotificationsEnabled
-                    ? "Device notifications are enabled."
-                : "Notifications are blocked by Android. Enable them in your device settings.";
+            IsNotificationPermissionBlocked
+                ? "Notifications are blocked by Android. Enable them in your device settings."
+                : string.Empty;
 
         //Theme options
         public IReadOnlyList<string> ThemeOptions { get; } = ["System", "Light", "Dark"];

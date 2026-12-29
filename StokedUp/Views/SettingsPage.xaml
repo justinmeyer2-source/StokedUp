@@ -284,9 +284,10 @@
                                     Spacing="10">
 
                     <Label Text="{Binding NotificationStatusMessage}"
-                        FontSize="{OnIdiom Phone=13, Tablet=15}"
-                        TextColor="{DynamicResource PrimaryText}"
-                        LineBreakMode="WordWrap" />
+                           IsVisible="{Binding IsNotificationPermissionBlocked}"
+                           FontSize="{OnIdiom Phone=13, Tablet=15}"
+                           TextColor="{DynamicResource PrimaryText}"
+                           LineBreakMode="WordWrap" />
 
                     <Button Text="Open Notification Settings"
                             Command="{Binding OpenNotificationSettingsCommand}"
@@ -297,9 +298,9 @@
                             HorizontalOptions="Fill"
                             CornerRadius="10" />
 
-                    <Label Text="In-app expiration alerts remain available."
-                        FontSize="{OnIdiom Phone=12, Tablet=14}"
-                        TextColor="{DynamicResource PrimaryText}"
+                    <Label Text="In-app expiration alerts will remain available."
+                        FontSize="{OnIdiom Phone=13, Tablet=15}"
+                        TextColor="{DynamicResource EmptyText}"
                         LineBreakMode="WordWrap" />
 
                 </VerticalStackLayout>

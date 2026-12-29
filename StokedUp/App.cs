@@ -1,4 +1,5 @@
 
+using StokedUp.Constants;
 using StokedUp.Services;
 using StokedUp.Services.Interfaces;
 using StokedUp.Views;
@@ -19,7 +20,8 @@ namespace StokedUp
             _settingsService = settingsService;
             _expirationAlertService = expirationAlertService;
 
-            _themeService.SetTheme(AppThemeMode.System, force: true);
+            AppThemeMode initialMode = GetCachedThemeMode();
+            _themeService.SetTheme(initialMode, force: true);
         }
 
         protected override Window CreateWindow(IActivationState? activationState)
@@ -74,6 +76,20 @@ namespace StokedUp
                 System.Diagnostics.Debug.WriteLine(
                     $"Unable to refresh expiration notifications: {ex.Message}");
             }
+        }
+
+        private static AppThemeMode GetCachedThemeMode()
+        {
+            string cachedTheme = Preferences.Default.Get(
+                AppSettingKeys.AppTheme,
+                SettingsService.DefaultAppTheme);
+
+            return cachedTheme switch
+            {
+                "Dark" => AppThemeMode.Dark,
+                "Light" => AppThemeMode.Light,
+                _ => AppThemeMode.System
+            };
         }
     }
 }
