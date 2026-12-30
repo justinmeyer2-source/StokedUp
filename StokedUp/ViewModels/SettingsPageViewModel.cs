@@ -281,7 +281,7 @@ namespace StokedUp.ViewModels
                 int latestDays = ExpirationAlertDays;
 
                 await _settingsService.SetExpirationAlertDaysAsync(latestDays);
-                await _expirationAlertService.RefreshUnreadAlertCountAsync();
+                await _expirationAlertService.CheckRemindersAsync(CancellationToken.None);
             }
             catch (Exception ex)
             {
@@ -305,17 +305,14 @@ namespace StokedUp.ViewModels
 
                 if (latestEnabled)
                 {
-                    await _expirationAlertService
-                        .RequestNotificationPermissionAsync();
+                    await _expirationAlertService.RequestNotificationPermissionAsync();
                 }
 
-                await _settingsService
-                    .SetSendExpirationNotificationsAsync(latestEnabled);
+                await _settingsService.SetSendExpirationNotificationsAsync(latestEnabled);
 
                 await RefreshNotificationPermissionAsync();
 
-                await _expirationAlertService
-                    .RefreshUnreadAlertCountAsync();
+                await _expirationAlertService.CheckRemindersAsync(CancellationToken.None);
             }
             catch (Exception ex)
             {

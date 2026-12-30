@@ -40,8 +40,13 @@ public sealed class ExpirationReminderJob : JobService
     {
         if (args == null)
             return false;
+
+        if (_running != null)
+            return false;
+
         _running = new CancellationTokenSource();
         _ = RunAsync(args, _running);
+
         return true;
     }
 

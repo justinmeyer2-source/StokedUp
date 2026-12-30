@@ -21,4 +21,6 @@ public class NotificationTable
     public bool IsRead { get; set; }
 
     public int? StokpileItemId { get; set; }
+
+    public int? LastKnownAlertState { get; set; }
 }

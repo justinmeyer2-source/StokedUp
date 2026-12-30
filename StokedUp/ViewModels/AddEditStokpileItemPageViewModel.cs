@@ -308,7 +308,7 @@ public class AddEditStokpileItemPageViewModel : BaseViewModel
                     _stokpileItemEdit!, input, validation.ParsedQuantity);
             }
 
-            await _expirationAlertService.RefreshUnreadAlertCountAsync();
+            await _expirationAlertService.CheckRemindersAsync(CancellationToken.None);
 
             // Determine the appropriate success message.
             string successMessage = isAdding

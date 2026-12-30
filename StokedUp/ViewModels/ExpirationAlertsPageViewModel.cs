@@ -10,11 +10,11 @@ using Microsoft.Maui.Storage;
 
 namespace StokedUp.ViewModels
 {
-    public class ExpirationAlertsPageViewModel : MainPagesViewModel
+    public class ExpirationAlertsPageViewModel : MainPagesViewModel, IDisposable
     {
         private readonly IExpirationAlertService _expirationAlertService;
         private readonly ISettingsService _settingsService;
-
+        private bool _isDisposed;
 
         // Expiration Alert items displayed in UI
         public ObservableCollection<ExpirationAlertItemViewModel> ApproachingItems { get; } = [];
@@ -56,6 +56,7 @@ namespace StokedUp.ViewModels
         {
             _expirationAlertService = expirationAlertService;
             _settingsService = settingsService;
+            _expirationAlertService.UnreadAlertCountChanged += OnUnreadAlertCountChanged;
 
             ReadAllAlertsCommand = new Command(async () => await ReadAllAlertsAsync(),
                                     () => !IsBusy);
@@ -70,6 +71,23 @@ namespace StokedUp.ViewModels
         public void RefreshExpirationAlertSettings()
         {
             _ = LoadAlertsAsync();
+        }
+
+        // Refresh Alerts page when the service reports an unread-count change.
+        private async void OnUnreadAlertCountChanged(object? sender, int unreadCount)
+        {
+            if (_isDisposed)
+                return;
+
+            try
+            {
+                await MainThread.InvokeOnMainThreadAsync(LoadAlertsAsync);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Unable to refresh expiration alerts after notification: {ex.Message}");
+            }
         }
 
         private async Task LoadAlertsAsync()
@@ -179,6 +197,14 @@ namespace StokedUp.ViewModels
             target.Clear();
             foreach (var item in source)
                 target.Add(item);
+        }
+
+        public void Dispose()
+        {
+            if (_isDisposed)
+                return;
+            _isDisposed = true;
+            _expirationAlertService.UnreadAlertCountChanged -= OnUnreadAlertCountChanged;
         }
     }
 }

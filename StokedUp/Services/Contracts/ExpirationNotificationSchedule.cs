@@ -2,34 +2,64 @@ namespace StokedUp.Services.Contracts;
 
 public enum ExpirationNotificationType
 {
-    Approaching,
-    ExpirationDay
+    PreferredReminder,
+    DayBeforeExpiration,
+    ExpirationDay,
+    DayAfterExpiration
 }
 
-public sealed record ExpirationNotificationSchedule(DateOnly? ReminderDate, DateOnly ExpirationDate)
+public sealed record ExpirationNotificationSchedule(DateOnly? PreferredReminderDate,
+                                                    DateOnly DayBeforeExpirationDate,
+                                                    DateOnly ExpirationDate,
+                                                    DateOnly DayAfterExpirationDate)
 {
     public static ExpirationNotificationSchedule? Calculate(DateTime expiration, int daysBefore)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(daysBefore);
+
         if (expiration == default)
             return null;
 
-        var date = DateOnly.FromDateTime(expiration);
-        DateOnly? reminder = daysBefore > 0 && daysBefore <= date.DayNumber
-            ? date.AddDays(-daysBefore)
+        DateOnly expirationDate = DateOnly.FromDateTime(expiration);
+
+        DateOnly? preferredReminderDate = daysBefore > 0
+            ? expirationDate.AddDays(-daysBefore)
             : null;
-        return new(reminder, date);
+
+        return new ExpirationNotificationSchedule(
+            preferredReminderDate,
+            expirationDate.AddDays(-1),
+            expirationDate,
+            expirationDate.AddDays(1));
     }
 
-    // A late check and a newly added item both qualify throughout the window.
-    public ExpirationNotificationType? DueOn(DateOnly day)
+    // Return the scheduled date for a notification type.
+    public DateOnly? GetDate(ExpirationNotificationType type)
     {
-        if (day == ExpirationDate)
-            return ExpirationNotificationType.ExpirationDay;
+        return type switch
+        {
+            ExpirationNotificationType.PreferredReminder =>
+                PreferredReminderDate,
 
-        if (ReminderDate is not DateOnly reminder || day < reminder || day > ExpirationDate)
-            return null;
+            ExpirationNotificationType.DayBeforeExpiration =>
+                DayBeforeExpirationDate,
 
-        return ExpirationNotificationType.Approaching;
+            ExpirationNotificationType.ExpirationDay =>
+                ExpirationDate,
+
+            ExpirationNotificationType.DayAfterExpiration =>
+                DayAfterExpirationDate,
+
+            _ => null
+        };
+    }
+
+    // Determine whether an occurrence is due.
+    // A missed occurrence remains due until it has been delivered.
+    public bool IsDue(ExpirationNotificationType type, DateOnly today)
+    {
+        DateOnly? scheduledDate = GetDate(type);
+
+        return scheduledDate.HasValue && scheduledDate.Value <= today;
     }
 }

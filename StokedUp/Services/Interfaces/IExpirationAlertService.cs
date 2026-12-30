@@ -23,6 +23,8 @@ namespace StokedUp.Services.Interfaces
 
         Task<int> GetUnreadAlertCountAsync();
 
+        Task CheckRemindersAsync(CancellationToken cancellationToken);
+
         Task<bool> RequestNotificationPermissionAsync();
 
         Task<bool> AreNotificationsEnabledAsync();

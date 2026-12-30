@@ -1,7 +1,4 @@
 ﻿using StokedUp.Models;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace StokedUp.Services.Contracts
 {
@@ -9,6 +6,5 @@ namespace StokedUp.Services.Contracts
     StokpileItemTable Item,
     string NotificationKey,
     bool IsExpired,
-    bool IsRead,
-    ExpirationNotificationType? DueNotification = null);
+    bool IsRead);
 }

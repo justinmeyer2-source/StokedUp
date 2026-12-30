@@ -1,8 +1,7 @@
-﻿
-using Android.App;
+﻿using Android.App;
 using Android.Content;
 using AndroidX.Core.App;
-using StokedUp.Constants;
+using Android.OS;
 using StokedUp.Services.Contracts;
 using Permissions = Microsoft.Maui.ApplicationModel.Permissions;
 using PermissionStatus = Microsoft.Maui.ApplicationModel.PermissionStatus;
@@ -12,15 +11,12 @@ using System.Runtime.Versioning;
 namespace StokedUp.Platforms.Android;
 
 [SupportedOSPlatform("android")]
-public sealed class ExpirationNotificationService
-    : IExpirationNotificationService
+public sealed class ExpirationNotificationService : IExpirationNotificationService
 {
     private const string ChannelId = "stokedup_badge";
     private const string ReminderChannelId = "stokedup_expiration_reminders";
     private const int NotificationId = 4201;
-
-    private readonly Context _context =
-        global::Android.App.Application.Context;
+    private readonly Context _context = global::Android.App.Application.Context;
 
     public ExpirationNotificationService()
     {
@@ -65,8 +61,7 @@ public sealed class ExpirationNotificationService
 
     public Task OpenNotificationSettingsAsync()
     {
-        return Microsoft.Maui.ApplicationModel.MainThread
-            .InvokeOnMainThreadAsync(() =>
+        return Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
             {
                 Intent intent;
 
@@ -90,13 +85,29 @@ public sealed class ExpirationNotificationService
                 }
 
                 intent.AddFlags(ActivityFlags.NewTask);
-
                 _context.StartActivity(intent);
             });
     }
 
-    private static string ReminderTag(ExpirationNotificationType type) =>
-        type == ExpirationNotificationType.ExpirationDay ? "expiration-day" : "approaching";
+    private static string ReminderTag(ExpirationNotificationType type)
+    {
+        return type switch
+        {
+            ExpirationNotificationType.PreferredReminder =>
+                "preferred-reminder",
+
+            ExpirationNotificationType.DayBeforeExpiration =>
+                "day-before-expiration",
+
+            ExpirationNotificationType.ExpirationDay =>
+                "expiration-day",
+
+            ExpirationNotificationType.DayAfterExpiration =>
+                "day-after-expiration",
+
+            _ => "expiration-reminder"
+        };
+    }
 
     private PendingIntent? OpenAlertsIntent()
     {
@@ -134,7 +145,7 @@ public sealed class ExpirationNotificationService
         if (!OperatingSystem.IsAndroidVersionAtLeast(26))
             builder.SetDefaults(NotificationCompat.DefaultSound | NotificationCompat.DefaultVibrate);
         builder.SetSmallIcon(Resource.Drawable.stokedup_notification);
-        builder.SetContentTitle("Stokpile expiration reminder");
+        builder.SetContentTitle("Stokpile Expiration Reminder");
         builder.SetContentIntent(OpenAlertsIntent());
         builder.SetContentText(message);
         builder.SetStyle(new NotificationCompat.BigTextStyle().BigText(message));
@@ -169,25 +180,24 @@ public sealed class ExpirationNotificationService
                 : $"You have {unreadCount} unread expiration alerts.");
         builder.SetNumber(unreadCount);
         builder.SetOnlyAlertOnce(true);
+        builder.SetOngoing(true);
         builder.SetAutoCancel(false);
         builder.SetShowWhen(false);
 
         var notification = builder.Build();
-
         var notificationManager = NotificationManagerCompat.From(_context);
 
         if (notificationManager == null)
             return false;
+
         notificationManager.Notify(NotificationId, notification);
         return true;
     }
 
     public Task CancelNotificationAsync()
     {
-        var notificationManager = NotificationManagerCompat.From(_context);
 
-        notificationManager?.Cancel(NotificationId);
-
+        NotificationManagerCompat.From(_context)?.Cancel(NotificationId);
         return Task.CompletedTask;
     }
 
@@ -196,9 +206,7 @@ public sealed class ExpirationNotificationService
         if (!OperatingSystem.IsAndroidVersionAtLeast(26))
             return;
 
-        var manager =
-            (NotificationManager?)_context.GetSystemService(
-                Context.NotificationService);
+        var manager =(NotificationManager?)_context.GetSystemService(Context.NotificationService);
 
         if (manager == null)
             return;
@@ -206,7 +214,7 @@ public sealed class ExpirationNotificationService
         if (manager.GetNotificationChannel(ReminderChannelId) == null)
         {
             var reminders = new NotificationChannel(ReminderChannelId,
-                "Expiration Reminders", NotificationImportance.Default);
+                "Expiration Reminders", NotificationImportance.High);
             reminders.EnableVibration(true);
             manager.CreateNotificationChannel(reminders);
         }

@@ -91,7 +91,7 @@ namespace StokedUp
         {
             try
             {
-                await _expirationAlertService.RefreshUnreadAlertCountAsync();
+                await _expirationAlertService.CheckRemindersAsync(CancellationToken.None);
             }
             catch (Exception ex)
             {

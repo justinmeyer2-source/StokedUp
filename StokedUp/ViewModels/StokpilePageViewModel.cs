@@ -356,7 +356,7 @@ public class StokpilePageViewModel : MainPagesViewModel
                     await _stokpileItemService.DeleteStokpileItemAsync(item.Id);
                 }
 
-                await _expirationAlertService.RefreshUnreadAlertCountAsync();
+                await _expirationAlertService.CheckRemindersAsync(CancellationToken.None);
 
                 // STOK-227, STOK-228, STOK-235, STOK-332:
                 // Keep the complete collection synchronized.

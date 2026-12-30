@@ -152,6 +152,12 @@ namespace StokedUp.Data
 
                 connection.Execute("PRAGMA user_version = 10");
             }
+             // Just adds expiration alert state tracking
+            if (schemaVersion < 11)
+            {
+                MigrateNotifications(connection);
+                connection.Execute("PRAGMA user_version = 11");
+            }
 
             /* Insert predefined categories only when the database is first created, which allows
             them to be deleted in Manage Categories setting. */
@@ -426,10 +432,8 @@ namespace StokedUp.Data
             if (columns.Count == 0)
             {
                 CreateNotificationsTable(connection);
-                return;
             }
-
-            if (!columns.Any(column => column.Name == "NotificationKey"))
+            else if (!columns.Any(column => column.Name == "NotificationKey"))
             {
                 connection.Execute(
                     "ALTER TABLE Notifications RENAME TO Notifications_Legacy");
@@ -437,31 +441,42 @@ namespace StokedUp.Data
                 CreateNotificationsTable(connection);
 
                 connection.Execute("""
-                    INSERT INTO Notifications(
-                        Id,
-                        NotificationKey,
-                        Type,
-                        DateCreated,
-                        IsRead,
-                        StokpileItemId)
-                    SELECT
-                        Id,
-                        'legacy:' || Id,
-                        NotificationType,
-                        DateCreated,
-                        IsRead,
-                        RelatedItemId
-                    FROM Notifications_Legacy
-                    """);
+                        INSERT INTO Notifications(
+                            Id,
+                            NotificationKey,
+                            Type,
+                            DateCreated,
+                            IsRead,
+                            StokpileItemId)
+                        SELECT
+                            Id,
+                            'legacy:' || Id,
+                            NotificationType,
+                            DateCreated,
+                            IsRead,
+                            RelatedItemId
+                        FROM Notifications_Legacy
+                        """);
 
                 connection.Execute("DROP TABLE Notifications_Legacy");
             }
 
-            connection.Execute("""
-                CREATE INDEX IF NOT EXISTS IX_Notifications_StokpileItemId
-                ON Notifications(StokpileItemId)
-                """);
-        }
+                var updatedColumns = connection.GetTableInfo("Notifications");
+
+                if (!updatedColumns.Any(column =>
+                    column.Name == "LastKnownAlertState"))
+                {
+                    connection.Execute("""
+                        ALTER TABLE Notifications
+                        ADD COLUMN LastKnownAlertState INTEGER NULL
+                        """);
+                }
+
+                connection.Execute("""
+                    CREATE INDEX IF NOT EXISTS IX_Notifications_StokpileItemId
+                    ON Notifications(StokpileItemId)
+                    """);
+            }
 
         private static void CreateNotificationsTable(SQLiteConnection connection)
         {
@@ -472,7 +487,9 @@ namespace StokedUp.Data
                     Type TEXT NOT NULL,
                     DateCreated INTEGER NOT NULL,
                     IsRead INTEGER NOT NULL DEFAULT 0,
-                    StokpileItemId INTEGER)
+                    StokpileItemId INTEGER,
+                    LastKnownAlertState INTEGER NULL
+                )
                 """);
 
             connection.Execute("""
@@ -926,6 +943,79 @@ namespace StokedUp.Data
                 notification.DateCreated.Ticks,
                 notification.IsRead,
                 notification.StokpileItemId);
+        }
+
+        // Delete expiration notification records that no longer belong
+        // to an existing Stokpile item with its current expiration date.
+        public async Task DeleteInactiveExpirationNotificationsAsync(IReadOnlyCollection<string> activeNotificationKeys)
+        {
+            ArgumentNullException.ThrowIfNull(activeNotificationKeys);
+            await InitializeAsync();
+
+            var activeKeys = activeNotificationKeys
+                .Where(key => !string.IsNullOrWhiteSpace(key))
+                .ToHashSet(StringComparer.Ordinal);
+
+            var expirationNotifications = await _database!
+                .Table<NotificationTable>()
+                .Where(notification => notification.Type == "Expiration")
+                .ToListAsync();
+
+            foreach (var notification in expirationNotifications)
+            {
+                if (!activeKeys.Contains(notification.NotificationKey))
+                {
+                    await _database.DeleteAsync<NotificationTable>(notification.Id);
+                }
+            }
+        }
+
+        // Retrieve an expiration notification, including its saved alert state.
+        public async Task<NotificationTable?> GetExpirationAlertStateAsync(string notificationKey)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(notificationKey);
+
+            await InitializeAsync();
+
+            return await _database!
+                .Table<NotificationTable>()
+                .Where(notification =>
+                    notification.NotificationKey == notificationKey &&
+                    notification.Type == "Expiration")
+                .FirstOrDefaultAsync();
+        }
+
+        // Save an expiration notification and its alert state.
+        public async Task SaveExpirationAlertStateAsync(NotificationTable notification)
+        {
+            ArgumentNullException.ThrowIfNull(notification);
+            ArgumentException.ThrowIfNullOrWhiteSpace(notification.NotificationKey);
+
+            await InitializeAsync();
+
+            await _database!.ExecuteAsync("""
+                INSERT INTO Notifications (
+                    NotificationKey,
+                    Type,
+                    DateCreated,
+                    IsRead,
+                    StokpileItemId,
+                    LastKnownAlertState)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(NotificationKey)
+                DO UPDATE SET
+                    Type = excluded.Type,
+                    DateCreated = excluded.DateCreated,
+                    IsRead = excluded.IsRead,
+                    StokpileItemId = excluded.StokpileItemId,
+                    LastKnownAlertState = excluded.LastKnownAlertState
+                """,
+                notification.NotificationKey,
+                notification.Type,
+                notification.DateCreated.Ticks,
+                notification.IsRead,
+                notification.StokpileItemId,
+                notification.LastKnownAlertState);
         }
 
         public async Task<string?> GetAppSettingAsync(string key)

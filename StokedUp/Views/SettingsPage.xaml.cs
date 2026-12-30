@@ -1,5 +1,8 @@
 using StokedUp.Models;
 using StokedUp.ViewModels;
+using StokedUp.Services.Contracts;
+using StokedUp.Services.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.ApplicationModel.DataTransfer;
 namespace StokedUp.Views;
 

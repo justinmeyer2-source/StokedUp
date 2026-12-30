@@ -24,6 +24,10 @@ public interface ILocalDatabase
 
     Task<List<string>> GetReadNotificationKeysAsync();
     Task SetNotificationReadStatusAsync(NotificationTable notification);
+    Task DeleteInactiveExpirationNotificationsAsync(IReadOnlyCollection<string> activeNotificationKeys);
+
+    Task<NotificationTable?> GetExpirationAlertStateAsync(string notificationKey);
+    Task SaveExpirationAlertStateAsync(NotificationTable notification);
 
     Task<string?> GetAppSettingAsync(string key);
     Task SetAppSettingAsync(string key, string value);

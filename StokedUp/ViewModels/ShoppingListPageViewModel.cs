@@ -252,7 +252,7 @@ public class ShoppingListPageViewModel : MainPagesViewModel
 
             IfShoppingListChanged();
 
-            await _expirationAlertService.RefreshUnreadAlertCountAsync();
+            await _expirationAlertService.CheckRemindersAsync(CancellationToken.None);
 
             // Display a temporary success notification.
             await _dialogs.ShowSuccessAsync(
