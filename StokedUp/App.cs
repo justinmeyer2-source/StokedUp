@@ -19,9 +19,7 @@ namespace StokedUp
             _themeService = themeService;
             _settingsService = settingsService;
             _expirationAlertService = expirationAlertService;
-
-            AppThemeMode initialMode = GetCachedThemeMode();
-            _themeService.SetTheme(initialMode, force: true);
+            _themeService.SetTheme(AppThemeMode.System, force: true);
         }
 
         protected override Window CreateWindow(IActivationState? activationState)
@@ -65,11 +63,14 @@ namespace StokedUp
 
             try
             {
-                if (OperatingSystem.IsAndroidVersionAtLeast(33) &&
-                    !Preferences.Default.Get(AppSettingKeys.NotificationPermissionRequested, false) &&
+                bool permissionRequested =
+                    await _settingsService.GetNotificationPermissionRequestedAsync();
+
+                if (OperatingSystem.IsAndroidVersionAtLeast(33) && !permissionRequested &&
                     await _settingsService.GetSendExpirationNotificationsAsync())
                 {
                     await _expirationAlertService.RequestNotificationPermissionAsync();
+                    await _settingsService.SetNotificationPermissionRequestedAsync(true);
                 }
             }
             catch (Exception ex)
@@ -100,20 +101,6 @@ namespace StokedUp
                 System.Diagnostics.Debug.WriteLine(
                     $"Unable to refresh expiration notifications: {ex.Message}");
             }
-        }
-
-        private static AppThemeMode GetCachedThemeMode()
-        {
-            string cachedTheme = Preferences.Default.Get(
-                AppSettingKeys.AppTheme,
-                SettingsService.DefaultAppTheme);
-
-            return cachedTheme switch
-            {
-                "Dark" => AppThemeMode.Dark,
-                "Light" => AppThemeMode.Light,
-                _ => AppThemeMode.System
-            };
         }
     }
 }

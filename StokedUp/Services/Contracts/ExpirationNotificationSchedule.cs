@@ -21,15 +21,15 @@ public sealed record ExpirationNotificationSchedule(DateOnly? ReminderDate, Date
         return new(reminder, date);
     }
 
-    // A late check and a newly added item both qualify throughout the window.
+    // Notifications are due only on their exact scheduled trigger dates.
     public ExpirationNotificationType? DueOn(DateOnly day)
     {
-        if (day == ExpirationDate)
+        if (ReminderDate is DateOnly reminder && day == reminder)
+            return ExpirationNotificationType.Approaching;
+
+        if (day == ExpirationDate.AddDays(-1) || day == ExpirationDate || day == ExpirationDate.AddDays(2))
             return ExpirationNotificationType.ExpirationDay;
 
-        if (ReminderDate is not DateOnly reminder || day < reminder || day > ExpirationDate)
-            return null;
-
-        return ExpirationNotificationType.Approaching;
+        return null;
     }
 }

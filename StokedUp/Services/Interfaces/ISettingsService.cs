@@ -7,14 +7,17 @@ public interface ISettingsService
 
     Task InitializeAsync();
 
-    Task<int> GetExpirationAlertDaysAsync();
-    Task SetExpirationAlertDaysAsync(int days);
+    Task<int> GetExpirationAlertDaysBeforeAsync();
+    Task SetExpirationAlertDaysBeforeAsync(int days);
 
     string FormatExpirationAlertOption(int days);
-    int ParseExpirationAlertDays(string? option);
+    int ParseExpirationAlertDaysBefore(string? option);
 
     Task<bool> GetSendExpirationNotificationsAsync();
     Task SetSendExpirationNotificationsAsync(bool enabled);
+
+    Task<bool> GetNotificationPermissionRequestedAsync();
+    Task SetNotificationPermissionRequestedAsync(bool requested);
 
     Task<string> GetAppThemeAsync();
     Task SetAppThemeAsync(string theme);

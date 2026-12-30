@@ -143,24 +143,24 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     {
         int originalRefreshCalls = _expirationAlertService.RefreshCalls;
 
-        _page.ExpirationAlertDays = 5;
+        _page.ExpirationAlertDaysBefore = 5;
 
-        Assert.Equal(5, _settingsService.ExpirationAlertDays);
+        Assert.Equal(5, _settingsService.ExpirationAlertDaysBefore);
 
         Assert.Equal(
             originalRefreshCalls + 1, _expirationAlertService.RefreshCalls);
     }
 
     [Theory]
-    [InlineData(true, true, false, "Device notifications are enabled.")]
+    [InlineData(true, true, false, "")]
     [InlineData(true, false, true, "Notifications are blocked by Android. Enable them in your device settings.")]
-    [InlineData(false, true, false, "Device notifications are disabled.")]
-    [InlineData(false, false, false, "Device notifications are disabled.")]
+    [InlineData(false, true, false, "")]
+    [InlineData(false, false, false, "")]
     public async Task InitializeSettingsAsync_DisplaysCorrectNotificationStatus(
-        bool appEnabled,
-        bool systemEnabled,
-        bool expectedBlocked,
-        string expectedMessage)
+                        bool appEnabled,
+                        bool systemEnabled,
+                        bool expectedBlocked,
+                        string expectedMessage)
     {
         await _settingsService
             .SetSendExpirationNotificationsAsync(appEnabled);
@@ -192,9 +192,7 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         Assert.True(_page.SystemNotificationsEnabled);
         Assert.False(_page.IsNotificationPermissionBlocked);
 
-        Assert.Equal(
-            "Device notifications are enabled.",
-            _page.NotificationStatusMessage);
+        Assert.Equal(string.Empty, _page.NotificationStatusMessage);
 
         Assert.True(_settingsService.SendExpirationNotifications);
 
@@ -628,34 +626,34 @@ public class SettingsPageViewModelTests : IAsyncLifetime
                 .Select(FormatExpirationAlertOption)
                 .ToList();
 
-        public int ExpirationAlertDays { get; private set; } = 5;
+        public int ExpirationAlertDaysBefore { get; private set; } = 5;
         public bool SendExpirationNotifications { get; private set; } = true;
         public string AppTheme { get; private set; } = "Light";
 
         public Task InitializeAsync() => Task.CompletedTask;
 
-        public Task<int> GetExpirationAlertDaysAsync() =>
-            Task.FromResult(ExpirationAlertDays);
+        public Task<int> GetExpirationAlertDaysBeforeAsync() =>
+            Task.FromResult(ExpirationAlertDaysBefore);
 
-        public Task SetExpirationAlertDaysAsync(int days)
+        public Task SetExpirationAlertDaysBeforeAsync(int days)
         {
-            ExpirationAlertDays = days;
+            ExpirationAlertDaysBefore = days;
             return Task.CompletedTask;
         }
 
         public string FormatExpirationAlertOption(int days) =>
             $"{days} days";
 
-        public int ParseExpirationAlertDays(string? option)
+        public int ParseExpirationAlertDaysBefore(string? option)
         {
             if (string.IsNullOrWhiteSpace(option))
-                return ExpirationAlertDays;
+                return ExpirationAlertDaysBefore;
 
             var digits = new string(option.Where(char.IsDigit).ToArray());
 
             return int.TryParse(digits, out int days)
                 ? days
-                : ExpirationAlertDays;
+                : ExpirationAlertDaysBefore;
         }
 
         public Task<bool> GetSendExpirationNotificationsAsync() =>
@@ -664,6 +662,16 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         public Task SetSendExpirationNotificationsAsync(bool enabled)
         {
             SendExpirationNotifications = enabled;
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> GetNotificationPermissionRequestedAsync()
+        {
+            return Task.FromResult(false);
+        }
+
+        public Task SetNotificationPermissionRequestedAsync(bool requested)
+        {
             return Task.CompletedTask;
         }
 
@@ -717,7 +725,7 @@ public class SettingsPageViewModelTests : IAsyncLifetime
             return Task.CompletedTask;
         }
 
-        public Task<int> GetExpirationAlertDaysAsync()
+        public Task<int> GetExpirationAlertDaysBeforeAsync()
         {
             return Task.FromResult(5);
         }
@@ -752,6 +760,11 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         public Task OpenNotificationSettingsAsync()
         {
             OpenSettingsCallCount++;
+            return Task.CompletedTask;
+        }
+
+        public Task CheckRemindersAsync(CancellationToken cancellationToken)
+        {
             return Task.CompletedTask;
         }
 

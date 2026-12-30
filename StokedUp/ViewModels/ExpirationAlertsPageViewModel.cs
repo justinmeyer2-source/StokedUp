@@ -76,7 +76,7 @@ namespace StokedUp.ViewModels
         {
             await ExecuteBusyAsync(async () =>
             {
-                int daysBefore = await _settingsService.GetExpirationAlertDaysAsync();
+                int daysBefore = await _settingsService.GetExpirationAlertDaysBeforeAsync();
 
                 ApproachingSectionTitle = daysBefore == 1
                     ? "Expires Within 1 Day"

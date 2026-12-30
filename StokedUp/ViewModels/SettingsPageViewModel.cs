@@ -27,13 +27,13 @@ namespace StokedUp.ViewModels
         //Settings XAML binding
         public IReadOnlyList<string> ExpirationAlertOptions => _settingsService.ExpirationAlertOptions;
 
-        private int _expirationAlertDays = SettingsService.DefaultExpirationAlertDays;
-        public int ExpirationAlertDays
+        private int _expirationAlertDaysBefore = SettingsService.DefaultExpirationAlertDaysBefore;
+        public int ExpirationAlertDaysBefore
         {
-            get => _expirationAlertDays;
+            get => _expirationAlertDaysBefore;
             set
             {
-                if (!SetProperty(ref _expirationAlertDays, value))
+                if (!SetProperty(ref _expirationAlertDaysBefore, value))
                     return;
 
                 string expectedOption =
@@ -45,7 +45,7 @@ namespace StokedUp.ViewModels
                     OnPropertyChanged(nameof(SelectedExpirationAlertOption));
                 }
 
-                _ = SaveExpirationAlertDaysAsync();
+                _ = SaveExpirationAlertDaysBeforeAsync();
             }
         }
 
@@ -60,8 +60,8 @@ namespace StokedUp.ViewModels
 
                 if (SetProperty(ref _selectedExpirationAlertOption, value))
                 {
-                    ExpirationAlertDays =
-                        _settingsService.ParseExpirationAlertDays(value);
+                    ExpirationAlertDaysBefore =
+                        _settingsService.ParseExpirationAlertDaysBefore(value);
                 }
             }
         }
@@ -165,8 +165,8 @@ namespace StokedUp.ViewModels
             _themeService = themeService;
 
             //Ensure defaults are written/readable immediately on first launch
-            _expirationAlertDays = SettingsService.DefaultExpirationAlertDays;
-            _selectedExpirationAlertOption = _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
+            _expirationAlertDaysBefore = SettingsService.DefaultExpirationAlertDaysBefore;
+            _selectedExpirationAlertOption = _settingsService.FormatExpirationAlertOption(_expirationAlertDaysBefore);
             _selectedThemeOption = _themeService.SelectedTheme.ToString();
 
 
@@ -214,11 +214,11 @@ namespace StokedUp.ViewModels
         {
             await _settingsService.InitializeAsync();
 
-            _expirationAlertDays =
-                await _settingsService.GetExpirationAlertDaysAsync();
+            _expirationAlertDaysBefore =
+                await _settingsService.GetExpirationAlertDaysBeforeAsync();
 
             _selectedExpirationAlertOption =
-                _settingsService.FormatExpirationAlertOption(_expirationAlertDays);
+                _settingsService.FormatExpirationAlertOption(_expirationAlertDaysBefore);
 
             _sendExpirationNotifications =
                 await _settingsService.GetSendExpirationNotificationsAsync();
@@ -228,7 +228,7 @@ namespace StokedUp.ViewModels
             AppThemeMode appTheme = ParseThemeMode(_selectedThemeOption);
             _themeService.SetTheme(appTheme, force: true);
 
-            OnPropertyChanged(nameof(ExpirationAlertDays));
+            OnPropertyChanged(nameof(ExpirationAlertDaysBefore));
             OnPropertyChanged(nameof(SelectedExpirationAlertOption));
             OnPropertyChanged(nameof(SendExpirationNotifications));
             OnPropertyChanged(nameof(SelectedThemeOption));
@@ -274,15 +274,15 @@ namespace StokedUp.ViewModels
             }
         }
 
-        private async Task SaveExpirationAlertDaysAsync()
+        private async Task SaveExpirationAlertDaysBeforeAsync()
         {
             await _settingsSaveLock.WaitAsync();
 
             try
             {
-                int latestDays = ExpirationAlertDays;
+                int latestDays = ExpirationAlertDaysBefore;
 
-                await _settingsService.SetExpirationAlertDaysAsync(latestDays);
+                await _settingsService.SetExpirationAlertDaysBeforeAsync(latestDays);
                 await _expirationAlertService.RefreshUnreadAlertCountAsync();
             }
             catch (Exception ex)

@@ -1,7 +1,7 @@
 using Android.App;
 using Android.App.Job;
 using Android.Content;
-using StokedUp.Services;
+using StokedUp.Services.Interfaces;
 
 namespace StokedUp.Platforms.Android;
 
@@ -50,7 +50,8 @@ public sealed class ExpirationReminderJob : JobService
         try
         {
             await Task.Yield();
-            var service = IPlatformApplication.Current!.Services.GetRequiredService<ExpirationAlertService>();
+            var service =IPlatformApplication.Current!.Services
+                    .GetRequiredService<IExpirationAlertService>();
             await service.CheckRemindersAsync(run.Token);
         }
         catch (OperationCanceledException) when (run.IsCancellationRequested) { }

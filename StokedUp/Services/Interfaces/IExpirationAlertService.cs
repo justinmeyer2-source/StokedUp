@@ -28,5 +28,7 @@ namespace StokedUp.Services.Interfaces
         Task<bool> AreNotificationsEnabledAsync();
 
         Task OpenNotificationSettingsAsync();
+
+        Task CheckRemindersAsync(CancellationToken cancellationToken);
     }
 }

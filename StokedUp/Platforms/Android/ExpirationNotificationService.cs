@@ -22,8 +22,13 @@ public sealed class ExpirationNotificationService
     private readonly Context _context =
         global::Android.App.Application.Context;
 
-    public ExpirationNotificationService()
+    private readonly ISettingsService _settingsService;
+
+
+    public ExpirationNotificationService(ISettingsService settingsService)
     {
+        _settingsService = settingsService;
+
         // Make the channel available in Android settings before the first alert.
         CreateNotificationChannel();
     }
@@ -57,8 +62,8 @@ public sealed class ExpirationNotificationService
                 () => Permissions.RequestAsync<Permissions.PostNotifications>());
         }
 
-        // Both startup and Settings count. Only an explicit retry should prompt after denial.
-        Preferences.Default.Set(AppSettingKeys.NotificationPermissionRequested, true);
+        // Save permission request to SQLite
+        await _settingsService.SetNotificationPermissionRequestedAsync(true);
         return status == PermissionStatus.Granted && CanPostNotifications();
     }
 

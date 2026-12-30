@@ -324,8 +324,8 @@ public class CategoryMigrationTests
             var settingsService = new SettingsService(database);
             await settingsService.InitializeAsync();
 
-            Assert.Equal(SettingsService.DefaultExpirationAlertDays,
-                await settingsService.GetExpirationAlertDaysAsync());
+            Assert.Equal(SettingsService.DefaultExpirationAlertDaysBefore,
+                await settingsService.GetExpirationAlertDaysBeforeAsync());
 
             Assert.Equal(SettingsService.DefaultSendExpirationNotifications,
                 await settingsService.GetSendExpirationNotificationsAsync());
@@ -450,7 +450,7 @@ public class CategoryMigrationTests
 
             Assert.Equal("7", inspector.ExecuteScalar<string>(
                 "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",
-                AppSettingKeys.ExpirationAlertDays));
+                AppSettingKeys.ExpirationAlertDaysBefore));
 
             Assert.Equal("true", inspector.ExecuteScalar<string>(
                 "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",

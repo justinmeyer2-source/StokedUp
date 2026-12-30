@@ -29,52 +29,52 @@ public class SettingsServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetExpirationAlertDaysAsync_ReturnsDefaultValue()
+    public async Task GetExpirationAlertDaysBeforeAsync_ReturnsDefaultValue()
     {
-        int days = await _service.GetExpirationAlertDaysAsync();
+        int days = await _service.GetExpirationAlertDaysBeforeAsync();
 
         Assert.Equal(7, days);
     }
 
     [Fact]
-    public void ExpirationAlertDayValues_ContainsExpectedOptions()
+    public void ExpirationAlertDayBeforeValues_ContainsExpectedOptions()
     {
         Assert.Equal([3, 5, 7, 10, 14],
             _service.ExpirationAlertDayValues);
     }
 
     [Fact]
-    public async Task SetExpirationAlertDaysAsync_SavesValidValue()
+    public async Task SetExpirationAlertDaysBeforeAsync_SavesValidValue()
     {
-        await _service.SetExpirationAlertDaysAsync(14);
+        await _service.SetExpirationAlertDaysBeforeAsync(14);
 
-        Assert.Equal(14, await _service.GetExpirationAlertDaysAsync());
+        Assert.Equal(14, await _service.GetExpirationAlertDaysBeforeAsync());
     }
 
     [Fact]
-    public async Task SetExpirationAlertDaysAsync_UsesDefaultForInvalidValue()
+    public async Task SetExpirationAlertDaysBeforeAsync_UsesDefaultForInvalidValue()
     {
-        await _service.SetExpirationAlertDaysAsync(2);
+        await _service.SetExpirationAlertDaysBeforeAsync(2);
 
-        Assert.Equal(7, await _service.GetExpirationAlertDaysAsync());
+        Assert.Equal(7, await _service.GetExpirationAlertDaysBeforeAsync());
     }
 
     [Fact]
-    public async Task SetExpirationAlertDaysAsync_PersistsValue()
+    public async Task SetExpirationAlertDaysBeforeAsync_PersistsValue()
     {
-        await _service.SetExpirationAlertDaysAsync(5);
+        await _service.SetExpirationAlertDaysBeforeAsync(5);
 
         var secondService = new SettingsService(_database);
 
-        Assert.Equal(5, await secondService.GetExpirationAlertDaysAsync());
+        Assert.Equal(5, await secondService.GetExpirationAlertDaysBeforeAsync());
     }
 
     [Fact]
-    public async Task SetExpirationAlertDaysAsync_PersistsTenDayOptionAfterDatabaseReopens()
+    public async Task SetExpirationAlertDaysBeforeAsync_PersistsTenDayOptionAfterDatabaseReopens()
     {
-        await _service.SetExpirationAlertDaysAsync(10);
+        await _service.SetExpirationAlertDaysBeforeAsync(10);
 
-        Assert.Equal(10, await _service.GetExpirationAlertDaysAsync());
+        Assert.Equal(10, await _service.GetExpirationAlertDaysBeforeAsync());
 
         await _database.CloseAsync();
 
@@ -85,7 +85,7 @@ public class SettingsServiceTests : IAsyncLifetime
             var reopenedService = new SettingsService(reopenedDatabase);
 
             Assert.Equal(10,
-                await reopenedService.GetExpirationAlertDaysAsync());
+                await reopenedService.GetExpirationAlertDaysBeforeAsync());
         }
         finally
         {
@@ -179,11 +179,11 @@ public class SettingsServiceTests : IAsyncLifetime
     [InlineData("7 days", 7)]
     [InlineData("10 days", 10)]
     [InlineData("14 days", 14)]
-    public void ParseExpirationAlertDays_ReturnsExpectedValue(
+    public void ParseExpirationAlertDaysBefore_ReturnsExpectedValue(
         string option,
         int expected)
     {
-        Assert.Equal(expected, _service.ParseExpirationAlertDays(option));
+        Assert.Equal(expected, _service.ParseExpirationAlertDaysBefore(option));
     }
 
     [Theory]
@@ -192,10 +192,10 @@ public class SettingsServiceTests : IAsyncLifetime
     [InlineData("invalid")]
     [InlineData("2 days")]
     [InlineData("1 day")]
-    public void ParseExpirationAlertDays_ReturnsDefaultForInvalidOption(
+    public void ParseExpirationAlertDaysBefore_ReturnsDefaultForInvalidOption(
         string? option)
     {
-        Assert.Equal(7, _service.ParseExpirationAlertDays(option));
+        Assert.Equal(7, _service.ParseExpirationAlertDaysBefore(option));
     }
     [Fact]
     public void FormatExpirationAlertOption_UsesDefaultForUnsupportedValue()

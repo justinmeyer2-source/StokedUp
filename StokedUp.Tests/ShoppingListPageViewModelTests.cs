@@ -11,9 +11,9 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.db3");
     private readonly LocalDatabase _database;
-    private readonly IShoppingListItemService _shoppingListItemService;
-    private readonly IStokpileItemService _stokpileItemService;
-    private readonly IItemTransferService _itemTransferService;
+    private readonly ShoppingListItemService _shoppingListItemService;
+    private readonly StokpileItemService _stokpileItemService;
+    private readonly ItemTransferService _itemTransferService;
     private readonly FakeExpirationAlertService _expirationAlertService = new();
     private readonly Dialogs _dialogs = new();
     private readonly ShoppingListPageViewModel _page;
@@ -253,6 +253,11 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
 
         public Task OpenNotificationSettingsAsync()
 
+        {
+            return Task.CompletedTask;
+        }
+
+        public Task CheckRemindersAsync(CancellationToken cancellationToken)
         {
             return Task.CompletedTask;
         }
