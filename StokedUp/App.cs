@@ -19,9 +19,7 @@ namespace StokedUp
             _themeService = themeService;
             _settingsService = settingsService;
             _expirationAlertService = expirationAlertService;
-
-            AppThemeMode initialMode = GetCachedThemeMode();
-            _themeService.SetTheme(initialMode, force: true);
+            _themeService.SetTheme(AppThemeMode.System, force: true);
         }
 
         protected override Window CreateWindow(IActivationState? activationState)
@@ -65,8 +63,8 @@ namespace StokedUp
 
             try
             {
-                if (OperatingSystem.IsAndroidVersionAtLeast(33) &&
-                    !Preferences.Default.Get(AppSettingKeys.NotificationPermissionRequested, false) &&
+                bool permissionAlreadyRequested = await _settingsService.GetNotificationPermissionRequestedAsync();
+                if (OperatingSystem.IsAndroidVersionAtLeast(33) && !permissionAlreadyRequested &&
                     await _settingsService.GetSendExpirationNotificationsAsync())
                 {
                     await _expirationAlertService.RequestNotificationPermissionAsync();

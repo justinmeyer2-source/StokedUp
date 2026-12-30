@@ -1,4 +1,3 @@
-using Microsoft.Maui.Storage;
 using StokedUp.Data;
 using StokedUp.Constants;
 using StokedUp.Services.Interfaces;
@@ -18,6 +17,7 @@ namespace StokedUp.Services
         private bool _isInitialized;
         private int _expirationAlertDays = DefaultExpirationAlertDays;
         private bool _sendExpirationNotifications = DefaultSendExpirationNotifications;
+        private bool _notificationPermissionRequested;
         private string _appTheme = DefaultAppTheme;
 
         // STOK-297: Available expiration notification and alert preferences.
@@ -52,6 +52,9 @@ namespace StokedUp.Services
                 string? notificationsValue =
                     await _database.GetAppSettingAsync(AppSettingKeys.SendExpirationNotifications);
 
+                string? permissionRequestedValue =
+                    await _database.GetAppSettingAsync(AppSettingKeys.NotificationPermissionRequested);
+
                 string? themeValue =
                     await _database.GetAppSettingAsync(AppSettingKeys.AppTheme);
 
@@ -64,15 +67,14 @@ namespace StokedUp.Services
                         ? enabled
                         : DefaultSendExpirationNotifications;
 
-                string? prefTheme = Preferences.Default.Get<string?>(AppSettingKeys.AppTheme, null);
+                _notificationPermissionRequested =
+                   bool.TryParse(permissionRequestedValue, out bool permissionRequested)
+                           && permissionRequested;
 
                 _appTheme = themeValue is "System" or "Light" or "Dark"
                     ? themeValue
-                    : prefTheme is "System" or "Light" or "Dark"
-                        ? prefTheme
-                        : DefaultAppTheme;
+                    : DefaultAppTheme;
 
-                Preferences.Default.Set(AppSettingKeys.AppTheme, _appTheme);
 
                 await _database.SetAppSettingAsync(
                     AppSettingKeys.ExpirationAlertDays,
@@ -81,6 +83,10 @@ namespace StokedUp.Services
                 await _database.SetAppSettingAsync(
                     AppSettingKeys.SendExpirationNotifications,
                     _sendExpirationNotifications.ToString().ToLowerInvariant());
+
+                await _database.SetAppSettingAsync(
+                    AppSettingKeys.NotificationPermissionRequested,
+                    _notificationPermissionRequested.ToString().ToLowerInvariant());
 
                 await _database.SetAppSettingAsync(
                     AppSettingKeys.AppTheme,
@@ -136,6 +142,26 @@ namespace StokedUp.Services
             _sendExpirationNotifications = enabled;
         }
 
+        public async Task<bool> GetNotificationPermissionRequestedAsync()
+        {
+            await InitializeAsync();
+            return _notificationPermissionRequested;
+        }
+
+        public async Task SetNotificationPermissionRequestedAsync(bool requested)
+        {
+            await InitializeAsync();
+
+            if (_notificationPermissionRequested == requested)
+                return;
+
+            await _database.SetAppSettingAsync(
+                AppSettingKeys.NotificationPermissionRequested,
+                requested.ToString().ToLowerInvariant());
+
+            _notificationPermissionRequested = requested;
+        }
+
         public async Task<string> GetAppThemeAsync()
         {
             await InitializeAsync();
@@ -152,11 +178,9 @@ namespace StokedUp.Services
             if (_appTheme == theme)
                 return;
 
-            Preferences.Default.Set(AppSettingKeys.AppTheme, theme);
-
             await _database.SetAppSettingAsync(
-                AppSettingKeys.AppTheme,
-                theme);
+               AppSettingKeys.AppTheme,
+               theme);
 
             _appTheme = theme;
         }
@@ -173,12 +197,15 @@ namespace StokedUp.Services
             if (string.IsNullOrWhiteSpace(option))
                 return DefaultExpirationAlertDays;
 
-            string numberPart = new(
-                option.TakeWhile(char.IsDigit).ToArray());
-
-            return int.TryParse(numberPart, out int parsed)
-                ? SanitizeDays(parsed)
-                : DefaultExpirationAlertDays;
+            foreach (int days in ExpirationAlertDayValues)
+            {
+                if (string.Equals(option.Trim(), FormatExpirationAlertOption(days),
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return days;
+                }
+            }
+            return DefaultExpirationAlertDays;
         }
 
         private int SanitizeDays(int days) =>

@@ -57,8 +57,7 @@ public sealed class ExpirationNotificationService
                 () => Permissions.RequestAsync<Permissions.PostNotifications>());
         }
 
-        // Both startup and Settings count. Only an explicit retry should prompt after denial.
-        Preferences.Default.Set(AppSettingKeys.NotificationPermissionRequested, true);
+        // ExpirationAlertService records the request state in SQLite.
         return status == PermissionStatus.Granted && CanPostNotifications();
     }
 

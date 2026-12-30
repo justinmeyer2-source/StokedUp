@@ -924,6 +924,16 @@ public class ExpirationAlertServiceTests : IAsyncLifetime
             return Task.CompletedTask;
         }
 
+        public Task<bool> GetNotificationPermissionRequestedAsync()
+        {
+            return Task.FromResult(false);
+        }
+
+        public Task SetNotificationPermissionRequestedAsync(bool requested)
+        {
+            return Task.CompletedTask;
+        }
+
         public Task<string> GetAppThemeAsync() =>
             Task.FromResult("Light");
 

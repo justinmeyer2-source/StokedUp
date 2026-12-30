@@ -16,6 +16,9 @@ public interface ISettingsService
     Task<bool> GetSendExpirationNotificationsAsync();
     Task SetSendExpirationNotificationsAsync(bool enabled);
 
+    Task<bool> GetNotificationPermissionRequestedAsync();
+    Task SetNotificationPermissionRequestedAsync(bool requested);
+
     Task<string> GetAppThemeAsync();
     Task SetAppThemeAsync(string theme);
 }
