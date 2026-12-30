@@ -99,19 +99,5 @@ namespace StokedUp
                     $"Unable to refresh expiration notifications: {ex.Message}");
             }
         }
-
-        private static AppThemeMode GetCachedThemeMode()
-        {
-            string cachedTheme = Preferences.Default.Get(
-                AppSettingKeys.AppTheme,
-                SettingsService.DefaultAppTheme);
-
-            return cachedTheme switch
-            {
-                "Dark" => AppThemeMode.Dark,
-                "Light" => AppThemeMode.Light,
-                _ => AppThemeMode.System
-            };
-        }
     }
 }
