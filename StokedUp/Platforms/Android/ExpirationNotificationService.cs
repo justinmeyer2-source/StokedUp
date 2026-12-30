@@ -62,7 +62,12 @@ public sealed class ExpirationNotificationService
         return status == PermissionStatus.Granted && CanPostNotifications();
     }
 
-    public Task<bool> AreNotificationsEnabledAsync() => Task.FromResult(CanPostNotifications());
+    public Task<bool> AreNotificationsEnabledAsync()
+    {
+        return Task.FromResult(
+            CanPostNotifications(ReminderChannelId) &&
+            CanPostNotifications(ChannelId));
+    }
 
     public Task OpenNotificationSettingsAsync()
     {
@@ -128,20 +133,22 @@ public sealed class ExpirationNotificationService
     public Task<bool> ShowReminderAsync(int itemId, string message, ExpirationNotificationType type)
     {
         var manager = NotificationManagerCompat.From(_context);
-        if (manager == null || !CanPostNotifications())
+        if (manager == null || !CanPostNotifications(ReminderChannelId))
             return Task.FromResult(false);
 
         var builder = new NotificationCompat.Builder(_context, ReminderChannelId);
+
         if (!OperatingSystem.IsAndroidVersionAtLeast(26))
             builder.SetDefaults(NotificationCompat.DefaultSound | NotificationCompat.DefaultVibrate);
+
         builder.SetSmallIcon(Resource.Drawable.stokedup_notification);
-        builder.SetContentTitle("Stokpile expiration reminder");
+        builder.SetContentTitle("Stokpile Expiration Reminder");
         builder.SetContentIntent(OpenAlertsIntent());
         builder.SetContentText(message);
         builder.SetStyle(new NotificationCompat.BigTextStyle().BigText(message));
         builder.SetAutoCancel(true);
+        builder.SetOngoing(false);
         builder.SetOnlyAlertOnce(true);
-        builder.SetTimeoutAfter((long)(DateTime.Today.AddDays(1) - DateTime.Now).TotalMilliseconds);
         manager.Notify(ReminderTag(type), itemId, builder.Build());
         return Task.FromResult(true);
     }
@@ -171,6 +178,7 @@ public sealed class ExpirationNotificationService
         builder.SetNumber(unreadCount);
         builder.SetOnlyAlertOnce(true);
         builder.SetAutoCancel(false);
+        builder.SetOngoing(true);
         builder.SetShowWhen(false);
 
         var notification = builder.Build();
@@ -207,7 +215,7 @@ public sealed class ExpirationNotificationService
         if (manager.GetNotificationChannel(ReminderChannelId) == null)
         {
             var reminders = new NotificationChannel(ReminderChannelId,
-                "Expiration Reminders", NotificationImportance.Default);
+                "Expiration Reminders", NotificationImportance.High);
             reminders.EnableVibration(true);
             manager.CreateNotificationChannel(reminders);
         }

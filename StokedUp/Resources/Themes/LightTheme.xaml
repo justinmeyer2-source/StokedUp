@@ -19,7 +19,6 @@
     <Color x:Key="SecondaryText">#4A4A4A</Color>
     <Color x:Key="AccentText">#2E7D32</Color>
     <Color x:Key="EmptyText">#6E6E6E</Color>
-    <Color x:Key="NavText">#2E352F</Color>
     <Color x:Key="BadgeText">#FFFFFF</Color>
     <Color x:Key="ErrorText">#A12622</Color>
     <Color x:Key="DestructiveText">#B00020</Color>
