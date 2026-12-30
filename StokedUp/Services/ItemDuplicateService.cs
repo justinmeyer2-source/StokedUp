@@ -1,5 +1,6 @@
 ﻿using StokedUp.Data;
 using StokedUp.Models;
+using StokedUp.Services.Interfaces;
 
 namespace StokedUp.Services;
 

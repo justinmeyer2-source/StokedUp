@@ -1,8 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace StokedUp.Services
+﻿
+namespace StokedUp.Services.Interfaces
 {
     public enum AppThemeMode
     {

@@ -1,6 +1,6 @@
 ﻿using StokedUp.Models;
 
-namespace StokedUp.Services;
+namespace StokedUp.Services.Interfaces;
 
 public interface ICategoryService
 {

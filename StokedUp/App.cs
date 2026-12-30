@@ -69,7 +69,6 @@ namespace StokedUp
                 if (OperatingSystem.IsAndroidVersionAtLeast(33) && !permissionRequested &&
                     await _settingsService.GetSendExpirationNotificationsAsync())
                 {
-                    await _expirationAlertService.RequestNotificationPermissionAsync();
                     await _settingsService.SetNotificationPermissionRequestedAsync(true);
                 }
             }

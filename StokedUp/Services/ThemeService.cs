@@ -3,6 +3,7 @@ using Microsoft.Maui;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Storage;
 using StokedUp.Resources.Themes;
+using StokedUp.Services.Interfaces;
 
 namespace StokedUp.Services
 {
