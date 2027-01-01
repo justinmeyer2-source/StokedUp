@@ -57,8 +57,20 @@ namespace StokedUp.Data
 
                 try
                 {
-                    await connection.ExecuteAsync("PRAGMA foreign_keys = ON");
+                    await connection.ExecuteAsync("PRAGMA foreign_keys = OFF");
                     await connection.RunInTransactionAsync(InitializeSchema);
+
+                    // Re-enable foreign keys after all migrations complete.
+                    await connection.ExecuteAsync("PRAGMA foreign_keys = ON");
+
+                    // Verify that the migration did not leave broken relationships.
+                    var foreignKeyErrors = await connection.QueryAsync<ForeignKeyCheckResult>("PRAGMA foreign_key_check");
+
+                    if (foreignKeyErrors.Count > 0)
+                    {
+                        throw new InvalidOperationException(
+                            "Database migration resulted in foreign key constraint violations.");
+                    }
                     _database = connection;
                 }
                 catch
@@ -157,6 +169,12 @@ namespace StokedUp.Data
             {
                 MigrateNotifications(connection);
                 connection.Execute("PRAGMA user_version = 11");
+            }
+
+            if (schemaVersion < 12)
+            {
+                MigrateRemoveLegacyCategoryExpiration(connection);
+                connection.Execute("PRAGMA user_version = 12");
             }
 
             /* Insert predefined categories only when the database is first created, which allows
@@ -423,6 +441,53 @@ namespace StokedUp.Data
                     WHERE Id = ?
                     """, expirationDays, category.Id);
             }
+        }
+
+        private static void MigrateRemoveLegacyCategoryExpiration(
+            SQLiteConnection connection)
+        {
+            var columns = connection.GetTableInfo("Categories");
+
+            if (!columns.Any(column =>
+                column.Name == "DefaultCategoryExpiration"))
+            {
+                return;
+            }
+
+            connection.Execute("PRAGMA defer_foreign_keys = ON");
+
+            connection.Execute("""
+                CREATE TABLE Categories_New (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Name TEXT NOT NULL,
+                    NameKey TEXT NOT NULL UNIQUE,
+                    DefaultCategoryExpirationDays INTEGER NOT NULL DEFAULT 14,
+                    SortOrder INTEGER NOT NULL DEFAULT 0
+                )
+                """);
+
+            connection.Execute("""
+                INSERT INTO Categories_New (
+                    Id,
+                    Name,
+                    NameKey,
+                    DefaultCategoryExpirationDays,
+                    SortOrder
+                )
+                SELECT
+                    Id,
+                    Name,
+                    NameKey,
+                    DefaultCategoryExpirationDays,
+                    SortOrder
+                FROM Categories
+                """);
+
+            connection.Execute("DROP TABLE Categories");
+
+            connection.Execute("""
+                ALTER TABLE Categories_New RENAME TO Categories
+                """);
         }
 
         private static void MigrateNotifications(SQLiteConnection connection)
@@ -1052,6 +1117,14 @@ namespace StokedUp.Data
             public int Id { get; set; }
             public string NameKey { get; set; } = string.Empty;
             public long ExpirationTicks { get; set; }
+        }
+
+        private class ForeignKeyCheckResult
+        {
+            public string Table { get; set; } = string.Empty;
+            public long RowId { get; set; }
+            public string Parent { get; set; } = string.Empty;
+            public long Fkid { get; set; }
         }
     }
 }
