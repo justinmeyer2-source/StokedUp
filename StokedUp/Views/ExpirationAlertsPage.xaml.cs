@@ -16,6 +16,12 @@ public partial class ExpirationAlertsPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        _viewModel.RefreshExpirationAlertSettings();
+        _viewModel.SetVisible(true);
+    }
+
+    protected override void OnDisappearing()
+    {
+        _viewModel.SetVisible(false);
+        base.OnDisappearing();
     }
 }

@@ -235,6 +235,8 @@ public class ShoppingListPageViewModelTests : IAsyncLifetime
 
         public Task MarkAllAlertsAsReadAsync() => Task.CompletedTask;
 
+        public Task CheckRemindersAsync(CancellationToken cancellationToken) => RefreshUnreadAlertCountAsync();
+
         public Task RefreshUnreadAlertCountAsync()
         {
             UnreadAlertCountChanged?.Invoke(this, 0);

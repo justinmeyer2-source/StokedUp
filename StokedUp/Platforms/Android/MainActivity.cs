@@ -22,6 +22,20 @@ public sealed class MainActivity : MauiAppCompatActivity
 {
     internal const string OpenExpirationAlerts = "com.example.stokedup.OPEN_EXPIRATION_ALERTS";
     private bool _openAlerts;
+    private static int _resumedActivities;
+    internal static bool IsForeground => Volatile.Read(ref _resumedActivities) > 0;
+
+    protected override void OnResume()
+    {
+        Interlocked.Increment(ref _resumedActivities);
+        base.OnResume();
+    }
+
+    protected override void OnPause()
+    {
+        Interlocked.Decrement(ref _resumedActivities);
+        base.OnPause();
+    }
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {

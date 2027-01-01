@@ -30,6 +30,26 @@ namespace StokedUp
             window.Resumed += OnWindowResumed;
             window.Activated += OnFirstActivation;
 
+            // The Android job can be delayed or disabled. Keep the open app current
+            // across midnight even when device reminders are turned off.
+            var date = DateTime.Today;
+            var timer = window.Dispatcher.CreateTimer();
+            timer.Interval = TimeSpan.FromMinutes(1);
+            timer.Tick += (_, _) =>
+            {
+                if (date == DateTime.Today)
+                    return;
+                date = DateTime.Today;
+                OnWindowResumed(window, EventArgs.Empty);
+            };
+            window.Activated += (_, _) =>
+            {
+                date = DateTime.Today;
+                timer.Start();
+            };
+            window.Stopped += (_, _) => timer.Stop();
+            window.Destroying += (_, _) => timer.Stop();
+
             return window;
         }
 
@@ -78,7 +98,7 @@ namespace StokedUp
 
             try
             {
-                await _expirationAlertService.RefreshUnreadAlertCountAsync();
+                await _expirationAlertService.CheckRemindersAsync(CancellationToken.None);
             }
             catch (Exception ex)
             {

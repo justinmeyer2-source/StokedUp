@@ -10,11 +10,12 @@ using Microsoft.Maui.Storage;
 
 namespace StokedUp.ViewModels
 {
-    public class ExpirationAlertsPageViewModel : MainPagesViewModel, IDisposable
+    public class ExpirationAlertsPageViewModel : MainPagesViewModel
     {
         private readonly IExpirationAlertService _expirationAlertService;
         private readonly ISettingsService _settingsService;
-        private bool _isDisposed;
+        private bool _visible;
+        private bool _refreshPending;
 
         // Expiration Alert items displayed in UI
         public ObservableCollection<ExpirationAlertItemViewModel> ApproachingItems { get; } = [];
@@ -56,7 +57,6 @@ namespace StokedUp.ViewModels
         {
             _expirationAlertService = expirationAlertService;
             _settingsService = settingsService;
-            _expirationAlertService.UnreadAlertCountChanged += OnUnreadAlertCountChanged;
 
             ReadAllAlertsCommand = new Command(async () => await ReadAllAlertsAsync(),
                                     () => !IsBusy);
@@ -65,29 +65,25 @@ namespace StokedUp.ViewModels
         protected override void OnIsBusyChanged()
         {
             ((Command)ReadAllAlertsCommand).ChangeCanExecute();
+            if (!IsBusy && _refreshPending && _visible)
+                RefreshExpirationAlertSettings();
         }
 
         //Load threshold from Settings, reload ApproachingItems/ExpiredItems, updates titles & counts
         public void RefreshExpirationAlertSettings()
         {
+            if (!_visible)
+                return;
+            _refreshPending = IsBusy;
+            if (IsBusy)
+                return;
             _ = LoadAlertsAsync();
         }
 
         // Refresh Alerts page when the service reports an unread-count change.
-        private async void OnUnreadAlertCountChanged(object? sender, int unreadCount)
+        private void OnUnreadAlertCountChanged(object? sender, int unreadCount)
         {
-            if (_isDisposed)
-                return;
-
-            try
-            {
-                await MainThread.InvokeOnMainThreadAsync(LoadAlertsAsync);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine(
-                    $"Unable to refresh expiration alerts after notification: {ex.Message}");
-            }
+            MainThread.BeginInvokeOnMainThread(RefreshExpirationAlertSettings);
         }
 
         private async Task LoadAlertsAsync()
@@ -199,12 +195,20 @@ namespace StokedUp.ViewModels
                 target.Add(item);
         }
 
-        public void Dispose()
+        public void SetVisible(bool visible)
         {
-            if (_isDisposed)
+            if (_visible == visible)
                 return;
-            _isDisposed = true;
-            _expirationAlertService.UnreadAlertCountChanged -= OnUnreadAlertCountChanged;
+            _visible = visible;
+            if (visible)
+            {
+                _expirationAlertService.UnreadAlertCountChanged += OnUnreadAlertCountChanged;
+                RefreshExpirationAlertSettings();
+            }
+            else
+            {
+                _expirationAlertService.UnreadAlertCountChanged -= OnUnreadAlertCountChanged;
+            }
         }
     }
 }

@@ -8,7 +8,7 @@ namespace StokedUp.Tests;
 
 public class CategoryMigrationTests
 {
-    private const int ExpectedSchemaVersion = 10;
+    private const int ExpectedSchemaVersion = 11;
 
     [Fact]
     public async Task FailedMigrationReleasesFileAndAllowsRetry()
@@ -366,6 +366,7 @@ public class CategoryMigrationTests
 
             // NEW: Verify the current NotificationTable column names.
             var notificationColumns = inspector.GetTableInfo("Notifications");
+            Assert.Contains(notificationColumns, column => column.Name == "LastKnownAlertState");
 
             Assert.Contains(notificationColumns, column => column.Name == "Id");
             Assert.Contains(notificationColumns, column => column.Name == "NotificationKey");
@@ -445,8 +446,12 @@ public class CategoryMigrationTests
                 AND name = 'IX_ShoppingListItems_CategoryId'
                 """));
 
-            Assert.Equal(3, inspector.ExecuteScalar<int>(
+            Assert.Equal(4, inspector.ExecuteScalar<int>(
                 "SELECT COUNT(*) FROM AppSettings"));
+
+            Assert.Equal("false", inspector.ExecuteScalar<string>(
+                "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",
+                AppSettingKeys.NotificationPermissionRequested));
 
             Assert.Equal("7", inspector.ExecuteScalar<string>(
                 "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",

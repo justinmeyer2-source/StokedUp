@@ -142,8 +142,13 @@ public sealed class ExpirationNotificationService : IExpirationNotificationServi
             return Task.FromResult(false);
 
         var builder = new NotificationCompat.Builder(_context, ReminderChannelId);
-        if (!OperatingSystem.IsAndroidVersionAtLeast(26))
+        if (MainActivity.IsForeground)
+            builder.SetSilent(true);
+        else if (!OperatingSystem.IsAndroidVersionAtLeast(26))
+        {
+            builder.SetPriority(NotificationCompat.PriorityHigh);
             builder.SetDefaults(NotificationCompat.DefaultSound | NotificationCompat.DefaultVibrate);
+        }
         builder.SetSmallIcon(Resource.Drawable.stokedup_notification);
         builder.SetContentTitle("Stokpile Expiration Reminder");
         builder.SetContentIntent(OpenAlertsIntent());

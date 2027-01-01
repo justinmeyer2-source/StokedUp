@@ -152,10 +152,10 @@ public class SettingsPageViewModelTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(true, true, false, "Device notifications are enabled.")]
+    [InlineData(true, true, false, "")]
     [InlineData(true, false, true, "Notifications are blocked by Android. Enable them in your device settings.")]
-    [InlineData(false, true, false, "Device notifications are disabled.")]
-    [InlineData(false, false, false, "Device notifications are disabled.")]
+    [InlineData(false, true, false, "")]
+    [InlineData(false, false, false, "")]
     public async Task InitializeSettingsAsync_DisplaysCorrectNotificationStatus(
         bool appEnabled,
         bool systemEnabled,
@@ -192,9 +192,7 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         Assert.True(_page.SystemNotificationsEnabled);
         Assert.False(_page.IsNotificationPermissionBlocked);
 
-        Assert.Equal(
-            "Device notifications are enabled.",
-            _page.NotificationStatusMessage);
+        Assert.Empty(_page.NotificationStatusMessage);
 
         Assert.True(_settingsService.SendExpirationNotifications);
 
@@ -699,6 +697,8 @@ public class SettingsPageViewModelTests : IAsyncLifetime
         {
             return Task.FromResult(0);
         }
+
+        public Task CheckRemindersAsync(CancellationToken cancellationToken) => RefreshUnreadAlertCountAsync();
 
         public Task RefreshUnreadAlertCountAsync()
         {

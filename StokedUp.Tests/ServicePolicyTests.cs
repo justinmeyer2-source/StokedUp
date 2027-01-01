@@ -136,6 +136,9 @@ public class ServicePolicyTests
         public Task<string?> GetAppSettingAsync(string key) => throw new NotSupportedException();
         public Task SetAppSettingAsync(string key, string value) => throw new NotSupportedException();
         public Task<List<string>> GetReadNotificationKeysAsync() => throw new NotSupportedException();
+        public Task DeleteInactiveExpirationNotificationsAsync(IReadOnlyCollection<string> keys) => throw new NotSupportedException();
+        public Task<NotificationTable?> GetExpirationAlertStateAsync(string key) => throw new NotSupportedException();
+        public Task SaveExpirationAlertStateAsync(NotificationTable notification) => throw new NotSupportedException();
         public Task SetNotificationReadStatusAsync(NotificationTable notification) => throw new NotSupportedException();
     }
 }
