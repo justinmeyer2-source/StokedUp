@@ -8,7 +8,7 @@ namespace StokedUp.Tests;
 
 public class CategoryMigrationTests
 {
-    private const int ExpectedSchemaVersion = 11;
+    private const int ExpectedSchemaVersion = 12;
 
     [Fact]
     public async Task FailedMigrationReleasesFileAndAllowsRetry()
@@ -221,6 +221,33 @@ public class CategoryMigrationTests
         }
     }
 
+    [Fact]
+    public async Task SchemaVersion12RemovesLegacyCategoryExpirationColumn()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"stokedup-{Guid.NewGuid():N}.db3");
+        var database = new LocalDatabase(path);
+
+        try
+        {
+            await database.GetCategoriesAsync();
+            await database.CloseAsync();
+
+            // Verify the legacy column is absent after migration.
+            using var inspector = new SQLiteConnection(path);
+
+            Assert.Equal(12, inspector.ExecuteScalar<int>("PRAGMA user_version"));
+            var columns = inspector.GetTableInfo("Categories");
+            Assert.DoesNotContain(columns, column => column.Name == "DefaultCategoryExpiration");
+            Assert.Contains(columns, column => column.Name == "DefaultCategoryExpirationDays");
+            Assert.Contains(columns, column => column.Name == "SortOrder");
+        }
+        finally
+        {
+            await database.CloseAsync();
+            File.Delete(path);
+        }
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(0)]
@@ -233,6 +260,8 @@ public class CategoryMigrationTests
     [InlineData(7)]
     [InlineData(8)]
     [InlineData(9)]
+    [InlineData(10)]
+    [InlineData(11)]
     public async Task PageTablesAreAvailableAfterInitialization(int? startingVersion)
     {
         var path = Path.Combine(Path.GetTempPath(), $"stokedup-{Guid.NewGuid():N}.db3");
@@ -258,23 +287,30 @@ public class CategoryMigrationTests
                 using var previous = new SQLiteConnection(path);
                 previous.Execute($"PRAGMA user_version = {version}");
 
-                if (version < 9)
-                    previous.Execute("ALTER TABLE Categories DROP COLUMN DefaultCategoryExpirationDays");
-
-                if (version < 8)
-                    previous.Execute("ALTER TABLE Categories DROP COLUMN SortOrder");
-
-                if (version < 7)
-                    previous.Execute("ALTER TABLE Categories DROP COLUMN DefaultCategoryExpiration");
-
-                if (version == 3)
+                if (version < 4)
                 {
                     previous.Execute("DROP TABLE ShoppingListItems");
                     previous.Execute("DROP TABLE Notifications");
                     previous.Execute("DROP TABLE AppSettings");
                 }
-                else if (version >= 4)
+
+                if (version >= 7)
                 {
+                    previous.Execute("""
+                        ALTER TABLE Categories
+                        ADD COLUMN DefaultCategoryExpiration INTEGER NOT NULL DEFAULT 0
+                        """);
+                }
+
+                if (version < 8)
+                    previous.Execute("ALTER TABLE Categories DROP COLUMN SortOrder");
+
+                if (version < 9)
+                    previous.Execute("ALTER TABLE Categories DROP COLUMN DefaultCategoryExpirationDays");
+
+                if (version is >= 4 and < 10)
+                {
+                    // Versions 4–9 used the legacy Notifications table.
                     previous.Execute("DROP TABLE Notifications");
 
                     previous.Execute("""
@@ -285,25 +321,76 @@ public class CategoryMigrationTests
                             IsRead INTEGER NOT NULL,
                             RelatedItemId INTEGER
                         )
-                        """);
+                    """);
 
                     previous.Execute("""
-                        INSERT INTO Notifications
-                            (Id, NotificationType, DateCreated, IsRead, RelatedItemId)
-                        VALUES
-                            (23, 'Expiration', ?, 1, 1)
+                        INSERT INTO Notifications (
+                            Id,
+                            NotificationType,
+                            DateCreated,
+                            IsRead,
+                            RelatedItemId)
+                        VALUES (23, 'Expiration', ?, 1, 1)
                         """, legacyNotificationDate.Ticks);
+                }
+                else if (version == 10)
+                {
+                    // Version 10 had modern Notifications table but not LastKnownAlertState.
+                    previous.Execute("DROP TABLE Notifications");
+                    previous.Execute("""
+                        CREATE TABLE Notifications (
+                            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            NotificationKey TEXT NOT NULL UNIQUE,
+                            Type TEXT NOT NULL,
+                            DateCreated INTEGER NOT NULL,
+                            IsRead INTEGER NOT NULL DEFAULT 0,
+                            StokpileItemId INTEGER
+                        )
+                        """);
+                    previous.Execute("""
+                        CREATE INDEX IX_Notifications_StokpileItemId
+                        ON Notifications(StokpileItemId)
+                        """);
+                }
+                else if (version == 11)
+                {
+                    // Version 11 had LastKnownAlertState.
+                    previous.Execute("DROP TABLE Notifications");
 
                     previous.Execute("""
-                        INSERT INTO ShoppingListItems
-                            (Id, Name, Quantity, CategoryId, Notes, IsChecked)
+                        CREATE TABLE Notifications (
+                            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            NotificationKey TEXT NOT NULL UNIQUE,
+                            Type TEXT NOT NULL,
+                            DateCreated INTEGER NOT NULL,
+                            IsRead INTEGER NOT NULL DEFAULT 0,
+                            StokpileItemId INTEGER,
+                            LastKnownAlertState INTEGER NULL
+                        )
+                        """);
+                    previous.Execute("""
+                        CREATE INDEX IX_Notifications_StokpileItemId
+                        ON Notifications(StokpileItemId)
+                        """);
+                }
+
+                // Versions 4 and later have a Shopping List table.
+                if (version is >= 4)
+                {
+                    previous.Execute("""
+                        INSERT INTO ShoppingListItems (
+                            Id, Name, Quantity, CategoryId, Notes, IsChecked)
                         SELECT 17, 'Eggs', 2, Id, '', 1
-                        FROM Categories
-                        WHERE NameKey = 'DAIRY'
+                        FROM Categories WHERE NameKey = 'DAIRY'
                         """);
 
+                    // Notes was introduced in version 5.
                     if (version < 5)
-                        previous.Execute("ALTER TABLE ShoppingListItems DROP COLUMN Notes");
+                    {
+                        previous.Execute("""
+                            ALTER TABLE ShoppingListItems DROP COLUMN Notes
+                            """);
+                    }
                 }
             }
 
@@ -364,7 +451,7 @@ public class CategoryMigrationTests
                     "SELECT StokpileItemId FROM Notifications WHERE Id = 23"));
             }
 
-            // NEW: Verify the current NotificationTable column names.
+            // Verify the current NotificationTable column names.
             var notificationColumns = inspector.GetTableInfo("Notifications");
             Assert.Contains(notificationColumns, column => column.Name == "LastKnownAlertState");
 
@@ -377,10 +464,6 @@ public class CategoryMigrationTests
 
             Assert.DoesNotContain(notificationColumns, column => column.Name == "NotificationType");
             Assert.DoesNotContain(notificationColumns, column => column.Name == "RelatedItemId");
-
-            var notificationKeyColumn = Assert.Single(
-                notificationColumns,
-                column => column.Name == "NotificationKey");
 
             Assert.Equal(1, inspector.ExecuteScalar<int>("""
                 SELECT "notnull"
@@ -409,6 +492,7 @@ public class CategoryMigrationTests
                 AND name = 'IX_Notifications_StokpileItemId'
                 """));
 
+            // Verify Shopping List migration.
             int expectedShoppingListCount =
                  startingVersion is >= 4 ? 1 : 0;
 
@@ -446,8 +530,9 @@ public class CategoryMigrationTests
                 AND name = 'IX_ShoppingListItems_CategoryId'
                 """));
 
+            // Verify SettingsService created all four settings.
             Assert.Equal(4, inspector.ExecuteScalar<int>(
-                "SELECT COUNT(*) FROM AppSettings"));
+            "SELECT COUNT(*) FROM AppSettings"));
 
             Assert.Equal("false", inspector.ExecuteScalar<string>(
                 "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",
@@ -464,6 +549,13 @@ public class CategoryMigrationTests
             Assert.Equal(SettingsService.DefaultAppTheme, inspector.ExecuteScalar<string>(
                 "SELECT SettingValue FROM AppSettings WHERE SettingKey = ?",
                 AppSettingKeys.AppTheme));
+
+            // Verify the legacy category expiration column was removed in version 12.
+            var categoryColumns = inspector.GetTableInfo("Categories");
+
+            Assert.DoesNotContain(categoryColumns, column => column.Name == "DefaultCategoryExpiration");
+            Assert.Contains(categoryColumns, column => column.Name == "DefaultCategoryExpirationDays");
+            Assert.Contains(categoryColumns, column => column.Name == "SortOrder");
 
             // Verify the Shopping List foreign key references Categories.
             Assert.Equal(1, inspector.ExecuteScalar<int>("""

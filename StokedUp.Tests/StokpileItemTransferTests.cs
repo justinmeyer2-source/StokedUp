@@ -313,6 +313,11 @@ public class StokpileItemTransferTests : IAsyncLifetime
 
             if (version >= 7)
             {
+                previous.Execute("""
+                    ALTER TABLE Categories
+                    ADD COLUMN DefaultCategoryExpiration INTEGER NOT NULL DEFAULT 0
+                    """);
+
                 foreach (var category in categories)
                 {
                     DateTime configuredDate = DateTime.Today.AddDays(
@@ -325,11 +330,6 @@ public class StokpileItemTransferTests : IAsyncLifetime
                         WHERE Id = ?
                         """, configuredDate.Ticks, category.Id);
                 }
-            }
-            else
-            {
-                previous.Execute(
-                    "ALTER TABLE Categories DROP COLUMN DefaultCategoryExpiration");
             }
 
             if (version < 8)
