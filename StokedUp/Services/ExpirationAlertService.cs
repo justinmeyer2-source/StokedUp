@@ -282,6 +282,7 @@ public sealed class ExpirationAlertService : IExpirationAlertService
         DateOnly today = DateOnly.FromDateTime(DateTime.Today);
 
         var alerts = new List<ExpirationAlert>();
+        var activeNotificationKeys = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var item in items)
         {
@@ -290,8 +291,15 @@ public sealed class ExpirationAlertService : IExpirationAlertService
             if (schedule == null)
                 continue;
 
+            DateOnly alertStart = schedule.PreferredReminderDate ?? schedule.ExpirationDate;
+
+            if (today < alertStart)
+                continue;
+
             string notificationKey = BuildNotificationKey(item);
             ExpirationAlertState currentState = GetAlertState(schedule, today);
+
+            activeNotificationKeys.Add(notificationKey);
             var notification = await _database.GetExpirationAlertStateAsync(notificationKey);
 
             bool isRead;
@@ -329,8 +337,6 @@ public sealed class ExpirationAlertService : IExpirationAlertService
                     await _database.SaveExpirationAlertStateAsync(notification);
                 }
             }
-            if (currentState == ExpirationAlertState.OutsideWindow)
-                continue;
 
             alerts.Add(new ExpirationAlert(
                 item,
@@ -338,6 +344,8 @@ public sealed class ExpirationAlertService : IExpirationAlertService
                 currentState == ExpirationAlertState.Expired,
                 isRead));
         }
+
+        await _database.DeleteInactiveExpirationNotificationsAsync(activeNotificationKeys);
 
         // Preserve the existing expiration-date and name sorting.
         return alerts
@@ -426,12 +434,7 @@ public sealed class ExpirationAlertService : IExpirationAlertService
         if (schedule.ExpirationDate < today)
             return ExpirationAlertState.Expired;
 
-        DateOnly alertStart = schedule.PreferredReminderDate ?? schedule.ExpirationDate;
-
-        if (today >= alertStart)
-            return ExpirationAlertState.Approaching;
-
-        return ExpirationAlertState.OutsideWindow;
+        return ExpirationAlertState.Approaching;
     }
 
     // Remove obsolete expiration notification records and delivery-history tokens.
@@ -440,15 +443,13 @@ public sealed class ExpirationAlertService : IExpirationAlertService
         int daysBefore,
         CancellationToken cancellationToken)
     {
-        var activeNotificationKeys = new HashSet<string>(
-            StringComparer.Ordinal);
-
+        var activeNotificationKeys = new HashSet<string>(StringComparer.Ordinal);
         var validDeliveryTokens = new Dictionary<ExpirationNotificationType, HashSet<string>>();
+        DateOnly today = DateOnly.FromDateTime(DateTime.Today);
 
         foreach (var type in Enum.GetValues<ExpirationNotificationType>())
         {
-            validDeliveryTokens[type] = new HashSet<string>(
-                StringComparer.Ordinal);
+            validDeliveryTokens[type] = new HashSet<string>(StringComparer.Ordinal);
         }
 
         foreach (var item in items)
@@ -462,7 +463,12 @@ public sealed class ExpirationAlertService : IExpirationAlertService
             if (schedule == null)
                 continue;
 
-            activeNotificationKeys.Add(BuildNotificationKey(item));
+            DateOnly alertStart = schedule.PreferredReminderDate ?? schedule.ExpirationDate;
+
+            if (today >= alertStart)
+            {
+                activeNotificationKeys.Add(BuildNotificationKey(item));
+            }
 
             foreach (var type in Enum.GetValues<ExpirationNotificationType>())
             {
